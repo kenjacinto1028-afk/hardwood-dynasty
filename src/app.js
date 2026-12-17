@@ -1546,7 +1546,7 @@ function capBlock(t) {
   const pay = payroll(L, t), cs = capSeason(L);
   const dead = (t.dead || []).filter(d => d.exp >= cs && (d.from == null || d.from <= cs));
   const pr = capProjection(L, t);
-  const cell = (c, i) => !c ? '<td class="muted">—</td>' : `<td data-v="${c.amt}" title="${c.ext ? 'Extension' : ''}${c.opt ? (c.opt === 'PO' ? ' Player option year' : ' Team option year') : ''}>${money(c.amt)}${pctCap(c.amt, pr.years[i])}${c.opt ? ` <span class="pill ${c.opt === 'PO' ? 'shop' : 'prot'}">${c.opt}</span>` : ''}${c.ext ? ' <span class="muted">ext</span>' : ''}${c.amt > MINSAL && c.hit < c.amt - 0.05 ? ` <span class="muted">(${money(c.hit)} hit)</span>` : ''}</td>`;
+  const cell = (c, i) => !c ? '<td class="muted">—</td>' : `<td data-v="${c.amt}" title="${c.ext ? 'Extension' : ''}${c.opt ? (c.opt === 'PO' ? ' Player option year' : ' Team option year') : ''}">${money(c.amt)}${pctCap(c.amt, pr.years[i])}${c.opt ? ` <span class="pill ${c.opt === 'PO' ? 'shop' : 'prot'}">${c.opt}</span>` : ''}${c.ext ? ' <span class="muted">ext</span>' : ''}${c.amt > MINSAL && c.hit < c.amt - 0.05 ? ` <span class="muted">(${money(c.hit)} hit)</span>` : ''}</td>`;
   const known = y => !!(L.econ && L.econ.h[y]), capCell = y => known(y) ? money(capProj(L, y)) : `<i class="muted" title="Projected">${money(capProj(L, y))}</i>`;
   const rows = pr.players.map(r => `<tr class="click" data-player="${r.p.id}"><td class="l">${esc(shortName(r.p))}</td><td class="l">${posLabel(r.p)}</td><td>${r.p.age}</td><td>${r.p.ovr}</td>${r.cells.map(cell).join('')}</tr>`).join('');
   const tot = (label, f, cls) => `<tr class="nosort"><td class="l" colspan="4"><strong>${label}</strong></td>${pr.totals.map(x => `<td class="${cls ? cls(x) : ''}">${f(x)}</td>`).join('')}</tr>`;

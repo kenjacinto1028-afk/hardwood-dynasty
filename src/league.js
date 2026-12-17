@@ -3628,7 +3628,7 @@ function merchFor(L, t) { return r1(otherMerch(L, t) + jerseysFor(L, t)); }
 function taxFor(L, t, pay, s) {
   const over = pay - (s == null ? TAXLINE : capProj(L, s, 'tax')); if (over <= 0) return 0;
   const repeat = (t.taxYears || []).filter(y => y >= s - 3 && y < s).length >= 2;
-  const k5 = mk(5), b1 = Math.min(k5, over), b2 = Math.min(k5, Math.max(0, over - k5)), b3 = Math.max(0, over - 2 * k5);
+  const k5 = mk(5) * (s == null ? 1 : capProj(L, s) / CAP), b1 = Math.min(k5, over), b2 = Math.min(k5, Math.max(0, over - k5)), b3 = Math.max(0, over - 2 * k5);
   return r1(b1 * 1.5 + b2 * 2 + b3 * 2.5 + (repeat ? over : 0));
 }
 function isRepeatTaxer(L, t, s) { return (t.taxYears || []).filter(y => y >= s - 3 && y < s).length >= 2; }

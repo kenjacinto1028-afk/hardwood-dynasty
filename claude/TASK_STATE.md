@@ -72,13 +72,13 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [ ] G.1-G.7 (see roadmap)
 
 ## G3-G8 GM realism (later, order in roadmap)
-- [ ] G3 Trade talks that haggle (after F1)
-- [ ] G9 Value depends on the team + leverage asks + deeper trade reasons + no trades for nothing (with G3)
+- [ ] G8 Salary cap that moves + cap-share contract value (before G3/G9)
+- [ ] G3 Trade talks that haggle + TE4 market + TE6 calls (after F1)
+- [ ] G9 Value depends on the team + leverage asks + deeper trade reasons + no trades for nothing + TE1-TE3, TE5, TE7 trade engine (with G3)
 - [ ] G5 Quiet vs public shopping
 - [ ] G4 Coach has a say
 - [ ] G6 New players need time to gel (with or after F2)
 - [ ] G7 More contract tools
-- [ ] G8 Salary cap that moves
 
 ## T1 Long team-building test (last, after G1-G8 + H1)
 - [ ] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins).

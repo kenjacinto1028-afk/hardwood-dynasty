@@ -6173,6 +6173,7 @@ function startResign(L) {
       const hg = p.draftTid === t.id && p.ask >= mk(10);
       if (icon) offer = Math.max(offer, p.ask);
       let keep = icon && p.age >= 33 ? Math.max(MINSAL, Math.min(p.ask, r1(p.mval * 1.05))) : t.mode === 'contend' && p.ovr >= 78 ? Math.min(maxForTeam(L, p, t.id), r1(Math.max(p.ask, Math.min(p.ask * 1.2, p.mval * 1.1)))) : p.ovr >= RESIGN_K.valOvr ? Math.min(maxForTeam(L, p, t.id), r1(Math.max(p.ask, p.mval * RESIGN_K.val))) : p.ask;   // v36a: Bird-rights price: a 60+ player re-signs at his market value (asks ran ~15% under: 60-64 $13.3M vs $15.6M)   // v18: premium only for stars, capped near value   // contenders pay a premium to keep their core
+      if (TE.on && teLev(L, p, t.id, 're-sign')) keep = Math.min(maxForTeam(L, p, t.id), r1(keep * 1.05));   // TE.6: the AI pays the leverage premium too
       const iconStay = icon >= 1 && p.ovr >= 58 && !(p.morale != null && p.morale < 25) && !(rs.leave && R() < 0.5) && (icon === 2 || R() < 0.75);   // v27 L2: an icon re-signs (Bird rights, owner signs off); v32e: sometimes even an icon leaves
       const fitsAt = k => (canFit(L, t, k, hg, 're-sign') || k <= MINSAL) && (ownerOK(L, t, k) || resignOwnerOK(L, t, p, k)), pays = offer >= p.ask * rs.pay;
       let fits = fitsAt(keep); if (!fits && keep > p.ask + 0.05 && fitsAt(p.ask)) { keep = p.ask; fits = true; }   // v36a: value doesn't fit (cap / owner): his ask still may
@@ -6381,6 +6382,7 @@ function resignWantP(L, t, p, icon) {
   if (p.age >= 33 && p.ovr < 68) w *= 0.6;
   // v36a A2: a middle team (not tanking, still under the tax with him) keeps its own 60+ rotation player (top 9); the rebuild / age cuts above don't apply
   if (p.ovr >= 60 && t.mode !== 'tank' && (inRot || rk <= 8) && payroll(L, t, capSeason(L)) + (p.ask || 0) <= TAXLINE) w = Math.max(w, p.age >= 33 && p.ovr < 68 ? K.mid60old : K.mid60);
+  if (TE.on && teLev(L, p, t.id, 're-sign')) w += 0.06;   // TE.6: they paid assets for him, so they are more willing to keep him
   if (p.ovr >= 56 && payNoFloor(L, t, capSeason(L)) < MINPAY) w = Math.max(w, RESIGN_K.floor);   // v34: a team under the floor keeps its own players (the free-agent pool past day 1 has almost no 56+ left)
   if (payroll(L, t, capSeason(L)) > TAXLINE && (p.ask || 0) >= 10 && t.status !== 'allin') w *= K.tax;
   return clamp(w, 0, 0.97);
@@ -6505,15 +6507,18 @@ const tkOwn = (p, tid, type) => (p.pers === 'Loyal' || trv(p, 'loy') >= 66) && (
 const tkYrs = (p, tid) => Math.min(5, new Set((p.hist || []).filter(h => h.tid === tid).map(h => h.s)).size);   // seasons with the team
 // acquired by trade this season or last summer (p.lastTrade = season*1000 + day, 900 = offseason)
 const tkLev = (L, p, tid, type) => (type === 're-sign' || type === 'extension') && p.team === tid && p.lastTrade != null && (Math.floor(p.lastTrade / 1000) === L.season || (Math.floor(p.lastTrade / 1000) === L.season - 1 && p.lastTrade % 1000 === 900));
+// TE.6: leverage ask: a player you gave assets for (p.exT from the trade, this season or last summer), still on the team, one year or less left
+const teLev = (L, p, tid, type) => !!(p.exT && p.exT.tid !== tid && p.exT.s >= L.season - 1 && tkLev(L, p, tid, type) && p.contract && yrsLeft(L, p) <= 1);
+const levOf = (L, p, tid, type) => TE.on ? teLev(L, p, tid, type) : tkLev(L, p, tid, type);
 function tkOf(L, p, tid, type) {
   const k = tkWin(L, type), o = p.tk;
   if (o && o.k === k && !(typeof o.walk === 'number' && L.day >= o.walk)) return o;
   const a = agentOf(L, p), st = a ? a.style : 'fair', rl = agRelLabel(a), su = (p.suitors || 0) >= 3, own = tkOwn(p, tid, type);
-  const gap = (TK.gap[st] || 0.07) + (a && a.kind === 'power' ? 0.02 : a && a.kind === 'solo' ? -0.01 : 0) + (agRel(a) >= 60 ? -0.03 : agRel(a) < 25 ? 0.03 : 0) + (su ? 0.02 : 0) + (tkLev(L, p, tid, type) ? 0.02 : 0);
+  const gap = (TK.gap[st] || 0.07) + (a && a.kind === 'power' ? 0.02 : a && a.kind === 'solo' ? -0.01 : 0) + (agRel(a) >= 60 ? -0.03 : agRel(a) < 25 ? 0.03 : 0) + (su ? 0.02 : 0) + (levOf(L, p, tid, type) ? 0.02 : 0);
   const pat = clamp(60 + (st === 'tough' ? -10 : st === 'loyal' ? 10 : 0) + (agKind(a).pat || 0) + ({ Close: 20, Warm: 10, Cool: -10, Cold: -15 }[rl] || 0) + (own ? 15 : 0) - (su ? 10 : 0), 20, 100);
-  return p.tk = { k, ty: type, r: 0, pat, gap: p.ask <= MINSAL + 1e-6 ? 0 : Math.max(0, gap), ddl: null, bl: null, bc: 0, lb: 0, walk: null, c: null, log: [] };
+  return p.tk = { lev: levOf(L, p, tid, type), k, ty: type, r: 0, pat, gap: p.ask <= MINSAL + 1e-6 ? 0 : Math.max(0, gap), ddl: null, bl: null, bc: 0, lb: 0, walk: null, c: null, log: [] };
 }
-const tkView = (tk, c, y, a) => ({ counter: c, yrs: y, pat: Math.max(0, Math.round(tk.pat)), ddl: tk.ddl, bl: tk.bl, walked: !!tk.walk, back: typeof tk.walk === 'number' ? tk.walk : null, log: tk.log, rel: agRelLabel(a), r: tk.r });
+const tkView = (tk, c, y, a) => ({ counter: c, yrs: y, pat: Math.max(0, Math.round(tk.pat)), ddl: tk.ddl, bl: tk.bl, walked: !!tk.walk, back: typeof tk.walk === 'number' ? tk.walk : null, log: tk.log, rel: agRelLabel(a), r: tk.r, lev: TE.on && tk.lev ? fl('talk.lev', {}, tk.r + 7) : null });   // TE.6: lev = the agent's leverage line
 function tkWalkMsg(L, p, tk) { const a = agentOf(L, p), an = a ? a.name : 'His agent', sd = p.id * 7 + (tk.r || 0); return tk.ty === 'extension' ? fl('talk.walkExt', { agent: an }, sd) : tk.ty === 're-sign' ? fl('talk.walkRe', { agent: an }, sd) : typeof tk.walk === 'number' ? fl('talk.walkDay', { agent: an, day: tk.walk }, sd) : fl('talk.walkFA', { agent: an }, sd); }
 function tkWalk(L, p, tk) { tk.walk = L.phase === 'regular' && tk.ty === 'signing' ? L.day + 14 : true; tk.bl = null; agBump(L, agentOf(L, p), 'walked', -6, p.id); return tkWalkMsg(L, p, tk); }
 // summer FA: has he walked away from you (submitFAOffer refuses)
@@ -6562,13 +6567,13 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   const incVal = extra.incs && extra.incs.length ? extra.incs.reduce((a, x) => a + x.amt * incLikely2(L, p, t, x.k), 0) : inc ? inc * incLikely(L, p, t, extra.incK || 'gp') : 0;
   const psh = st.psh != null ? st.psh : PSH.k;
   const termMult = st.need * (agOn(L, tid) ? AG_ASK[agRelLabel(ag)] : 1) * ((type === 're-sign' || type === 'extension') && st.own ? st.own : 1) * (extra.ntc ? 0.95 : 1) * clauseMult(L, p, t, yrs, extra) * (type === 'extension' && p.contract && p.contract.type === 'rookie' ? 0.92 * (ag && ag.kind === 'youth' ? AGENT_KIND.youth.ext : 1) : 1)
-    * (own ? 1 - 0.01 * tkYrs(p, tid) : 1) * (tk && tkLev(L, p, tid, type) ? 1.05 : 1);   // G.4: loyal tenure discount, trade leverage
+    * (own ? 1 - 0.01 * tkYrs(p, tid) : 1) * ((TE.on || tk) && levOf(L, p, tid, type) ? 1.05 : 1);   // G.4: loyal tenure discount, trade leverage (TE: also on quotes and without agents)
   const needAt = (y, o) => termMult * capTermK(L, y, s0, psh) * (bet && y > bet.y && !(o === 'PO' && y === bet.y + 1) ? 1 + CBET.prem * bet.firm : 1) * Math.min(MX, Math.max(trv(p, 'mon') >= 70 ? p.ask : 0, p.ask * (1 + 0.04 * Math.abs(y - pref)) * (o === 'PO' ? 0.95 : o === 'TO' ? 1.05 : 1) * cc.prem * (o === 'TO' ? 1 + 0.1 * Math.min(1, twp(p, 'mon')) : 1) / negAppeal(p, t, type, L)));
   const race = type === 'extension' ? awardRace(L, p) : null;
   if (race && !cc.notes.some(n => /Betting/.test(n))) cc.notes.push(`Betting on himself (${race}): only extends at the max (${money(maxFor(p))})`);
   const lcN = lowAskCap(L, p), lcMax = lcN ? (lcN.hard ? lcN.cap : Math.max(lcN.cap, p.ask || 0) * 1.1) : Infinity;   // v32e: a low-rated player's quote stays near his ramp whatever the premiums
   const needR = (y, o) => Math.min(MX, lcMax, race ? Math.max(needAt(y, o), maxFor(p)) : needAt(y, o));   // v28.7 X: never asks above the legal max (clauses/agent multipliers used to push it over, so even the max was refused)
-  if (extra.quote) return { quote: Math.min(MX, Math.ceil(needR(pref, null) * 10 - 1e-6) / 10), pref, notes: cc.notes };
+  if (extra.quote) return { quote: Math.min(MX, Math.ceil(needR(pref, null) * 10 - 1e-6) / 10), pref, notes: cc.notes, lev: TE.on && levOf(L, p, tid, type) ? fl('talk.lev', {}, p.id * 7 + L.season) : null };
   const need = needR(yrs, opt), up = x => Math.min(MX, Math.ceil(x * 10 - 1e-6) / 10);
   if (bet && bet.firm >= CBET.hold && yrs > bet.y && !(opt === 'PO' && yrs === bet.y + 1) && need >= MX - 1e-6) { const yt = y => y + ' year' + (y > 1 ? 's' : ''), c = up(needR(bet.y, null)); return { ok: false, msg: fl('talk.capBet', { yrs: yt(bet.y), yrs2: yt(bet.y + 1), amt: money(c) }, p.id * 7 + (tk ? tk.r : 0)), counter: { amt: c, yrs: bet.y }, talk: tk ? tkView(tk, c, bet.y, ag) : undefined }; }   // G8 4b: at the max he won't give up the bet
   if (extra.peek) return tk ? { talk: tkView(tk, up(need * (1 + tk.gap)), yrs, ag) } : {};

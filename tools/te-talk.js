@@ -26,3 +26,13 @@ while(L.phase==='regular'&&g++<600){simDay(L);grab();}processPending(L);startPla
 startOffseason(L);runLottery(L);startDraft(L);g=0;while(L.phase==='off-draft'&&g++<200)aiDraftPick(L);if(L.phase==='off-resign')startFA(L);g=0;while(L.phase==='off-fa'&&g++<60){faDay(L);grab();}
 return JSON.stringify({n:rows.length,rows:rows.slice(0,8),cnt:TE_CNT.offers,mkt:TE_CNT.mkt});})()`);
 const j = JSON.parse(o2); console.log(`\n== AI calls you: ${j.n} offers in a season (TE_CNT.offers ${j.cnt}), markets ${JSON.stringify(j.mkt)}`); j.rows.forEach(x => console.log('  - ' + x));
+// TE.6 leverage: a player you traded for, one year left: quote with vs without the leverage (+5%), and the talk line
+const o3 = run(`(()=>{const L=newLeague({mode:'team',size:16,userTeam:3});let g=0;while(L.phase==='regular'&&L.day<tradeOpenDay(L)+4&&g++<400)simDay(L);
+const cs=capSeason(L),p=Object.values(L.players).filter(x=>x.team!=null&&x.team!==L.user&&x.contract&&x.contract.exp===cs&&x.ovr>=62&&x.ovr<=72&&!x.contract.opt&&!tradeRestricted(L,x)).sort((a,b)=>b.ovr-a.ovr)[0];
+const from=p.team,pk=L.picks.find(k=>k.owner===L.user&&k.rd===2);executeTrade(L,{a:L.user,b:from,aGive:{players:[],picks:[pk.id]},bGive:{players:[p.id],picks:[]}});
+const q=()=>negotiate(L,p.id,p.ask,3,L.user,'re-sign',null,{quote:true});
+const a=q();const row={player:p.name+' ovr '+p.ovr+' (traded for from '+L.teams[from].abbr+')',withLev:a.quote,line:a.lev};
+const sv=[p.exT,p.lastTrade];p.exT=null;p.lastTrade=null;const b=q();row.without=b.quote;row.pct=Math.round((a.quote/b.quote-1)*1000)/10+'%';
+p.exT=sv[0];p.lastTrade=sv[1];const r=negotiate(L,p.id,p.ask*0.8,3,L.user,'re-sign',null,{});row.talkLev=r.talk&&r.talk.lev;
+return JSON.stringify(row);})()`);
+console.log('\n== leverage ask: ' + o3);

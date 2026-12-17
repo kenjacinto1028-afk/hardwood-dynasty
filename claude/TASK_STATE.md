@@ -71,8 +71,22 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 ## G1 + G2 Talks + agents (after F1, or earlier)
 - [ ] G.1-G.7 (see roadmap)
 
-## G3-G8 GM realism (later, order in roadmap)
-- [ ] G8 Salary cap that moves + cap-share contract value (before G3/G9)
+## G8 Moving cap (design `claude/g8-cap.md`)
+- [x] G8.1 (Opus) Design: growth model, constants list, cap-share value, hooks, save upgrade, UI, test plan.
+  - Done: `claude/g8-cap.md` (no code changed).
+- [ ] G8.2 (Opus) Econ core: `ECON`, `L.econ`, `econInit`, `capRoll` (growth, flat years, TV deals, smoothing, spree), `capSync`, `capProj`, `mk/rk`, settings mode, old-save upgrade. `tools/g8-cap.js` prints the cap path only. `ECON.on=false` same results (f3-same).
+- [ ] G8.3 (Sonnet) Season-aware rules: `taxFor` by season, `futFits/futRoom/capProjection/extFits` on `capProj`, `maxFor(p, s)` for extensions, `demandCtx` next season, `closeSeasonFinance` with season S numbers, holdouts.
+- [ ] G8.4 (Sonnet) Scale cap rules (list 2A): rookie scale PBL + NBA, tax brackets, trade bands, cash in trades, $ thresholds, FLOOR_FILL, taxTolerance; app.js `money(5|10)` texts; fix app.js 5021 / 1660.
+- [ ] G8.5 (Sonnet) Scale team money (list 2B): media ×medK, tickets (incl. hand-set price), merch, sponsors, staff / coach / scout pay, cash caps, owner thresholds, career endorsements; `finHist` rows store capK / revK.
+- [ ] G8.6 (Opus) Cap-share value: `capShareOf`, `shareSurplus` into `playerTV` and `payTag`; player option decision in shares.
+- [ ] G8.7 (Opus) Contracts (after G1+G2 merge): `capTermK` in `negotiate` termMult (`PSH.k`, agent hook), `capBetYrs` in `faRound`, `startResign`, AI extensions.
+- [ ] G8.8 (Sonnet) Events: TV deal announcement / start, spree summer, flat year news (keys `econ.*`); one-time old-save note.
+- [ ] G8.9 (Sonnet) UI: `pctCap` next to salaries (6 places), league page cap history panel + chart, moving lines in `finCharts`, projected cap in Planning, Settings growth mode + "today's dollars" toggle (`moneyT`); browser check `tools/browser-g8.js`.
+- [ ] G8.10 (Haiku) Text: news variants, How it works "Moving cap" section, tooltips; text lint.
+- [ ] G8.11 (Sonnet -> Opus review) Run the 20-season balance test (section 7), write the results here, Opus tunes `ECON` / `PSH.k` / the 0.09 weight until all pass.
+- [ ] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
+
+## G3-G9 GM realism (later, order in roadmap)
 - [ ] G3 Trade talks that haggle + TE4 market + TE6 calls (after F1)
 - [ ] G9 Value depends on the team + leverage asks + deeper trade reasons + no trades for nothing + TE1-TE3, TE5, TE7 trade engine (with G3)
 - [ ] G5 Quiet vs public shopping

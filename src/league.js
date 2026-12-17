@@ -5277,6 +5277,7 @@ function trainSync(L, p) {
   return reset;
 }
 function startOffseason(L) {
+  capSync(L);   // G8
   try { pipeSeason(L); } catch (e) { console.error('pipeSeason', e); }   // v29: college + international seasons, right after the Finals
   try { lr2SeasonEnd(L); } catch (e) { }   // v28.8
   try { persEvolve(L); } catch (e) { }
@@ -6485,6 +6486,7 @@ function startNewSeason(L) {
   finalizeRosters(L);
   if (L.user != null) meetPayrollFloor(L, L.teams[L.user]);
   L.season++;
+  capRoll(L);   // G8
   // Scouting assignments last one season: regular-season ones expire here; ones set in the offseason before this season carry into it, then expire too
   for (const t of L.teams) if (t.scoutAssign && t.scoutAssign.length) {
     const before = t.scoutAssign.length;
@@ -6924,12 +6926,65 @@ function setupDivisions(L) {
 // v26.6: season length. Old saves keep 58; the two-way game limit scales with it (20 of 58 -> 28 of 82)
 // v27: money rules. NBA mode uses the 2026-27 CBA (claude/nba/cba-2026-27.md): cap 165.0, tax 200.4, second apron 221.7 as the hard line,
 // floor 148.5, non-taxpayer MLE 15.0; teams spend about 115% of the cap; media money scaled so payrolls stay affordable.
+// G8: base-year money rules (v36a part 3: NBA MEDIA 142 -> 150). Each season's rule = r1(base x capK) (media x medK), kept in L.econ.h
+const ECON_BASE = { nba: { cap: 165, tax: 200.4, apron: 221.7, min: 1.3, floor: 148.5, mle: 15, media: 150 }, pbl: { cap: 150, tax: 160, apron: 170, min: 1, floor: 120, mle: 8, media: 98 } };
+// G8 moving cap (claude/g8-cap.md 1). on=false: every k is 1 (same results as before G8). G8.11 turns it on once every rule scales.
+const ECON = { on: false, sd: 0.015, flat: 0.08, mode: { real: { g: 0.03, tv: [0.35, 0.6], spree: 0.3, exp: 0.04 }, slow: { g: 0.015, tv: [0.15, 0.25], spree: 0, exp: 0.015 }, off: { g: 0, tv: [0, 0], spree: 0, exp: 0 } } };
+let CAPK = 1, REVK = 1;   // capSeason's capK / revK (set by capSync)
+const mk = x => x * CAPK, rk = x => x * REVK;
+const econBase = L => ECON_BASE[L && L.nba ? 'nba' : 'pbl'];
 function setEconomy(L) {
   NBA_ON = !!(L && L.nba);
-  if (NBA_ON) { CAP = 165.0; MINSAL = 1.3; MINPAY = 148.5; TAXLINE = 200.4; APRON = 221.7; MLE = 15.0; SPEND_K = 1.15; MEDIA = 150; }   // v36a part 3: MEDIA 142 -> 150 (payroll +$9M a team in part 2; 1-5 owners below $0 every season)
-  else { CAP = 150; MINSAL = 1; MINPAY = 120; TAXLINE = 160; APRON = 170; MLE = 8; SPEND_K = 0.93; MEDIA = 98; }
+  const b = econBase(L); CAP = b.cap; MINSAL = b.min; MINPAY = b.floor; TAXLINE = b.tax; APRON = b.apron; MLE = b.mle; MEDIA = b.media; SPEND_K = NBA_ON ? 1.15 : 0.93; CAPK = REVK = 1;
+  if (L && L.econ) capSync(L);
   if (typeof nbaApply === 'function') nbaApply(L);
 }
+const econRow = (L, k) => { const b = econBase(L), o = {}; for (const x in b) o[x] = r1(b[x] * (x === 'media' ? k.medK : k.capK)); return Object.assign(o, k); };
+function tvMake(L, s) { const E = L.econ, md = ECON.mode[E.mode] || ECON.mode.real, u = i => hrand(E.seed, s, 8805 + i); return { s, ann: s - 2, size: r1(100 * (md.tv[0] + (md.tv[1] - md.tv[0]) * u(0))) / 100, spree: u(1) < md.spree }; }
+// G8 5: new leagues and old saves. History up to capSeason at the base numbers, first TV deal ahead (NBA: 2036-37, after the current deal)
+function econInit(L, old) {
+  const E = L.econ = { v: 1, mode: 'real', seed: flHash(L.y0 + L.teams.map(t => t.name).join() + Object.values(L.players).map(p => p.name).join()), h: {}, tv: null };
+  for (let s = 1; s <= capSeason(L); s++) E.h[s] = econRow(L, { capK: 1, revK: 1, medK: 1, baseK: 1, g: 0, ev: '' });
+  const nb = 2036 - YEAR0;
+  E.tv = tvMake(L, L.nba && nb > L.season + 2 ? nb : L.season + (old ? 4 : 5) + Math.floor(hrand(E.seed, 0, 8809) * 5));
+  capRoll(L);
+}
+// Fixes next season's numbers (runs right after L.season++), so next summer's cap is known a season ahead. hrand only: never moves R()
+function capRoll(L) {
+  const E = L.econ, md = ECON.mode[E.mode] || ECON.mode.real;
+  for (let s = L.season; s <= L.season + 1; s++) {
+    if (E.h[s]) continue;
+    const p = E.h[s - 1] || econRow(L, { capK: 1, revK: 1, medK: 1, baseK: 1, g: 0, ev: '' }), u = i => hrand(E.seed, s, 8801 + i), on = ECON.on && E.mode !== 'off', y = yr(s);
+    let g = 0, ev = '', tvK = 1, lim = 1.1;
+    if (on && L.nba && (y === 2027 || y === 2028)) g = 0.07;   // 2025 media deal projections
+    else if (on && p.ev !== 'flat' && u(0) < ECON.flat) { g = -0.02 + 0.03 * u(1); ev = 'flat'; }
+    else if (on) g = clamp(md.g + ECON.sd * Math.sqrt(-2 * Math.log(u(2))) * Math.cos(2 * Math.PI * u(3)), -0.01, 0.07);
+    if (on && E.tv.s === s) { tvK = 1 + E.tv.size; ev = E.tv.spree ? 'spree' : 'tv'; if (E.tv.spree) lim = 1.4; }
+    const k4 = x => Math.round(x * 1e4) / 1e4, baseK = k4(p.baseK * (1 + g)), medK = k4(p.medK * (1 + g) * tvK), revK = k4(0.6 * medK + 0.4 * baseK);
+    E.h[s] = econRow(L, { capK: ECON.on ? k4(clamp(revK, p.capK * 0.99, p.capK * lim)) : 1, revK, medK, baseK, g: k4(g), ev });
+    if (E.tv.s <= s) E.tv = tvMake(L, E.tv.s + 9 + Math.floor(u(4) * 4));
+  }
+  capSync(L);
+}
+// Globals from capSeason's row (load, capRoll, playoffs end, offseason start); the rest of the code reads the globals
+function capSync(L) {
+  const E = L.econ; if (!E || !ECON.on) return;
+  const cs = capSeason(L), h = E.h[cs] || E.h[Math.max(...Object.keys(E.h).map(Number))];
+  CAP = h.cap; TAXLINE = h.tax; APRON = h.apron; MINSAL = h.min; MINPAY = h.floor; MLE = h.mle; MEDIA = h.media; CAPK = h.capK; REVK = h.revK;
+}
+// Expected rule k ('cap', 'tax', ...) for season s: known rows as is, later ones grow by the mode's expected rate plus an announced TV step
+function capProj(L, s, k = 'cap') {
+  const E = L.econ; if (!E || !ECON.on) return econBase(L)[k];
+  if (E.h[s]) return E.h[s][k];
+  const ks = Object.keys(E.h).map(Number), last = Math.max(...ks);
+  if (s < last) return E.h[Math.min(...ks)][k];
+  const tv = E.tv, md = ECON.mode[E.mode] || ECON.mode.real, n = s - last;
+  let v = E.h[last][k] * Math.pow(1 + md.exp, n);
+  if (E.mode !== 'off' && L.season >= tv.ann && s >= tv.s && tv.s > last) v *= 1 + Math.min(0.6 * tv.size, (tv.spree ? 0.36 : 0.06) + 0.06 * (s - tv.s));
+  return r1(v);
+}
+// Settings / new league: growth mode ('real', 'slow', 'off'); changes future rolls only (an unannounced TV deal is redrawn)
+function econMode(L, m) { if (!L.econ || !ECON.mode[m]) return; L.econ.mode = m; if (L.season < L.econ.tv.ann) L.econ.tv = tvMake(L, L.econ.tv.s); if (L.day === 0 && !L.history.length) { delete L.econ.h[L.season + 1]; capRoll(L); } }   // new league: next season too
 function setSeasonLen(L) { if (!SG_OPTS.includes(L.sg)) L.sg = 58; SEASON_GAMES = L.sg; TW_GAMES = gpq(20); YEAR0 = L.y0 != null ? L.y0 : 1999; DRAFT_OFF = L.y0 != null ? 1 : 0; setEconomy(L); }   // v26.6b: base year too; v27: money rules
 // v26.6b NBA calendar (leagues with L.y0): regular season Oct 20 -> Apr 11 (2026-27 dates), sim days spread evenly over it. Returns { y, m (0-11), d, label: 'Oct 20, 2026' } or null (old saves)
 const MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'], NBA_CAL = { open: [9, 20], end: [3, 11] };
@@ -6941,6 +6996,7 @@ function dayDate(L, day) {
 }
 function migrateLeague(L) {
   setSeasonLen(L);
+  if (!L.econ) econInit(L, !(L.season === 1 && L.day === 0 && !L.history.length));   // G8
   if (!L.arch35) { NBA_ON = !!L.nba; for (const p of Object.values(L.players)) if (p && p.pos != null && p.t3 != null) { try { p.arch = archetypes(p); } catch (e) { } } L.arch35 = 1; }   // v35: new archetypes, superstar types and playstyles
   if (!L.askRef) { L.askRef = { f: ASK_REF0[L.nba ? 'nba' : 'pbl'].slice(), q0: ASK_REL.q.slice(), s: 0 }; }   // v33b: saves from before the league-relative asks
   if (!L.advFill) { try { advBackfill(L); } catch (e) { console.error('advBackfill', e); } L.advFill = 1; }   // v33c: PER / WS for sim seasons played before v33c

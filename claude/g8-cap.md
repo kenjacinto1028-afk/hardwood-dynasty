@@ -18,6 +18,7 @@ New `L.econ = { v: 1, mode: 'real', base: {...}, h: { [s]: { cap, tax, apron, mi
 - **Randomness**: `hrand(L.econSeed, s, 8801+i)`, never `R()`, so turning growth on or off doesn't change any other roll.
 
 **Timing.** `capRoll(L)` runs in `startNewSeason` right after `L.season++` (~6360): it fixes next season's numbers (`h[S+1]`), so next summer's cap is known a full season ahead, like real projections. `capSync(L)` sets the globals `CAP, TAXLINE, APRON, MINSAL, MINPAY, MLE, MEDIA` from `h[capSeason(L)]`. Call it in `setEconomy` (load), at the end of `capRoll`, when the playoffs end (phase `season-done`: capSeason flips to S+1), and at the top of `startOffseason` (5243). The rest of the code keeps reading the globals.
+**Built (G8.2):** base numbers live in the const `ECON_BASE` (setEconomy reads it; not saved in `L.econ`), seed is `L.econ.seed` (hash of y0, team and player names), each `h[s]` row also has `media`, and `capSync` already sets `MEDIA` (×medK), `CAPK`, `REVK` (`mk` / `rk` read these; a few functions have local `mk` / `rk` that shadow them). `ECON.on` is **false** until every rule scales (G8.11 turns it on; tests set `ECON.on=true`). `econMode(L, m)`, `newLeague({econ})`. `capProj(L, s, k)` takes any row key. Old-save news note left for G8.8.
 **Projection** `capProj(L, s)`: known `h[s]` (this season and next), else the last known value × 1.04^n × an announced TV step (the AI expects 4%; what really happens is luck).
 
 ## 2. Constants: what scales

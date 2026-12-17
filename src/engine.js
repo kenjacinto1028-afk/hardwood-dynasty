@@ -1146,6 +1146,7 @@ function newLeague(opts) {
   initFinances(league);
   computeModes(league, 'Preseason');
   migrateLeague(league);
+  if (opts.econ && typeof econMode === 'function') econMode(league, opts.econ);
   if (typeof aiFillTwoWay === 'function') aiFillTwoWay(league);
   if (typeof setLgOvr === 'function') { setLgOvr(league); league.lgOvr0 = league.lgOvr; }
   if (typeof storyStart === 'function') { try { initFamilies(league); storyStart(league); } catch (e) { } }
@@ -2698,7 +2699,7 @@ function nextRound(league) {
   else if (po.stage === 2) { const a = { id: r[0].winner, seed: 1 }, b = { id: r[1].winner, seed: 1 }; next = [pair(a, b, 7, null)]; }
   if (next) { po.rounds.push(next); po.stage++; }
   else {
-    po.champion = r[0].winner; league.phase = 'season-done';
+    po.champion = r[0].winner; league.phase = 'season-done'; if (typeof capSync === 'function') capSync(league);
     const t = league.teams[po.champion];
     t.titles = (t.titles || 0) + 1;
     if (typeof hypeBump === 'function') hypeBump(t, 10);

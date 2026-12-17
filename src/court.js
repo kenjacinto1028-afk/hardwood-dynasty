@@ -170,7 +170,7 @@
   const SP = { TOP: [250, 305], SLOT_S: [330, 285], SLOT_W: [170, 285], WING_S: [425, 215], WING_W: [75, 215], CORNER_S: [468, 40], CORNER_W: [32, 40],
     ELBOW_S: [322, 200], ELBOW_W: [178, 200], BLOCK_S: [300, 90], BLOCK_W: [200, 90], DUNK_S: [335, 50], DUNK_W: [165, 50], RIM: [262, 72], LANE: [275, 150] };
   const TS = 0.18, TR = 0.62;   // the set is in place at TS; the shot leaves the hand at TR
-  const PLAY_N = { pnr: 'Pick-and-roll', roll: 'Pick-and-roll', pop: 'Pick-and-pop', iso: 'Isolation', post: 'Post-up', spot: 'Drive and kick', screen: 'Off-screen', dho: 'Handoff', cut: 'Backdoor cut', horns: 'Horns', kick: 'Post kick-out', trans: 'Fast break' };
+  const PLAY_N = { pnr: 'Pick-and-roll', roll: 'Pick-and-roll', pop: 'Pick-and-pop', iso: 'Isolation', post: 'Post-up', spot: 'Drive and kick', screen: 'Off-screen', dho: 'Handoff', cut: 'Backdoor cut', horns: 'Horns', kick: 'Post kick-out', slip: 'Slip screen', flare: 'Flare screen', drag: 'Drag screen', trans: 'Fast break' };
   const COV_N = { drop: 'Drop', switch: 'Switch', hedge: 'Hedge', blitz: 'Blitz', ice: 'Ice' };
   function pInfo(id) {
     const p = (CX().L && CX().L.players[id]) || {}, a = p.arch && p.arch[0] ? p.arch[0].n || '' : '';

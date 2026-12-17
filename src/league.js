@@ -247,7 +247,7 @@ function agScan(L) {
     return age <= 60;
   });
 }
-function agRefuse(L, p, tid) { const a = agentOf(L, p); if (agOn(L, tid) && a && agRel(a) < 25 && L.phase === 'off-fa' && (L.faDay || 0) < 2) return { ok: false, refused: true, msg: `${a.name} won't take your call yet. Your relationship with him is cold; try again in a couple of days.` }; return null; }
+function agRefuse(L, p, tid) { const a = agentOf(L, p); if (agOn(L, tid) && a && agRel(a) < 25 && L.phase === 'off-fa' && (L.faDay || 0) < 2) return { ok: false, refused: true, msg: fl('talk.refuse', { agent: a.name }, p.id * 7 + L.season) }; return null; }
 // summer FA day 1: agents who like you call first about their best free-agent client you could fit (max 2)
 function agFirstCall(L) {
   if (L.user == null || L.mode === 'commish' || L.agFirst === L.season) return; L.agFirst = L.season;
@@ -5916,7 +5916,7 @@ function tkOf(L, p, tid, type) {
   return p.tk = { k, ty: type, r: 0, pat, gap: p.ask <= MINSAL + 1e-6 ? 0 : Math.max(0, gap), ddl: null, bl: null, bc: 0, lb: 0, walk: null, c: null, log: [] };
 }
 const tkView = (tk, c, y, a) => ({ counter: c, yrs: y, pat: Math.max(0, Math.round(tk.pat)), ddl: tk.ddl, bl: tk.bl, walked: !!tk.walk, back: typeof tk.walk === 'number' ? tk.walk : null, log: tk.log, rel: agRelLabel(a), r: tk.r });
-function tkWalkMsg(L, p, tk) { const a = agentOf(L, p), w = tk.ty === 'extension' ? 'no extension this season' : tk.ty === 're-sign' ? 'he won\'t re-sign and will test free agency' : typeof tk.walk === 'number' ? `try again on day ${tk.walk}` : 'he is done with you this summer'; return `${a ? a.name : 'His agent'} has ended talks with you: ${w}.`; }
+function tkWalkMsg(L, p, tk) { const a = agentOf(L, p), an = a ? a.name : 'His agent', sd = p.id * 7 + (tk.r || 0); return tk.ty === 'extension' ? fl('talk.walkExt', { agent: an }, sd) : tk.ty === 're-sign' ? fl('talk.walkRe', { agent: an }, sd) : typeof tk.walk === 'number' ? fl('talk.walkDay', { agent: an, day: tk.walk }, sd) : fl('talk.walkFA', { agent: an }, sd); }
 function tkWalk(L, p, tk) { tk.walk = L.phase === 'regular' && tk.ty === 'signing' ? L.day + 14 : true; tk.bl = null; agBump(L, agentOf(L, p), 'walked', -6, p.id); return tkWalkMsg(L, p, tk); }
 // summer FA: has he walked away from you (submitFAOffer refuses)
 function tkGone(L, p, type) { const tk = p.tk; return tk && tk.walk && tk.k === tkWin(L, type) && !(typeof tk.walk === 'number' && L.day >= tk.walk) ? tkWalkMsg(L, p, tk) : null; }
@@ -5925,10 +5925,11 @@ function tkRival(L, p, type) { const b = (L.faBids || {})[p.id]; if (tkWin(L, ty
 function talkState(L, p, type, yrs) { if (p.ask == null) setAsk(L, p); if (p.prefY == null) p.prefY = yrsFor(p, p.ask); const r = negotiate(L, p.id, MINSAL, yrs || (type === 'signing' ? Math.min(4, p.prefY) : p.prefY), L.user, type, null, { peek: true }); return r && r.talk || null; }
 function callBluff(L, pid) {
   const p = L.players[pid], tk = p && p.tk, bl = tk && tk.bl;
-  if (!bl || tk.walk) return { ok: false, msg: 'There is no rival offer to call.' };
+  const sd = (p ? p.id : 0) * 7 + (tk ? tk.r || 0 : 0);
+  if (!bl || tk.walk) return { ok: false, msg: fl('talk.noBluff', {}, sd) };
   const a = agentOf(L, p), an = a ? a.name : 'His agent'; tk.bl = null; let msg;
-  if (!bl.real) { tk.gap = 0; tk.pat -= 10; agBump(L, a, 'bluff', -2, pid); msg = `You called it: there was no such offer. ${an} comes down to his real number.`; }
-  else { tk.pat -= 25; const MX = r1(maxForTeam(L, p, L.user)); if (p.ask < MX) { p.ask = Math.min(MX, r1(p.ask * 1.03)); capAsk(L, p); } agBump(L, a, 'bluffWrong', -3, pid); msg = `The offer was real. ${an} is annoyed and his price went up.`; }
+  if (!bl.real) { tk.gap = 0; tk.pat -= 10; agBump(L, a, 'bluff', -2, pid); msg = fl('talk.bluffNo', { agent: an }, sd); }
+  else { tk.pat -= 25; const MX = r1(maxForTeam(L, p, L.user)); if (p.ask < MX) { p.ask = Math.min(MX, r1(p.ask * 1.03)); capAsk(L, p); } agBump(L, a, 'bluffWrong', -3, pid); msg = fl('talk.bluffReal', { agent: an }, sd); }
   if (tk.pat <= 0) return { ok: true, real: bl.real, walked: true, msg: msg + ' ' + tkWalk(L, p, tk), talk: tkView(tk, null, null, a) };
   const v = talkState(L, p, tk.ty, p.faTalk && p.faTalk.yrs);
   if (p.faTalk && v && v.counter) p.faTalk.amt = v.counter;
@@ -5999,7 +6000,7 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
 // G.4: an offer under his floor in your talks: patience, gap, deadline, walk-away, bluff, then his counter
 function tkCounter(L, p, tk, o) {
   const { amt, yrs, opt, incVal, need, up, MX, ag } = o, ratio = (amt + incVal) / need, su = (p.suitors || 0) >= 3, last = tk.log[tk.log.length - 1];
-  if (typeof tk.ddl === 'number' && L.phase === 'regular' && L.day > tk.ddl) { tk.pat -= 15; tk.gap += 0.03; tk.ddl = null; if (tk.pat < 40) return { ok: false, refused: true, walked: true, msg: 'You missed his deadline. ' + tkWalk(L, p, tk), talk: tkView(tk, null, null, ag) }; }
+  if (typeof tk.ddl === 'number' && L.phase === 'regular' && L.day > tk.ddl) { tk.pat -= 15; tk.gap += 0.03; tk.ddl = null; if (tk.pat < 40) return { ok: false, refused: true, walked: true, msg: fl('talk.missed', {}, p.id * 7 + tk.r) + ' ' + tkWalk(L, p, tk), talk: tkView(tk, null, null, ag) }; }
   tk.pat -= (ratio < 0.85 ? 30 : ratio < 0.95 ? 15 : 8) + (last && last[0] === amt && last[1] === yrs ? 10 : 0);
   if (ratio < 0.85 && tk.lb < 2) { tk.lb++; agBump(L, ag, 'lowball', -3, p.id); }
   tk.gap *= Math.min(1, (ratio >= 0.95 ? 0.4 : ratio >= 0.9 ? 0.6 : 0.85) + (su ? 0.15 : 0)); tk.r++;
@@ -6011,8 +6012,10 @@ function tkCounter(L, p, tk, o) {
     tk.bc = 1; const rv = tkRival(L, p, o.type), real = !!rv && rv.amt >= n, others = L.teams.filter(t => t.id !== L.user && t.id !== p.team);
     tk.bl = real ? { amt: Math.min(MX, r1(rv.amt)), real: true, tid: rv.tid != null ? rv.tid : others.length ? pick(others).id : null } : { amt: up(n * (1 + tk.gap + 0.05)), real: false, tid: others.length ? pick(others).id : null };
   }
-  const bl = tk.bl, dd = typeof tk.ddl === 'number' ? ` Answer by day ${tk.ddl}.` : tk.ddl === 'phase' ? ' Answer before the re-sign window closes.' : tk.ddl === 'fa' ? ' He waits one day.' : '';
-  return { ok: false, msg: `${p.name} counters at ${money(c)}/yr for ${yrs} yr${yrs > 1 ? 's' : ''}${opt ? ' with that option' : ''}.${o.insulted ? ' That offer was well short, so his price went up a little.' : ''}${c >= MX - 1e-6 ? ' That is the most he can be paid.' : ''}${bl ? ` His agent says ${bl.tid != null && L.teams[bl.tid] ? L.teams[bl.tid].abbr : 'another team'} offered ${money(bl.amt)}.` : ''}${dd}${o.notes.length ? ' ' + o.notes.join('; ') + '.' : ''}`,
+  const bl = tk.bl, sd = p.id * 7 + tk.r, yt = `${yrs} yr${yrs > 1 ? 's' : ''}${opt ? ' with that option' : ''}`;
+  const dd = typeof tk.ddl === 'number' ? ' ' + fl('talk.ddlDay', { day: tk.ddl }, sd) : tk.ddl === 'phase' ? ' ' + fl('talk.ddlPhase', {}, sd) : tk.ddl === 'fa' ? ' ' + fl('talk.ddlFA', {}, sd) : '';
+  const bt = bl ? ' ' + (bl.tid != null && L.teams[bl.tid] ? fl('talk.rival', { team: L.teams[bl.tid].abbr, amt: money(bl.amt) }, sd) : fl('talk.rivalAny', { amt: money(bl.amt) }, sd)) : '';
+  return { ok: false, msg: `${fl('talk.counter', { amt: money(c) + '/yr', yrs: yt }, sd)}${o.insulted ? ' ' + fl('talk.insult', {}, sd) : ''}${c >= MX - 1e-6 ? ' ' + fl('talk.max', {}, sd) : ''}${bt}${dd}${o.notes.length ? ' ' + o.notes.join('; ') + '.' : ''}`,
     counter: { amt: cP, yrs: o.pref }, talk: tkView(tk, c, yrs, ag) };
 }
 // Step 5: free agency, 10 days

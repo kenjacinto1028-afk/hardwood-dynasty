@@ -705,7 +705,7 @@ function carExtMake(L) {
   const p = carP(L), C = carInit(L), t = L.teams[p.team]; if (!carExtOK(L, p)) return null; if (C.ext && C.ext.s === L.season) return C.ext;
   const want = rotationOf(L, t).some(x => x.id === p.id) || (p.age <= 24 && p.scout >= 72);
   let amt = Math.min(maxForTeam(L, p, t.id), r1(Math.max(MINSAL, (p.mval || MINSAL) * (p.age >= 30 ? Math.max(0.85, 1 - 0.03 * (p.age - 29)) : 1) * (t.mode === 'contend' && p.ovr >= 70 ? 1.05 : 1))));
-  if (amt < 1.5) amt = MINSAL; let g = 0; while (amt > MINSAL && !canFit(L, t, amt, false, 'extension') && g++ < 12) amt = r1(amt * 0.93);
+  if (amt < mk(1.5)) amt = MINSAL; let g = 0; while (amt > MINSAL && !canFit(L, t, amt, false, 'extension') && g++ < 12) amt = r1(amt * 0.93);
   if (!want || amt < (p.mval || 0) * 0.7) { C.ext = { s: L.season, st: 'none', tid: t.id }; carLog(L, `${t.abbr} are not ready to talk about an extension.`); return C.ext; }
   C.ext = { s: L.season, st: 'open', tid: t.id, amt, amt0: amt, yrs: clamp(yrsFor(p, amt), 2, 5), ask: false, shown: false, msg: '' };
   carLog(L, `${t.abbr} offer an extension: ${money(amt)} a year for ${C.ext.yrs} years.`); return C.ext;
@@ -740,7 +740,7 @@ function carFaOffers(L, p) {
     try {
       const rot = rotationOf(L, t), pov = teamOvr(L, t.id, p);
       if (pov >= (rot[8] ? rot[8].ovr : 0) - 1) W = Math.min(maxForTeam(L, p, t.id), (p.mval || MINSAL) * Math.max(needMult(L, t, p), demPay(p)) * modeSpend(t, p) * wetPay(p) * rnd(0.95, 1.05));
-      if (W != null) { const room = Math.min(faRoom(L, t), futRoom(L, t)); if (W > MINSAL && W > room) W = room >= 1.5 ? room : MINSAL; W = W < 1.5 ? MINSAL : r1(W); if (W > MINSAL && !canFit(L, t, W, false, 'signing')) W = MINSAL; }
+      if (W != null) { const room = Math.min(faRoom(L, t), futRoom(L, t)); if (W > MINSAL && W > room) W = room >= mk(1.5) ? room : MINSAL; W = W < mk(1.5) ? MINSAL : r1(W); if (W > MINSAL && !canFit(L, t, W, false, 'signing')) W = MINSAL; }
     } catch (e) { W = null; }
     if (W == null) continue; let role = 'bench', ap = 1; try { role = expRole(L, t, p); ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role) * oppAppeal(L, p, t); } catch (e) { }
     out.push({ tid: t.id, amt: W, yrs: yrsFor(p, W), role, sc: W * ap });

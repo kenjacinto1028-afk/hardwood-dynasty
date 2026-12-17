@@ -37,6 +37,10 @@ const FLAVOR = {
   'wk.streakL': ['{team} have lost {n} straight', '{team} are stuck in a {n}-game losing streak', '{n} straight losses for {team}', "{team} can't buy a win: {n} in a row lost", '{team} have dropped {n} in a row'],
   // news feed (league.js logNews calls; seed = next news number)
   'news.sign': ['{team} signed {name} ({ovr}): {yrs} yr, {amt}/yr{os}', '{team} signed {name} ({ovr}) for {yrs} yr, {amt}/yr{os}', '{name} ({ovr}) signed with {team}: {yrs} yr, {amt}/yr{os}', '{team} signed {name} ({ovr}): {yrs} yr at {amt}/yr{os}', '{name} ({ovr}) joins {team} on a {yrs}-year deal, {amt}/yr{os}'],
+  'news.tvAnn': ['A new TV deal is set for {y}: league money jumps about {pct}%. The cap should follow over a few seasons, up to 10% a year.', 'The league announced its next TV contract, starting {y}. League money rises about {pct}%; the cap climbs up to 10% a season.', 'A new media deal starts in {y}, and league money should rise about {pct}%. The cap rises at most 10% a year, so expect a few big summers.'],
+  'news.tvStart': ['The new TV deal kicks in for {y}. The salary cap is {cap}.', 'New TV money arrives: the {y} cap is {cap}.', 'The first season of the new TV deal is {y}. The salary cap is now {cap}.'],
+  'news.flat': ['League revenue stalls in {y}; the salary cap is {cap}.', 'A soft year for league money: the {y} cap is {cap}.', 'League money grew little in {y}. The salary cap is {cap}.'],
+  'news.capBet': ['{name} signed a {yrs}-year deal with {team} and will be back on the market for the {y} TV money.', '{name} bets on the new TV money: {yrs} years with {team}, then free agency in {y}.', '{name} chose {yrs} years with {team} so he can test free agency in {y}, when the cap jumps.'],
   'news.resign': ['{team} re-signed {name} ({ovr}): {yrs} yr, {amt}/yr{os}', '{team} re-signed {name} ({ovr}) for {yrs} yr, {amt}/yr{os}', '{name} ({ovr}) re-signed with {team}: {yrs} yr, {amt}/yr{os}', '{team} re-signed {name} ({ovr}): {yrs} yr at {amt}/yr{os}'],
   'news.extend': ['{team} extended {name}: {yrs} yr, {amt}/yr', '{team} extended {name} for {yrs} yr, {amt}/yr', '{name} extended with {team}: {yrs} yr, {amt}/yr', '{team} extended {name}: {yrs} yr at {amt}/yr'],
   'news.release': ['{team} released {name}', '{name} was released by {team}', '{team} released {name} from the roster', '{team} cut {name} loose'],
@@ -55,11 +59,13 @@ const FLAVOR = {
   'neg.vet': ['Veteran who wants to contend (+8%)', 'Veteran eyeing a title shot (+8%)', 'Veteran who wants a ring (+8%)'],
   'neg.happy': ['Happy here (-8%)', 'Likes it here (-8%)', 'Content with your team (-8%)'],
   'neg.unhappy': ['Unhappy here (+12%)', 'Not happy here (+12%)', 'Frustrated with the situation (+12%)'],
+  'neg.capBet': ['Wants {yrs} so he can hit free agency when the new TV money lands (a longer deal costs about {pct}% more, unless it is {yrs2} with a player option)', 'Betting on the cap jump: wants {yrs}, then free agency under the new TV money (longer costs about {pct}% more, or {yrs2} with a player option)', 'His agent wants {yrs} so he is a free agent when the TV money raises the cap (longer: about +{pct}%, or {yrs2} with a player option)'],
   'neg.loyal': ['Loyal: gives you a hometown discount', 'Loyal to the franchise: gives you a hometown discount', 'Would take less to stay home'],
   'neg.money': ["Money-first: won't take less than his asking price, and wants about 10% more to accept a team option", "Money first: won't go below his ask, and wants about 10% more for a team option"],
   // G.6 contract talks and agents (league.js tkCounter, callBluff, tkWalkMsg, agRefuse; seed = player id * 7 + talk round, no R())
   'talk.counter': ["My client won't go below {amt} for {yrs}.", 'Best he can do is {amt} for {yrs}.', "He wants {amt} for {yrs}. That's his number.", "We're at {amt} for {yrs}. Anything lower and we talk later."],
   'talk.insult': ['That was well short, so his price went up a little.', 'That lowball cost you: his price went up a little.', 'Offers like that make him think less of you. His price went up.', 'Light offer, so his price went up a little.'],
+  'talk.capBet': ['He wants {yrs} so he can hit free agency when the new TV money lands: {amt}/yr for {yrs}, or {yrs2} with a player option.', "We're not giving up free agency in the TV money summer. {yrs} at {amt}/yr, or {yrs2} with a player option.", 'The cap is about to jump and he wants to be a free agent when it does: {yrs} at {amt}/yr, or {yrs2} with a player option on the last year.', 'Our player wants a short deal to be a free agent in the TV money summer: {yrs} at {amt}/yr, or {yrs2} with a player option.'],
   'talk.max': ['That is the most he can be paid.', 'That is the top of the scale. Nothing more he can get.', "That's the max. We can't go higher.", 'He is at the legal ceiling. No more to give.'],
   'talk.rival': ['We have {team} at {amt}. Clock\'s ticking.', '{team} put {amt} on the table. Don\'t make us wait.', 'We have an offer from {team} at {amt}. Decide soon.', '{team} is offering {amt}. We have to take a look.'],
   'talk.rivalAny': ['We have another offer at {amt}. Clock\'s ticking.', 'Another team has {amt} on the table.', 'Somebody else is at {amt}. Don\'t make us wait.', "We've got a number at {amt} from elsewhere. Decide soon."],
@@ -1146,6 +1152,7 @@ function newLeague(opts) {
   initFinances(league);
   computeModes(league, 'Preseason');
   migrateLeague(league);
+  if (opts.econ && typeof econMode === 'function') econMode(league, opts.econ);
   if (typeof aiFillTwoWay === 'function') aiFillTwoWay(league);
   if (typeof setLgOvr === 'function') { setLgOvr(league); league.lgOvr0 = league.lgOvr; }
   if (typeof storyStart === 'function') { try { initFamilies(league); storyStart(league); } catch (e) { } }
@@ -2698,7 +2705,7 @@ function nextRound(league) {
   else if (po.stage === 2) { const a = { id: r[0].winner, seed: 1 }, b = { id: r[1].winner, seed: 1 }; next = [pair(a, b, 7, null)]; }
   if (next) { po.rounds.push(next); po.stage++; }
   else {
-    po.champion = r[0].winner; league.phase = 'season-done';
+    po.champion = r[0].winner; league.phase = 'season-done'; if (typeof capSync === 'function') capSync(league);
     const t = league.teams[po.champion];
     t.titles = (t.titles || 0) + 1;
     if (typeof hypeBump === 'function') hypeBump(t, 10);

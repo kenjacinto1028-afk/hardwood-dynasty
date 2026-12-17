@@ -7,7 +7,8 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## F4 Cleanup (current)
-- [ ] F4.1 (Haiku) Delete `archive/`. First check nothing in `index.html`, `src/` or `tools/` loads a file from it (search for "archive"). If something does, stop and note it here.
+- [x] F4.1 (Haiku) Delete `archive/`. First check nothing in `index.html`, `src/` or `tools/` loads a file from it (search for "archive"). If something does, stop and note it here.
+  - Done: `archive/` removed (21 MB). Nothing loaded it; only old code comments in league.js/engine.js named archive/notes docs.
 - [ ] F4.2 (Haiku) Move the old version-by-version change log out of `README.md` into a new `CHANGELOG.md` (newest first, text unchanged).
 - [ ] F4.3 (Haiku) Rewrite `README.md` short (~1 page): what the game is, how to run it, modes, where tests are, link to `CHANGELOG.md`. Only current facts.
 - [ ] F4.4 (Sonnet) Run quick tests (per `TESTING.md`, e.g. `node tools/t27.js`, `t266.js`, `t265.js`, `m265.js`). Bump the cache version in `sw.js`. Add a "Cleanup" entry to `CHANGELOG.md`. Note results here.

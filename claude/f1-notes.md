@@ -28,5 +28,4 @@
 - Coach input on AI buy / sell plans: G4.
 - Blurry ratings: roadmap H1.
 
-## Proposed, not built
-- A GM with a strong grudge against you (60+, grudge-holder type) refuses to trade with you for the rest of the season.
+- Grudge-holder GMs (grudge trait 65+) whose grudge against you reaches 60 refuse all trades with you for the rest of that season ("Won't trade with you" tag, news line). Built.

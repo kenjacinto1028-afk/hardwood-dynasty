@@ -85,6 +85,7 @@ const FLAVOR = {
   // ===== v26.5 (Opus wrote variant 1; Haiku adds 3+ per key, same {vars}). Posts are short social-media lines; quotes have no quote marks (the UI adds them). =====
   // status news (league.js statusNews). {team} {abbr} {status} {was}
   'st.oldstar': ['{team} go for it while their veteran star still has it', 'No rebuild yet: the {team} build around their aging star'],   // v27 L3
+  'gr.noTalk': ['The {team} GM is done dealing with you this season after the {name} move', '{abbr} will not take your trade calls for the rest of the season', 'The {team} front office has stopped answering your calls over the {name} move'],
   'gr.trade': ['The {team} feel burned by the {name} trade with {other} and won\'t forget it', '{abbr} front office still stings over the {name} deal with {other}'],
   'gr.trade.you': ['The {team} feel you fleeced them in the {name} trade. Expect a tougher price from them', 'The {abbr} front office has not forgotten the {name} trade with you'],
   'gr.fa': ['The {team} are bitter that {other} took {name} from them in free agency', '{abbr} have not forgiven {other} for luring {name} away'],

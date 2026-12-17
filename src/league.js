@@ -3000,7 +3000,7 @@ function genScout(L, young) {
   const idn = genIdentity(usedNames(L));
   const s = { id: L.scoutNext, name: idn[0], nat: idn[1], age: young ? rint(30, 40) : rint(36, 62), rating: r99(gauss(young ? 56 : 62, 11)), eye: pick(Object.keys(SCOUT_EYE)), hist: [], bias: pickBias() };
   s.pro = scoutProOf(s);   // v34: a second rating for pro / free-agent reads (draft = rating)
-  s.salary = r1(clamp(0.3 + (0.6 * s.rating + 0.4 * s.pro - 40) * 0.04, 0.3, 2.5));
+  s.salary = r1(rk(clamp(0.3 + (0.6 * s.rating + 0.4 * s.pro - 40) * 0.04, 0.3, 2.5)));
   return s;
 }
 // accuracy multiplier on the error: 1.2 for a weak scout, about 0.65 for an elite one; his specialty sharpens it further
@@ -3040,7 +3040,7 @@ function biasMatch(b, p) {
 // The director has two ratings: draft (s.rating, as before) and pro (s.pro: reads on players already in the league). Older directors get a pro
 // rating near their draft one. The scouting department level (t.scoutLv) is paid from the staff budget: tighter reads (draft and pro),
 // more assignment slots and interviews. Standard costs nothing (as before v34).
-const SCOUT_LV = [{ n: 'Standard', cost: 0, k: 1, slots: 3, iv: 5 }, { n: 'Expanded', cost: 0.8, k: 0.85, slots: 4, iv: 6 }, { n: 'Elite', cost: 2, k: 0.7, slots: 5, iv: 7 }];
+const SCOUT_LV = [{ n: 'Standard', cost: 0, k: 1, slots: 3, iv: 5 }, { n: 'Expanded', get cost() { return rk(0.8); }, k: 0.85, slots: 4, iv: 6 }, { n: 'Elite', get cost() { return rk(2); }, k: 0.7, slots: 5, iv: 7 }];
 function scoutProOf(s) { return clamp(Math.round(s.rating + hgauss(s.id, 4242) * 8), 25, 99); }
 function lvOf(L, tid) { const t = tid != null && L.teams[tid]; return SCOUT_LV[clamp((t && t.scoutLv) || 0, 0, SCOUT_LV.length - 1)]; }
 const lvK = (L, tid) => tid == null ? 1 : lvOf(L, tid).k;
@@ -3325,7 +3325,7 @@ function hireScout(L, tid, sid, yrs) {
 }
 function scoutOffseason(L) {
   const all = [...L.teams.map(t => t.scout).filter(Boolean), ...(L.scoutPool || [])];
-  for (const s of all) { s.age++; const dv = s.age <= 45 ? rnd(0, 2) : s.age <= 58 ? rnd(-1, 1) : -rnd(0, 2); s.rating = r99(s.rating + dv); if (s.pro == null) s.pro = scoutProOf(s); else s.pro = r99(s.pro + dv + rnd(-0.5, 0.5)); s.salary = r1(clamp(0.3 + (0.6 * s.rating + 0.4 * s.pro - 40) * 0.04, 0.3, 2.5)); }   // v34: pro rating ages too; salary on both
+  for (const s of all) { s.age++; const dv = s.age <= 45 ? rnd(0, 2) : s.age <= 58 ? rnd(-1, 1) : -rnd(0, 2); s.rating = r99(s.rating + dv); if (s.pro == null) s.pro = scoutProOf(s); else s.pro = r99(s.pro + dv + rnd(-0.5, 0.5)); s.salary = r1(rk(clamp(0.3 + (0.6 * s.rating + 0.4 * s.pro - 40) * 0.04, 0.3, 2.5))); }   // v34: pro rating ages too; salary on both
   L.scoutPool = (L.scoutPool || []).filter(s => s.age < 68);
   for (const t of L.teams) {
     if (t.id === L.user) continue;
@@ -3511,7 +3511,7 @@ const SPONSOR_NAMES = ['Pacific Telecom', 'Island Air', 'Harbor Bank', 'Sunrise 
 const SPONSOR_BASE = { 3: 8, 2: 8.5, 1: 8 }, WIN_K = { 3: 20, 2: 28, 1: 40 }, SMALL_MULT = { 3: 1, 2: 1.25, 1: 1.5 };
 const PO_PTS = { 'Champion': 6, 'Lost in Finals': 4, 'Lost in conference finals': 2.5, 'Lost in conference semis': 1, 'Lost in first round': 0.6, 'Lost in play-in': 0.3 };
 // Star power: very good players and recent award winners draw sponsors and sell jerseys
-function starPower(L, t) { let s = 0; for (const p of rosterOf(L, t)) s += Math.max(0, (p.fame || 0) - 35) * 0.16; return r1(Math.min(12, s * (t.market === 1 ? 1.3 : t.market === 2 ? 1.1 : 1))); }
+function starPower(L, t) { let s = 0; for (const p of rosterOf(L, t)) s += Math.max(0, (p.fame || 0) - 35) * 0.16; return r1(bk(Math.min(12, s * (t.market === 1 ? 1.3 : t.market === 2 ? 1.1 : 1)))); }
 function recentWinPct(L, t) {
   const rows = L.history.slice(-2).map(h => h.standings.find(x => x.tid === t.id)).filter(Boolean);
   if (!rows.length) return 0.5;
@@ -3520,13 +3520,13 @@ function recentWinPct(L, t) {
 // What a sponsor pays a season: market size and hype, winning (worth more to a small market), last playoff run, stars
 function sponsorValue(L, t) {
   const hype = t.hype == null ? 50 : t.hype, m = t.market;
-  const win = (recentWinPct(L, t) - 0.5) * WIN_K[m];
-  const po = (PO_PTS[t.lastPo] || 0) * SMALL_MULT[m];
-  const parts = { base: r1(SPONSOR_BASE[m] * (0.75 + 0.5 * hype / 100)), win: r1(win), po: r1(po), stars: starPower(L, t) };
+  const win = bk((recentWinPct(L, t) - 0.5) * WIN_K[m]);
+  const po = bk((PO_PTS[t.lastPo] || 0) * SMALL_MULT[m]);
+  const parts = { base: r1(bk(SPONSOR_BASE[m]) * (0.75 + 0.5 * hype / 100)), win: r1(win), po: r1(po), stars: starPower(L, t) };
   let raw = parts.base + parts.win + parts.po + parts.stars;
-  const soft = SPONSOR_BASE[m] * 2; if (raw > soft) raw = soft + (raw - soft) * 0.5;      // diminishing returns at the top
-  const floor = SPONSOR_BASE[m] * (0.5 + 0.3 * hype / 100);
-  return { amt: r1(clamp(raw, floor, 32)), parts };
+  const soft = bk(SPONSOR_BASE[m]) * 2; if (raw > soft) raw = soft + (raw - soft) * 0.5;      // diminishing returns at the top
+  const floor = bk(SPONSOR_BASE[m]) * (0.5 + 0.3 * hype / 100);
+  return { amt: r1(clamp(raw, floor, bk(32))), parts };
 }
 function signSponsor(L, t, quiet) {
   const v = sponsorValue(L, t), yrs = rint(2, 3), old = t.sponsor;
@@ -3536,7 +3536,7 @@ function signSponsor(L, t, quiet) {
   if (!quiet) logNews(L, `${t.abbr} signed a ${yrs}-year sponsorship with ${name}: ${money(v.amt)} a season${old ? ` (was ${money(old.amt)})` : ''}`, t.id, 'league');
 }
 // Playoff bonus paid by the sponsor on top of the deal
-function sponsorBonus(L, t, po) { return r1((PO_PTS[po] || 0) * 0.6 * SMALL_MULT[t.market]); }
+function sponsorBonus(L, t, po) { return r1(bk((PO_PTS[po] || 0) * 0.6 * SMALL_MULT[t.market])); }
 function sponsorFor(L, t, s) { return t.sponsor && t.sponsor.exp >= s && t.sponsor.from <= s ? t.sponsor.amt : t.sponsor ? t.sponsor.amt : 0; }
 function newFin(L) { return { s: L.season, gate: 0, playoff: 0, att: 0, homeGames: 0, poHome: 0, paySum: 0, payDays: 0 }; }
 function genOwner(L, t) { return { name: genName(usedNames(L)), trust: 60, hot: 0, wealth: t.market * 8 - 16 + rint(-4, 4), goal: null, limit: CAP, hist: [] }; }
@@ -3565,7 +3565,7 @@ function initFinance(L, t) {
 const clampHype = t => { t.hype = Math.round(clamp(t.hype, 0, 100) * 10) / 10; };
 // gains shrink as hype climbs (very slow above ~85)
 function hypeBump(t, x) { const h = t.hype == null ? 50 : t.hype; if (x > 0 && h > 60) x *= Math.max(0.08, (100 - h) / 40); t.hype = h + x; clampHype(t); }
-function marketPrice(L, t) { return Math.round(BASE_PRICE[t.market] * (0.8 + 0.4 * (t.hype == null ? 50 : t.hype) / 100)); }
+function marketPrice(L, t) { return Math.round(bk(BASE_PRICE[t.market]) * (0.8 + 0.4 * (t.hype == null ? 50 : t.hype) / 100)); }
 function ticketPrice(L, t) { return t.priceAuto || !t.price ? marketPrice(L, t) : t.price; }
 // share of seats sold at a price (playoff games get a demand boost and a 50% price premium)
 // small markets: fans respond more to a winner (hype climbs faster and fills the arena sooner)
@@ -3595,7 +3595,7 @@ function schedAmt(c, cs) { const a = c.sched && c.s0 != null ? c.sched[cs - c.s0
 function cashPayroll(L, t, cs) { cs = cs == null ? capSeason(L) : cs; let s = 0; for (const p of rosterOf(L, t)) if (p.contract && p.contract.exp >= cs) s += schedAmt(p.contract, cs); for (const d of t.dead || []) if (d.exp >= cs) s += d.amt; for (const fp of t.floorPaid || []) if (fp.s === cs) s += Math.min(fp.amt, Math.max(0, MINPAY - s)); return s; }
 const STAFF_BASE = { 3: 15, 2: 12, 1: 9.5 }, INTERIM_PAY = 0.5;
 // Owner's budget for the head coach, the scouting director and money still owed to fired staff (a hard limit on new hires)
-function staffBudgetFor(L, t) { return r1(clamp(STAFF_BASE[t.market] + (t.owner ? t.owner.wealth * 0.1 : 0) + Math.max(0, t.cash || 0) * 0.01, 7, 20)); }
+function staffBudgetFor(L, t) { return r1(clamp(rk(STAFF_BASE[t.market] + (t.owner ? t.owner.wealth * 0.1 : 0)) + Math.max(0, t.cash || 0) * 0.01, rk(7), rk(20))); }
 function staffOwed(L, t, s) { return (t.coachOwed || []).filter(o => o.thru >= s).reduce((a, o) => a + o.amt, 0); }
 // Room under the staff budget to hire a coach or director (the person being replaced is owed the rest of his deal)
 function staffRoom(L, t, kind) {
@@ -3610,8 +3610,8 @@ function canAffordStaff(L, t, kind, amt) { return amt <= INTERIM_PAY + 1e-6 || a
 function staffCost(L, t, s) { s = s == null ? L.season : s; return (t.coach.contract ? t.coach.contract.amt : 0) + (t.coachOwed || []).filter(o => o.thru >= s).reduce((a, o) => a + o.amt, 0) + (t.scout ? (t.scout.contract ? t.scout.contract.amt : t.scout.salary) : 0) + scoutLvCost(L, t); }   // v34: scouting department
 // Merchandise = other merch (market and hype) + jersey sales (players' fame; a famous player sells extra in a small market)
 const JERSEY_K = 6, MARKET_J = { 3: 1.15, 2: 1, 1: 0.85 };
-function otherMerch(L, t) { return r1(BASE_MERCH[t.market] * (0.6 + 0.8 * (t.hype == null ? 50 : t.hype) / 100) * 0.7); }
-function jerseysFor(L, t) { let s = 0; for (const p of rosterOf(L, t)) { const f = (p.fame || 0) / 100; let v = f * f * JERSEY_K * MARKET_J[t.market]; if (t.market === 1 && p.fame >= 60) v *= 1.25; s += v; } return r1(s + 1 + (t.hype == null ? 50 : t.hype) / 50); }
+function otherMerch(L, t) { return r1(bk(BASE_MERCH[t.market]) * (0.6 + 0.8 * (t.hype == null ? 50 : t.hype) / 100) * 0.7); }
+function jerseysFor(L, t) { let s = 0; for (const p of rosterOf(L, t)) { const f = (p.fame || 0) / 100; let v = f * f * JERSEY_K * MARKET_J[t.market]; if (t.market === 1 && p.fame >= 60) v *= 1.25; s += v; } return r1(bk(s + 1 + (t.hype == null ? 50 : t.hype) / 50)); }
 function merchFor(L, t) { return r1(otherMerch(L, t) + jerseysFor(L, t)); }
 // Luxury tax: $1.50 per $1 over the line for the first $5M, $2.00 for the next $5M, $2.50 beyond; +$1.00 per $1 for repeat payers (3 of 4 seasons)
 function taxFor(L, t, pay, s) {
@@ -3668,23 +3668,23 @@ function closeSeasonFinance(L) {
     t.cash = r1((t.cash || 0) + profit);
     // owners take money out: about 30% of any profit, and everything above the franchise's cash cap
     let dist = profit > 0 ? profit * 0.3 : 0; t.cash = r1(t.cash - dist);
-    if (t.cash > CASH_CAP[t.market]) { dist += t.cash - CASH_CAP[t.market]; t.cash = CASH_CAP[t.market]; }
+    const cc = rk(CASH_CAP[t.market]); if (t.cash > cc) { dist += t.cash - cc; t.cash = cc; }
     if (r.tax) t.taxYears.push(S);
-    t.finHist.push({ s: S, gate: r1(f.gate), playoff: r1(f.playoff), media: mediaFor(L), merch: r1(merch), jersey: jerseysFor(L, t), sponsor: r1(sponsor), spBonus: bonus, shareIn: r1(shareIn), cashIn: ct.got, cashOut: ct.sent, fund: r1(fund), taxIn: r1(taxIn), shareOut: r1(shareOut), payroll: r1(payCost), fines: f.fines || 0, suspSaved: f.suspSaved || 0, intlBuy: f.intlBuy || 0, capPay: r1(r.pay), staff: r1(staff), tax: r.tax, revenue: r1(revenue), expenses: r1(expenses), profit: r1(profit), dist: r1(dist), cash: t.cash, att: f.homeGames ? Math.round(f.att / f.homeGames) : 0, full: f.homeGames ? f.att / f.homeGames / t.arena.cap : 0, hype: t.hype, price: ticketPrice(L, t), repeat: r.tax ? isRepeatTaxer(L, t, S) : false, limit: t.owner ? t.owner.limit : null });   // v24.7: owner's limit that season (finance chart)
+    t.finHist.push({ s: S, gate: r1(f.gate), playoff: r1(f.playoff), media: mediaFor(L), merch: r1(merch), jersey: jerseysFor(L, t), sponsor: r1(sponsor), spBonus: bonus, shareIn: r1(shareIn), cashIn: ct.got, cashOut: ct.sent, fund: r1(fund), taxIn: r1(taxIn), shareOut: r1(shareOut), payroll: r1(payCost), fines: f.fines || 0, suspSaved: f.suspSaved || 0, intlBuy: f.intlBuy || 0, capPay: r1(r.pay), staff: r1(staff), tax: r.tax, capK: CAPK, revK: REVK, revenue: r1(revenue), expenses: r1(expenses), profit: r1(profit), dist: r1(dist), cash: t.cash, att: f.homeGames ? Math.round(f.att / f.homeGames) : 0, full: f.homeGames ? f.att / f.homeGames / t.arena.cap : 0, hype: t.hype, price: ticketPrice(L, t), repeat: r.tax ? isRepeatTaxer(L, t, S) : false, limit: t.owner ? t.owner.limit : null });   // v24.7: owner's limit that season (finance chart)
     if (r.tax) logNews(L, `${t.abbr} paid ${money(r.tax)} in luxury tax (payroll ${money(r.pay)})`, t.id, 'league');
     if (r.tax && isRepeatTaxer(L, t, S)) { hypeBump(t, -3); if (profit < 0 && t.owner) t.owner.trust = Math.max(0, (t.owner.trust || 60) - 4); logNews(L, `${t.abbr} are repeat tax payers: ${money(r.tax)} this season${profit < 0 ? ', and the owner is unhappy about the losses' : ''}`, t.id, 'league'); }   // v24.4
   }
 }
 // ---------- Owners: goals, spending limits, trust; GMs on the hot seat ----------
 // A small-market owner who is losing money scales back: still wants a competitive team, but within budget
-function cuttingLosses(L, t) { const last = (t.finHist || []).slice(-1)[0]; return !!last && ((t.market === 1 && (last.profit < -5 || (t.cash || 0) < 0)) || (t.cash || 0) < OWNER_RED); }   // v36a part 3: any owner in the red (cash below OWNER_RED) cuts back too
+function cuttingLosses(L, t) { const last = (t.finHist || []).slice(-1)[0]; return !!last && ((t.market === 1 && (last.profit < rk(-5) || (t.cash || 0) < 0)) || (t.cash || 0) < rk(OWNER_RED)); }   // v36a part 3: any owner in the red (cash below OWNER_RED) cuts back too
 const OWNER_RED = -10;
 function ownerGoalFor(L, t) {
   const m = t.expMode || t.mode;
   if (t.lastPo === 'Champion' && (m === 'contend' || m === 'hopeful')) return { key: 'finals', txt: 'Defend the title: reach the Finals' };
   if (cuttingLosses(L, t) && !['final', 'demand'].includes(t.pstate)) {
-    if (m === 'contend') return { key: 'poC', txt: `Make the playoffs and lose no more than ${money(10)}` };
-    if (m === 'hopeful') { const n = Math.max(22, Math.round((t.expW || 0.45) * SEASON_GAMES) - 2); return { key: 'wins', n, txt: `Win at least ${n} games and lose no more than ${money(15)}` }; }
+    if (m === 'contend') return { key: 'poC', txt: `Make the playoffs and lose no more than ${money(rk(10))}` };
+    if (m === 'hopeful') { const n = Math.max(22, Math.round((t.expW || 0.45) * SEASON_GAMES) - 2); return { key: 'wins', n, txt: `Win at least ${n} games and lose no more than ${money(rk(15))}` }; }
   }
   if (m === 'contend') return { key: 'cf', txt: 'Reach the conference finals' };
   if (m === 'hopeful') return { key: 'po', txt: `Make the playoffs (top ${poDirect(L)} seed)` };
@@ -3693,24 +3693,24 @@ function ownerGoalFor(L, t) {
   if (t.pstate === 'demand') return { key: 'po', txt: `Make the playoffs (${t.strikes} season${t.strikes > 1 ? 's' : ''} left before a change)` };
   if (t.pstate === 'probation') return { key: 'po', txt: 'Make the playoffs again to win back the owner' };
   if ((t.drought || 0) >= 2 && (m === 'rebuild' || m === 'tank')) { const n = Math.max(24, Math.round((t.expW || 0.4) * SEASON_GAMES) + 3); return { key: 'wins', n, txt: `Show progress: win at least ${n} games (${t.drought} seasons out of the playoffs)` }; }
-  if (m === 'rebuild') return { key: 'wins', n: Math.max(10, Math.round((t.expW || 0.4) * SEASON_GAMES) - 3), txt: `Win at least ${Math.max(10, Math.round((t.expW || 0.4) * SEASON_GAMES) - 3)} games and lose no more than ${money(t.market === 1 ? 15 : 10)}` };
-  return t.market === 1 ? { key: 'profit', txt: `Build for the future and lose no more than ${money(10)}` } : { key: 'profit', txt: 'Build for the future and turn a profit' };
+  if (m === 'rebuild') return { key: 'wins', n: Math.max(10, Math.round((t.expW || 0.4) * SEASON_GAMES) - 3), txt: `Win at least ${Math.max(10, Math.round((t.expW || 0.4) * SEASON_GAMES) - 3)} games and lose no more than ${money(rk(t.market === 1 ? 15 : 10))}` };
+  return t.market === 1 ? { key: 'profit', txt: `Build for the future and lose no more than ${money(rk(10))}` } : { key: 'profit', txt: 'Build for the future and turn a profit' };
 }
 function ownerLimit(L, t) {
   const last = (t.finHist || []).slice(-1)[0];
-  const rev = last ? last.revenue : mediaFor(L) + BASE_PRICE[t.market] * BASE_SEATS[t.market] * 0.82 * SEASON_GAMES / 2 / 1e6 + BASE_MERCH[t.market] + 8;
-  const lim = r1(clamp(rev - staffCost(L, t) + Math.max(0, t.cash || 0) * 0.08 + (t.owner ? t.owner.wealth : 0), MINPAY + 5, APRON));
+  const rev = last ? last.revenue : mediaFor(L) + bk(BASE_PRICE[t.market] * BASE_SEATS[t.market] * 0.82 * SEASON_GAMES / 2 / 1e6 + BASE_MERCH[t.market] + 8);
+  const lim = r1(clamp(rev - staffCost(L, t) + Math.max(0, t.cash || 0) * 0.08 + (t.owner ? rk(t.owner.wealth) : 0), MINPAY + 5, APRON));
   return last ? lim : Math.max(lim, r1(payroll(L, t)));   // first season: the owner accepts the payroll he inherited
 }
 // v22 budget discipline: small and mid markets that aren't contending count real (cash) payroll against the owner's budget
 const ownerPay = (L, t) => t.market <= 2 && t.mode !== 'contend' ? Math.max(payroll(L, t), cashPayroll(L, t)) : payroll(L, t);
 function ownerOK(L, t, amt) { return !t.owner || t.id === L.user || ownerPay(L, t) + contractHit(amt, false) <= (t.owner.tight ? t.owner.limit + Math.min(contractHit(amt, false), MINSAL) : Math.max(t.owner.limit, ownerPay(L, t)) + 5); }
 // a contending team's owner will pay some luxury tax: more in a big market or with cash in the bank
-function taxTolerance(L, t) { if ((t.expMode || t.mode) !== 'contend') return 0; return mk(({ 3: 12, 2: 6, 1: 0 })[t.market] + ((t.cash || 0) > 80 ? 5 : (t.cash || 0) > 40 ? 2 : 0)); }
+function taxTolerance(L, t) { if ((t.expMode || t.mode) !== 'contend') return 0; return mk(({ 3: 12, 2: 6, 1: 0 })[t.market] + ((t.cash || 0) > rk(80) ? 5 : (t.cash || 0) > rk(40) ? 2 : 0)); }
 // v21: what each status will spend to: All-in up to the hard cap, Contender up to the tax line (rich owners and big markets a bit past it), Push up to the tax line
 function statusFloor(L, t) { const s = t.status; return s === 'allin' ? APRON : s === 'contend' ? TAXLINE + taxTolerance(L, t) : s === 'push' ? TAXLINE : 0; }
 // v24.5.1: the season's spending limit as setOwnerGoals sets it (also used to preview next season's limit during the offseason)
-function seasonLimit(L, t) { const low = (t.cash || 0) < OWNER_TAXCASH, sf = low ? Math.min(TAXLINE, statusFloor(L, t)) : statusFloor(L, t), tt = low ? 0 : taxTolerance(L, t); return cuttingLosses(L, t) ? r1(Math.min(APRON, ownerLimit(L, t))) : r1(Math.min(APRON, Math.max(ownerLimit(L, t), tt ? TAXLINE + tt : 0, sf))); }   // v36a part 3: with under $20M in the bank, all-in / contending owners stop at the tax line (deep repeat tax took owners to -$85M / -$101M)
+function seasonLimit(L, t) { const low = (t.cash || 0) < rk(OWNER_TAXCASH), sf = low ? Math.min(TAXLINE, statusFloor(L, t)) : statusFloor(L, t), tt = low ? 0 : taxTolerance(L, t); return cuttingLosses(L, t) ? r1(Math.min(APRON, ownerLimit(L, t))) : r1(Math.min(APRON, Math.max(ownerLimit(L, t), tt ? TAXLINE + tt : 0, sf))); }   // v36a part 3: with under $20M in the bank, all-in / contending owners stop at the tax line (deep repeat tax took owners to -$85M / -$101M)
 const OWNER_TAXCASH = 20;
 function setOwnerGoals(L) { for (const t of L.teams) { if (!t.owner) initFinance(L, t); t.owner.goal = ownerGoalFor(L, t); { const e = t.owner.esc; if (e && e.s === L.season) { if (goalRank(e.goal) >= goalRank(t.owner.goal)) t.owner.goal = e.goal; else t.owner.esc = null; } } t.owner.tight = cuttingLosses(L, t); t.owner.limit = seasonLimit(L, t); } }   // v24.5.1: a promise outranked by the new base goal is dropped (nothing extra at stake)
 // v24.5.1: the limit that applies to signings now: this season's, or during the offseason a preview of next season's
@@ -3729,7 +3729,7 @@ function ownerCheck(L, amt, pend) {
   const t = L.teams[L.user]; if (!t || !t.owner || L.mode !== 'team') return { ok: true };
   const cs = capSeason(L), lim = ownerLimitFor(L, t, cs), after = payroll(L, t) + (pend || 0) + contractHit(amt, false), ls = `${yr(cs)} spending limit`;
   if (after <= lim + 1e-6) return { ok: true, lim, cs };
-  if (after > lim + OWNER_HARD + 1e-6) return { ok: false, hard: true, lim, cs, msg: `Your owner won't go more than ${money(OWNER_HARD)} past his ${money(lim)} ${ls} (this would put payroll at ${money(after)}).` };
+  if (after > lim + rk(OWNER_HARD) + 1e-6) return { ok: false, hard: true, lim, cs, msg: `Your owner won't go more than ${money(rk(OWNER_HARD))} past his ${money(lim)} ${ls} (this would put payroll at ${money(after)}).` };
   if ((t.cash || 0) <= 0) return { ok: false, hard: true, lim, cs, msg: `Your owner won't spend past his ${money(lim)} ${ls} while the team's cash is at or below zero (${money(t.cash || 0)}).` };
   const cur = goalForSeason(L, t, cs);
   if (goalRank(cur) >= 4) return { ok: true, allIn: true };
@@ -3753,9 +3753,9 @@ function goalMet(L, t, last) {
   if (g.key === 'finals') return /Finals|Champion/.test(po);
   if (g.key === 'cf') return /conference finals|Finals|Champion/.test(po);
   if (g.key === 'po') return !/Missed|play-in/.test(po);
-  if (g.key === 'poC') return !/Missed|play-in/.test(po) && last.profit >= -10;
-  if (g.key === 'wins') return t.w >= g.n && last.profit >= (t.market === 1 ? -15 : -10);
-  return last.profit >= (t.market === 1 ? -10 : 0);
+  if (g.key === 'poC') return !/Missed|play-in/.test(po) && last.profit >= rk(-10);
+  if (g.key === 'wins') return t.w >= g.n && last.profit >= rk(t.market === 1 ? -15 : -10);
+  return last.profit >= rk(t.market === 1 ? -10 : 0);
 }
 // Owner sales: very rare, mostly after years of heavy losses. The new owner brings a fresh start (trust 60).
 function ownerSales(L) {
@@ -4118,9 +4118,9 @@ function ownerReview(L) {
     d += clamp((wp - (t.expW != null ? t.expW : 0.5)) * 40, -6, 6);
     // big-market owners expect a profit; small-market owners accept modest losses as the cost of being small
     const pf = last.profit;
-    if (t.market === 3) d += pf >= 5 ? 2 : pf < -10 ? -6 : pf < 0 ? -4 : 0;
-    else if (t.market === 2) d += pf > 0 ? 2 : pf < -15 ? -4 : 0;
-    else d += pf > 0 ? 2 : pf < -20 ? -4 : pf < -10 ? -2 : 0;
+    if (t.market === 3) d += pf >= rk(5) ? 2 : pf < rk(-10) ? -6 : pf < 0 ? -4 : 0;
+    else if (t.market === 2) d += pf > 0 ? 2 : pf < rk(-15) ? -4 : 0;
+    else d += pf > 0 ? 2 : pf < rk(-20) ? -4 : pf < rk(-10) ? -2 : 0;
     const over = last.capPay - o.limit; if (over > 0 && !(o.goal && o.goal.esc)) d -= Math.min(8, over / 2);   // v24.5.1: no over-limit penalty for spending he approved with a promise (the promise carries the risk)
     if (po === 'Champion') d += t.prevPo === 'Champion' ? 6 : 12; else if (po === 'Lost in Finals') d += 5;
     if ((t.drought || 0) >= 4) d -= Math.min(6, (t.drought - 3) * 2);     // fans and owner tire of losing
@@ -6742,7 +6742,7 @@ function coachStartSeason(L) { return L.phase.startsWith('off') || L.phase === '
 function canFireCoach(L, c) { return true; }
 function coachYrsLeft(L, c) { return c.contract ? Math.max(0, c.contract.exp - coachStartSeason(L) + 1) : 0; }
 // Longer deals mean job security, so coaches take a little less per year for them
-function coachAmtFor(L, c, t, yrs) { return clamp(r1(coachValue(L, c, t) * (1 - 0.03 * (yrs - 2))), 0.5, 15); }
+function coachAmtFor(L, c, t, yrs) { return clamp(r1(coachValue(L, c, t) * (1 - 0.03 * (yrs - 2))), rk(0.5), rk(15)); }
 function giveCoachContract(L, c, t, from, yrsWanted) {
   from = from == null ? coachStartSeason(L) : from;
   const yrs = yrsWanted || coachYears(c);
@@ -6930,12 +6930,12 @@ function setupDivisions(L) {
 const ECON_BASE = { nba: { cap: 165, tax: 200.4, apron: 221.7, min: 1.3, floor: 148.5, mle: 15, media: 150 }, pbl: { cap: 150, tax: 160, apron: 170, min: 1, floor: 120, mle: 8, media: 98 } };
 // G8 moving cap (claude/g8-cap.md 1). on=false: every k is 1 (same results as before G8). G8.11 turns it on once every rule scales.
 const ECON = { on: false, sd: 0.015, flat: 0.08, mode: { real: { g: 0.03, tv: [0.35, 0.6], spree: 0.3, exp: 0.04 }, slow: { g: 0.015, tv: [0.15, 0.25], spree: 0, exp: 0.015 }, off: { g: 0, tv: [0, 0], spree: 0, exp: 0 } } };
-let CAPK = 1, REVK = 1;   // capSeason's capK / revK (set by capSync)
-const mk = x => x * CAPK, rk = x => x * REVK;
+let CAPK = 1, REVK = 1, BASEK = 1;   // capSeason's capK / revK (set by capSync)
+const mk = x => x * CAPK, rk = x => x * REVK, bk = x => x * BASEK;   // cap rules / team money / non-media revenue
 const econBase = L => ECON_BASE[L && L.nba ? 'nba' : 'pbl'];
 function setEconomy(L) {
   NBA_ON = !!(L && L.nba);
-  const b = econBase(L); CAP = b.cap; MINSAL = b.min; MINPAY = b.floor; TAXLINE = b.tax; APRON = b.apron; MLE = b.mle; MEDIA = b.media; SPEND_K = NBA_ON ? 1.15 : 0.93; CAPK = REVK = 1;
+  const b = econBase(L); CAP = b.cap; MINSAL = b.min; MINPAY = b.floor; TAXLINE = b.tax; APRON = b.apron; MLE = b.mle; MEDIA = b.media; SPEND_K = NBA_ON ? 1.15 : 0.93; CAPK = REVK = BASEK = 1;
   if (L && L.econ) capSync(L);
   if (typeof nbaApply === 'function') nbaApply(L);
 }
@@ -6951,7 +6951,8 @@ function econInit(L, old) {
 }
 // Fixes next season's numbers (runs right after L.season++), so next summer's cap is known a season ahead. hrand only: never moves R()
 function capRoll(L) {
-  const E = L.econ, md = ECON.mode[E.mode] || ECON.mode.real;
+  const E = L.econ, md = ECON.mode[E.mode] || ECON.mode.real, h0 = E.h[L.season - 1], h1 = E.h[L.season];
+  if (h0 && h1 && E.pk !== L.season) { E.pk = L.season; if (h1.baseK !== h0.baseK) for (const t of L.teams) if (t.price && !t.priceAuto) t.price = Math.round(t.price * h1.baseK / h0.baseK); }   // a hand-set ticket price grows with non-media revenue
   for (let s = L.season; s <= L.season + 1; s++) {
     if (E.h[s]) continue;
     const p = E.h[s - 1] || econRow(L, { capK: 1, revK: 1, medK: 1, baseK: 1, g: 0, ev: '' }), u = i => hrand(E.seed, s, 8801 + i), on = ECON.on && E.mode !== 'off', y = yr(s);
@@ -6970,7 +6971,7 @@ function capRoll(L) {
 function capSync(L, s) {
   const E = L.econ; if (!E || !ECON.on) return;
   const cs = s == null ? capSeason(L) : s, h = E.h[cs] || E.h[Math.max(...Object.keys(E.h).map(Number))];
-  CAP = h.cap; TAXLINE = h.tax; APRON = h.apron; MINSAL = h.min; MINPAY = h.floor; MLE = h.mle; MEDIA = h.media; CAPK = h.capK; REVK = h.revK;
+  CAP = h.cap; TAXLINE = h.tax; APRON = h.apron; MINSAL = h.min; MINPAY = h.floor; MLE = h.mle; MEDIA = h.media; CAPK = h.capK; REVK = h.revK; BASEK = h.baseK;
 }
 // Expected rule k ('cap', 'tax', ...) for season s: known rows as is, later ones grow by the mode's expected rate plus an announced TV step
 function capProj(L, s, k = 'cap') {

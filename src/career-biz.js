@@ -66,7 +66,7 @@ function carBizV(L) {
   const v = 5 + Math.max(0, (p.ovr || 0) - 45) * 0.85 + B.hype * 0.22 + B.fans * 0.14 + lg * 0.25 + Math.min(14, carAw(p, 'All-Star') * 3.5) + carAw(p, 'MVP') * 6 + carAw(p, 'Champion') * 4 + (t ? ((t.market || 2) - 2) * 3 : 0);
   return Math.round(clamp(v, 0, 100));
 }
-const carBizScale = V => 0.12 + Math.pow(V / 100, 2.2) * 14;
+const carBizScale = V => rk(0.12 + Math.pow(V / 100, 2.2) * 14);
 function carBizFollowers(L) { const B = carBizInit(L), V = carBizV(L); return Math.round(4 * Math.exp((B.hype * 0.6 + V * 0.5) / 12) * 10) / 10; }   // thousands
 const carBizFolTxt = k => k >= 1000 ? (Math.round(k / 100) / 10) + 'M' : k >= 10 ? Math.round(k) + 'K' : (Math.round(k * 10) / 10) + 'K';
 const carBizSlots = L => ({ shoe: 1, brand: carBizV(L) >= 80 ? 4 : 3 });

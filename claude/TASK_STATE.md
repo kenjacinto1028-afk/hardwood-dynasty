@@ -61,6 +61,13 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: pbp.hot/cold/crowd/clutch expanded to 5 variants each, added pbp.tired (5 variants, {name}); slip/flare/drag play names already read correctly; node --check and lint-v30-text.js pass.
 - [x] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG. Done: numbers in `claude/f2-live-game.md` ## Results (F2.7); Opus to review. (`claude/f2-notes.md` not written.)
 
+## F2.8 Polish (Kenneth approved all 9, Dec 17)
+- [x] F2.8a (Opus) Hot / cold more often (hot 0.8, cold -1.0), hot bonus 0.015, AI subs out gassed players (`inTrouble`, F2.gas 58).
+  - Done: engine.js. PBL s21 / s22: FG .479 / .477, ppg 107.5 / 107.2; hot 5.8% / cold 4.8% of shots; hot FG = normal FG.
+- [ ] F2.8b (Sonnet) Pause setting on Settings page; energy + hot / cold in box score and player game log; clutch season stat + rating; hot tip text.
+- [ ] F2.8c (Haiku) More commentary for slip / flare / drag / alley-oop; phone review of the huddle (390 px screenshots).
+- [ ] F2.8d (Sonnet -> Opus review) 10-season balance test (minutes, scoring, star usage) vs main.
+
 ## G1 + G2 Talks + agents (after F1, or earlier)
 - [ ] G.1-G.7 (see roadmap)
 

@@ -15,6 +15,7 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | G5 | **Quiet vs public shopping** | Shop a player quietly or loudly: loud finds more buyers but the leak hurts his mood and price. Improves the Shop button + rumors. | Sonnet |
 | G6 | **New players need time to gel (chemistry)** | New arrivals play a bit below their rating for a few weeks; mentors speed it up, big egos slow it. Builds on team / lineup chemistry. With or after F2. | Opus engine, Sonnet |
 | G7 | **More contract tools** | Trade exception (salary credit) when you trade salary away; rising or falling pay structures. Improves contracts + trades. | Sonnet, Haiku review |
+| H1 | **Hidden ratings mode** (new, not built) | Optional new-league setting: attribute numbers and overall ratings are hidden. You judge players from stats, scouting reports and plain words ("elite shooter", "shaky defender"). Builds on the rookie scouting fog (`hiddenFor`, `ovrRead`). | Opus design, Sonnet UI |
 | G8 | **Salary cap that moves** | Cap and tax line rise with league money, sometimes jump (spending sprees). Long deals become smart bets or traps. Big balance change. | Opus |
 
 ## Steps (Opus, Dec 17)
@@ -22,7 +23,7 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 
 **F3 Speed:** F3.1 measure sizes, startup, season sim time (Sonnet) · F3.2 profile NBA sim (Opus) · F3.3 lazy-load history / NBA data / careers (Sonnet) · F3.4 sim speed fixes (Sonnet → Opus review) · F3.5 cache + phone test (Sonnet → Haiku review). Targets: open < 3 s on phone, season sim < 30 s.
 
-**F1 GM AI:** F1.1 design doc (Opus) · F1.2 save fields + old-save upgrade (Opus) · F1.3 status re-check at deadline + offseason (Opus) · F1.4 trades use GM type + grudges (Opus) · F1.5 free agency same logic (Sonnet) · F1.6 GM card + status page (Sonnet) · F1.7 GM quotes + news (Haiku) · F1.8 10-20 season balance test (Sonnet → Opus review)
+**F1 GM AI:** design in `claude/f1-gm-ai.md`. Steps in `claude/TASK_STATE.md`.
 
 **F2 Live game:** F2.1 design (Opus) · F2.2 streaks + clutch engine (Opus) · F2.3 new play types (Sonnet) · F2.4 timeout / sub screen (Sonnet) · F2.5 court scenes (Sonnet) · F2.6 commentary (Haiku) · F2.7 stat check + speed re-check vs F3 (Sonnet → Opus review)
 
@@ -44,6 +45,7 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 9. G6 (with or after F2)
 10. G7
 11. G8 (last, after a 10-20 season test)
+12. H1 (any time; UI-heavy, low risk)
 
 ## Rules
 - Each feature: Opus writes plan + `TASK_STATE.md` steps, Sonnet builds one step at a time, Haiku reviews.

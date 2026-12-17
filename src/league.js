@@ -497,7 +497,7 @@ const ASK_RAMP = { min: 55, hard: 59, open: 65, base: 2, g: 1.38 };
 // market pool (top 13 per team by OVR) as fractions; each market finds the OVRs at those fractions now, and the average move is
 // L.askShift (0 at the start league, so Kenneth's young-player rule holds there; 0.25 steps, -4..+6). A player's ramp uses OVR - shift.
 // Under 60 nobody asks $10M+ (absolute, whatever the shift).
-const ASK_REL = { q: [55, 59, 65], lo: -4, hi: 6, u60: 9.9 };
+const ASK_REL = { q: [55, 59, 65], lo: -4, hi: 6, get u60() { return mk(9.9); } };   // G8: $ field
 const ASK_YOUNG_X = 2.4;   // v34 A4: 25-and-under, 56-59 OVR: ask ceiling in minimums
 const ASK_REF0 = { nba: [0.377, 0.544, 0.742], pbl: [0.376, 0.537, 0.714] };   // start-league fractions, for saves made before v33b
 function askPool(L) { return active(L).filter(p => !p.prospect && !p.abroad && !p.club).map(p => p.ovr).sort((a, b) => b - a).slice(0, 13 * L.teams.length).reverse(); }
@@ -528,7 +528,7 @@ function rampAmt(L, p, v) {   // apply the ramp to an amount (market value, ask,
   const c = lowAskCap(L, p); if (!c || v == null || v <= c.cap) return v;
   let out = c.hard ? c.cap : Math.min(c.cap + c.soft * (v - c.cap), Math.max(c.cap, c.top));
   if (p.ovr < 60) out = Math.min(out, ASK_REL.u60);
-  return out < 1.5 ? MINSAL : r1(out);
+  return out < mk(1.5) ? MINSAL : r1(out);
 }
 function capAsk(L, p) { if (p.ask != null) p.ask = rampAmt(L, p, p.ask); return p.ask; }
 // v33b: the market spends the budget, following the league. With the 1.2x lift alone it totalled ~$152M a team in NBA mode and ~$120M
@@ -550,7 +550,7 @@ function computeMarket(L) {
   // v36a: NBA: a player on his rookie deal is paid the scale, not his value, so he counts at his cap hit (the budget went to unpaid
   // rookie value: S11 save 60+ rookies valued $43.6M a team, paid $9.1M; most teams sat at the floor)
   const fixed = p => MKT_ROOKIE_FIXED && NBA_ON && p.contract && p.contract.type === 'rookie' && p.team != null ? capHit(L, p, capSeason(L)) : null;
-  const total = (s, rmp) => top.reduce((sum, p) => { const f = fixed(p); if (f != null) return sum + f; let v = Math.min(maxFor(p), s * W(p)); if (rmp) v = rampAmt(L, p, v); return sum + (v < 1.5 ? 0 : v); }, 0);
+  const total = (s, rmp) => top.reduce((sum, p) => { const f = fixed(p); if (f != null) return sum + f; let v = Math.min(maxFor(p), s * W(p)); if (rmp) v = rampAmt(L, p, v); return sum + (v < mk(1.5) ? 0 : v); }, 0);
   // scale so expected league-wide spending lands near the budget (between the $120M floor and the cap)
   const fit = rmp => { let lo = 0, hi = CAP * 4; for (let i = 0; i < 40; i++) { const m = (lo + hi) / 2; if (total(m, rmp) > budget) hi = m; else lo = m; } return lo; };
   // v32e: low-rated players are paid less (ramp); part of that money moves up to better players (the scale may rise up to 20%), the rest stays as team room
@@ -562,7 +562,7 @@ function computeMarket(L) {
     else scale = Math.min(fit(true), f0 * (NBA_ON ? MKT_LIFT_NBA : MKT_LIFT_MAX));   // v36a: NBA may lift further (the rookie fix hit 3.0)
   }
   L.marketScale = r1(scale); L.marketLift = Math.round(scale / Math.max(1e-6, f0) * 100) / 100;
-  for (const p of active(L)) { const b = accBoost(p, L.season); p.accPrem = Math.round(b * 100); const raw = scale * wv(p) * (1 + b + fb(p)) * (p.prone >= L.season - 1 ? 0.95 : 1) * (layoffAhead(L, p) >= 20 ? 1 - 0.35 * Math.min(1, layoffAhead(L, p) / SEASON_GAMES) : 1), v = Math.min(maxFor(p), raw); p.mval = v < 1.5 ? MINSAL : r1(v); p.mvalRaw = r1(raw); const rv = rampAmt(L, p, p.mval); if (rv < p.mval) { p.mval = rv; p.mvalRaw = Math.min(p.mvalRaw, rv); } }
+  for (const p of active(L)) { const b = accBoost(p, L.season); p.accPrem = Math.round(b * 100); const raw = scale * wv(p) * (1 + b + fb(p)) * (p.prone >= L.season - 1 ? 0.95 : 1) * (layoffAhead(L, p) >= 20 ? 1 - 0.35 * Math.min(1, layoffAhead(L, p) / SEASON_GAMES) : 1), v = Math.min(maxFor(p), raw); p.mval = v < mk(1.5) ? MINSAL : r1(v); p.mvalRaw = r1(raw); const rv = rampAmt(L, p, p.mval); if (rv < p.mval) { p.mval = rv; p.mvalRaw = Math.min(p.mvalRaw, rv); } }
 }
 // Players from recent champions and finalists want to be paid like winners (fades over two seasons)
 function recentWinner(L, p) { const c = (p.awards || []).filter(a => a.a === 'Champion').map(a => a.s); const S = L.season; return c.includes(S) ? 2 : p.finalsLoss === S || c.includes(S - 1) ? 1 : p.finalsLoss === S - 1 ? 0.5 : 0; }
@@ -592,7 +592,7 @@ function rawDemand(L, p, c) {
   for (const t of L.teams) {
     const n = Math.max(...keys.map(k => c.needs[t.id][k] || 0));
     const rm = t.id === p.team ? Infinity : c.room[t.id];      // his own team can always go over the cap to keep him
-    if (n >= 0.5 && (rm >= Math.min(base * 0.6, 8) || base <= MINSAL * 1.5)) dem += n;
+    if (n >= 0.5 && (rm >= Math.min(base * 0.6, mk(8)) || base <= MINSAL * 1.5)) dem += n;
   }
   let sup = 0;
   for (const q of c.pool) if (q.id !== p.id && q.ovr >= p.ovr - 3 && (q.arch || []).some(a => keys.includes(a.p + '|' + a.n))) sup++;
@@ -618,7 +618,7 @@ function setAsk(L, p) {
   const proj = p.team != null, sp = p.mval <= MINSAL ? 1 : suitorPrem(L, p, proj); p.sprem = sp;
   const dm = Math.max(p.dem, Math.min(proj ? DEM.proj : DEM.fa, p.dem * sp));   // v24.4: demand and suitors together top out at 1.5x (1.3x re-signing)
   p.ask = p.mval <= MINSAL ? MINSAL : Math.min(cap, r1(base * rnd(1.0, 1.12) * (p.age >= 33 ? 0.9 : 1) * (1 + 0.04 * tw(p, 'mon')) * winPrem(L, p) * am * dm));
-  if (p.ask < 1.5) p.ask = MINSAL;
+  if (p.ask < mk(1.5)) p.ask = MINSAL;
   capAsk(L, p);   // v32e
   p.faDays = 0;
 }
@@ -641,11 +641,11 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
   amt = Math.max(MINSAL, r1(amt));
   if (amt > maxFor(p) + 1e-6) { p.superUsed = L.season; logNews(L, `${p.name} signed a supermax with ${L.teams[tid].abbr}: ${money(amt)}/yr`, tid, 'tx'); }   // v16: one per career
   // AI teams put part of a deal in games-played incentives for injury-prone or older players, and give stars no-trade clauses sometimes
-  if (!extra && tid !== L.user && amt >= 4 && type !== 'rookie' && ((p.prone != null && p.prone >= L.season - 1) || p.age >= 32) && R() < 0.6) { const inc = r1(amt * 0.15); amt = Math.max(MINSAL, r1(amt - inc)); extra = { inc, incK: 'gp' }; }
+  if (!extra && tid !== L.user && amt >= mk(4) && type !== 'rookie' && ((p.prone != null && p.prone >= L.season - 1) || p.age >= 32) && R() < 0.6) { const inc = r1(amt * 0.15); amt = Math.max(MINSAL, r1(amt - inc)); extra = { inc, incK: 'gp' }; }
   if (!extra && tid !== L.user && NTC_ELIGIBLE(p) && yrs >= 3 && R() < 0.4) extra = { ntc: true };
-  if (aiMade && type !== 'rookie' && amt >= 4) { const ac = aiClauses(L, p, tid, yrs); if (ac) extra = Object.assign(extra || {}, ac); }
+  if (aiMade && type !== 'rookie' && amt >= mk(4)) { const ac = aiClauses(L, p, tid, yrs); if (ac) extra = Object.assign(extra || {}, ac); }
   const cs = capSeason(L);
-  const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= 10;
+  const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= mk(10);
   if (opt === undefined) opt = autoOption(p, yrs, amt);
   if (yrs < 2) opt = null;
   p.contract = { amt, exp: cs + yrs - 1, hg, type, len: yrs, opt: opt || null };
@@ -681,7 +681,7 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
   p.tx.push({ s: L.season, t: `${txt}: ${yrs} yr, ${money(amt)}/yr${os}${hg ? ' (90% cap hit)' : ''}` });
   if (p.tx.length > 60) p.tx.splice(0, p.tx.length - 60);
   if (type === 'signing' || type === 're-sign' || type === 'extension') try { feedSign(L, p, tid, type, amt, yrs); } catch (e) { }   // v26.5
-  if (amt >= 8 || tid === L.user || type === 'payroll') logNews(L, flL(L, type === 're-sign' ? 'news.resign' : 'news.sign', { team: t.abbr, name: p.name, ovr: p.ovr, yrs, amt: money(amt), os }), tid, 'tx');
+  if (amt >= mk(8) || tid === L.user || type === 'payroll') logNews(L, flL(L, type === 're-sign' ? 'news.resign' : 'news.sign', { team: t.abbr, name: p.name, ovr: p.ovr, yrs, amt: money(amt), os }), tid, 'tx');
 }
 // Options in AI-made deals: stars and money-first players get player options, young or unproven players team options
 function autoOption(p, yrs, amt) {
@@ -739,7 +739,7 @@ function initFinances(L) {
     if (L.nba) continue;   // v27: real contracts
     for (const p of rosterOf(L, t)) {
       let amt = p.mval <= MINSAL ? MINSAL : r1(p.mval * rnd(0.9, 1.1));
-      if (amt < 1.5) amt = MINSAL;
+      if (amt < mk(1.5)) amt = MINSAL;
       const yrs = p.ovr >= 75 && p.age <= 29 ? rint(2, 3) : p.age >= 32 ? 1 : rint(1, 3);
       p.contract = { amt, exp: L.season + yrs - 1, hg: false, type: 'initial', len: yrs, opt: null };
       p.contracts.push({ s: L.season, tid: t.id, amt, yrs, type: 'initial', hg: false });
@@ -1089,7 +1089,7 @@ function playerTV(L, t, p, giving) {
     let w = 0; for (let i = 0; i < Math.ceil(yl); i++) w += Math.pow(0.85, i) * Math.min(1, yl - i);
     v += (p.mval - p.contract.amt) * w * 0.09;
     // rebuilding teams like expiring money; contenders like controlling good players for years
-    if ((t.mode === 'rebuild' || t.mode === 'tank') && yl <= 1 && p.contract.amt >= 5) v *= 1.06;
+    if ((t.mode === 'rebuild' || t.mode === 'tank') && yl <= 1 && p.contract.amt >= mk(5)) v *= 1.06;
     if ((t.mode === 'contend' || t.mode === 'hopeful') && p.ovr >= 72 && yl >= 3 && p.age <= 29) v *= 1.08;
   }
   const rem = SEASON_GAMES - (t.w + t.l);
@@ -1305,20 +1305,20 @@ function ownPickPrem(L, t, k) {
 function pickTV(L, t, k) {
   return pickPtsNow(L, k) * (PICK_STATUS[t.mode] || 1) * PICK_SCALE * ownPickPrem(L, t, k);
 }
-// v25.7c cash in trades: up to CASH_MAX ($M) sent and CASH_MAX received per team per season (the cap season), counted in that season's profit.
-// Value: $1M = CASH_PTS points, outside the bundling discount. Owners cutting costs value cash more and can't send it; rich teams value it less.
-const CASH_MAX = 5, CASH_PTS = 6;
+// v25.7c cash in trades: up to cashMax() ($M) sent and received per team per season (the cap season), counted in that season's profit.
+// Value: $1M = CASH_PTS points (÷capK), outside the bundling discount. Owners cutting costs value cash more and can't send it; rich teams value it less.
+const CASH_PTS = 6, cashMax = () => mk(5);   // G8: the limit moves with the cap; a $1M of cash is worth less in a bigger cap
 function cashSeason(L) { return capSeason(L); }
 function cashLog(L, t) { const s = cashSeason(L); if (!t.cashTr || t.cashTr.s !== s) t.cashTr = { s, sent: 0, got: 0 }; return t.cashTr; }
-function cashRoom(L, t) { const c = cashLog(L, t); return { send: r1(Math.max(0, CASH_MAX - c.sent)), get: r1(Math.max(0, CASH_MAX - c.got)) }; }
+function cashRoom(L, t) { const c = cashLog(L, t); return { send: r1(Math.max(0, cashMax() - c.sent)), get: r1(Math.max(0, cashMax() - c.got)) }; }
 function cashMult(L, t) { return t.owner && t.owner.tight || (t.cash || 0) < 0 ? 1.5 : (t.cash || 0) > 80 ? 0.7 : 1; }
-function cashTV(L, t, amt) { return (amt || 0) * CASH_PTS * PICK_SCALE * cashMult(L, t); }
+function cashTV(L, t, amt) { return (amt || 0) * CASH_PTS / CAPK * PICK_SCALE * cashMult(L, t); }
 function cashCheck(L, from, to, amt) {
   if (!amt) return null;
-  if (amt < 0 || amt > CASH_MAX + 1e-9) return `Cash in a trade must be between $0 and ${money(CASH_MAX)}`;
+  if (amt < 0 || amt > cashMax() + 1e-9) return `Cash in a trade must be between $0 and ${money(cashMax())}`;
   if (from.id !== L.user && from.owner && from.owner.tight) return `${from.abbr}'s owner is cutting costs and won't send cash`;
-  if (amt > cashRoom(L, from).send + 1e-9) return `${from.abbr} can send only ${money(cashRoom(L, from).send)} more cash this season (limit ${money(CASH_MAX)})`;
-  if (amt > cashRoom(L, to).get + 1e-9) return `${to.abbr} can take only ${money(cashRoom(L, to).get)} more cash this season (limit ${money(CASH_MAX)})`;
+  if (amt > cashRoom(L, from).send + 1e-9) return `${from.abbr} can send only ${money(cashRoom(L, from).send)} more cash this season (limit ${money(cashMax())})`;
+  if (amt > cashRoom(L, to).get + 1e-9) return `${to.abbr} can take only ${money(cashRoom(L, to).get)} more cash this season (limit ${money(cashMax())})`;
   return null;
 }
 function moveCash(L, from, to, amt) {
@@ -1511,8 +1511,8 @@ function rosterBounds(L) { return L.phase === 'regular' ? [13, 15] : [8, 17]; }
 function salaryBand(T, pay, after, out, inn) {
   if (after <= pay + 1e-6 || after <= CAP + 1e-6) return null;
   if (after > APRON + 1e-6) return `${T.abbr} would go over the ${money(APRON)} hard cap (${money(after)})`;
-  if (after > TAXLINE + 1e-6 || after > APRON - 5) { if (inn > out + 0.5 + 1e-6) return `${T.abbr} are over the tax line: salaries must match (taking ${money(inn)} for ${money(out)})`; return null; }
-  if (inn > Math.max(out * 1.25 + 0.1, out + Math.max(0, CAP - pay)) + 1e-6) return `${T.abbr} are over the cap: they can take back at most 125% of outgoing salary (${money(out * 1.25 + 0.1)})`;
+  if (after > TAXLINE + 1e-6 || after > APRON - mk(5)) { if (inn > out + mk(0.5) + 1e-6) return `${T.abbr} are over the tax line: salaries must match (taking ${money(inn)} for ${money(out)})`; return null; }
+  if (inn > Math.max(out * 1.25 + mk(0.1), out + Math.max(0, CAP - pay)) + 1e-6) return `${T.abbr} are over the cap: they can take back at most 125% of outgoing salary (${money(out * 1.25 + mk(0.1))})`;
   return null;
 }
 // Expired contracts: from the end of the season until the player re-signs (or leaves), he can't be traded
@@ -1778,7 +1778,7 @@ function refreshTradeStatus(L) {
     for (const p of ps) {
       const yl = p.contract ? p.contract.exp - cs + 1 : 0;
       if ((t.mode === 'rebuild' || t.mode === 'tank') && p.age >= 29 && p.ovr >= 64) add(p, 'Rebuilding: veteran who doesn\'t fit the timeline');
-      else if (p.contract && p.mval && p.contract.amt >= 8 && p.contract.amt > p.mval * 1.4 && yl >= 2) add(p, `Overpaid: looking to shed ${money(p.contract.amt)}/yr through ${yr(p.contract.exp)}`);
+      else if (p.contract && p.mval && p.contract.amt >= mk(8) && p.contract.amt > p.mval * 1.4 && yl >= 2) add(p, `Overpaid: looking to shed ${money(p.contract.amt)}/yr through ${yr(p.contract.exp)}`);
     }
     const cnt = [0, 0, 0, 0, 0]; for (const p of rot.slice(0, 10)) cnt[p.pos]++;
     for (const p of ps) if (cnt[p.pos] >= 4 && !rotIds.has(p.id) && p.ovr >= 58) add(p, `Logjam at ${POS[p.pos]}: not getting minutes`);
@@ -2397,7 +2397,7 @@ function assetKeep(L, A, B, aGive, bGive) {
 function aiCash(L, A, B, gap) {
   if (!(gap > 0) || (A.owner && A.owner.tight) || R() > 0.3) return 0;
   const per = cashTV(L, B, 1), room = Math.min(cashRoom(L, A).send, cashRoom(L, B).get);
-  if (!(per > 0) || gap > per * CASH_MAX) return 0;
+  if (!(per > 0) || gap > per * cashMax()) return 0;
   const c = Math.ceil(gap / per * 2) / 2; return c <= room && c >= 0.5 ? c : 0;
 }
 // v26.3: AI pick swaps. When an AI team is a little short in a deal, it may offer the other team the right to swap 1sts in one draft
@@ -2482,7 +2482,7 @@ function pickSwap(L) {
       let cash = 0, from = null;   // v25.7c: a side a hair short is made whole with cash from the other
       if ((aGets < aGave * 1.06 || bGets < bGave * 1.06) && R() < 0.3) {
         const shortA = aGets < aGave * 1.06, S = shortA ? A : B, G = shortA ? B : A, sGets = shortA ? aGets : bGets, sGave = shortA ? aGave : bGave, gGets = shortA ? bGets : aGets, gGave = shortA ? bGave : aGave;
-        if (!(G.owner && G.owner.tight)) for (let c = 0.5; c <= CASH_MAX + 1e-9; c += 0.5) if (sGets + cashTV(L, S, c) >= sGave * 1.06 && gGets - cashTV(L, G, c) >= gGave * 1.06) { cash = c; from = G; break; }
+        if (!(G.owner && G.owner.tight)) for (let c = 0.5; c <= cashMax() + 1e-9; c += 0.5) if (sGets + cashTV(L, S, c) >= sGave * 1.06 && gGets - cashTV(L, G, c) >= gGave * 1.06) { cash = c; from = G; break; }
       }
       if (!cash && (aGets < aGave * 1.06 || bGets < bGave * 1.06 || aGets > aGave * 1.5 || bGets > bGave * 1.5)) continue;
       const aGive = { players: [], picks: xs.map(k => k.id) }, bGive = { players: [], picks: ys.map(k => k.id) };
@@ -2636,7 +2636,7 @@ function recordGame0(L, g) {
     { const rec = p.injuries.filter(x => x.s >= L.season - 1 && x.games >= 5); if (rec.length >= 3 && p.prone !== L.season) { p.prone = L.season; logNews(L, `${p.name} is getting an injury-prone label: ${rec.length} injuries of 5+ games in two seasons`, p.team, 'inj'); } }
     let extra = '';
     const t = L.teams[inj.tid];
-    if (!g.playoff && p.contract && p.contract.amt >= 10 && inj.games >= SEASON_GAMES - (t.w + t.l) && p.contract.exp >= L.season) { p.capRelief = L.season; extra = '. Out for the season: 50% cap relief'; }
+    if (!g.playoff && p.contract && p.contract.amt >= mk(10) && inj.games >= SEASON_GAMES - (t.w + t.l) && p.contract.exp >= L.season) { p.capRelief = L.season; extra = '. Out for the season: 50% cap relief'; }
     logNews(L, flL(L, 'news.injury', { name: p.name, team: t.abbr, injury: inj.name || 'injury', games: inj.games, s: inj.games > 1 ? 's' : '', ce: ce ? '. The injury may end his career' : '', extra }), inj.tid, 'inj');
     try { feedInjury(L, p, inj.tid, inj.games, inj.name); } catch (e) { }   // v26.5
   }  // v24.7: players who played through a day-to-day injury: counted, and sometimes it gets worse (a few more games out)
@@ -3489,7 +3489,7 @@ function buyout(L, p) {
   p.boughtOut = L.season;
   toFA(L, p);
   // he's still being paid, so he signs cheaply, usually with a contender
-  p.ask = r1(Math.max(MINSAL, Math.min(p.ask || MINSAL, (p.mval || MINSAL) * 0.5))); if (p.ask < 1.5) p.ask = MINSAL;
+  p.ask = r1(Math.max(MINSAL, Math.min(p.ask || MINSAL, (p.mval || MINSAL) * 0.5))); if (p.ask < mk(1.5)) p.ask = MINSAL;
 }
 // AI: rebuilding and tanking teams buy out veterans a few days after the trade deadline
 function aiBuyouts(L) {
@@ -3617,7 +3617,7 @@ function merchFor(L, t) { return r1(otherMerch(L, t) + jerseysFor(L, t)); }
 function taxFor(L, t, pay, s) {
   const over = pay - (s == null ? TAXLINE : capProj(L, s, 'tax')); if (over <= 0) return 0;
   const repeat = (t.taxYears || []).filter(y => y >= s - 3 && y < s).length >= 2;
-  const b1 = Math.min(5, over), b2 = Math.min(5, Math.max(0, over - 5)), b3 = Math.max(0, over - 10);
+  const k5 = mk(5), b1 = Math.min(k5, over), b2 = Math.min(k5, Math.max(0, over - k5)), b3 = Math.max(0, over - 2 * k5);
   return r1(b1 * 1.5 + b2 * 2 + b3 * 2.5 + (repeat ? over : 0));
 }
 function isRepeatTaxer(L, t, s) { return (t.taxYears || []).filter(y => y >= s - 3 && y < s).length >= 2; }
@@ -3706,7 +3706,7 @@ function ownerLimit(L, t) {
 const ownerPay = (L, t) => t.market <= 2 && t.mode !== 'contend' ? Math.max(payroll(L, t), cashPayroll(L, t)) : payroll(L, t);
 function ownerOK(L, t, amt) { return !t.owner || t.id === L.user || ownerPay(L, t) + contractHit(amt, false) <= (t.owner.tight ? t.owner.limit + Math.min(contractHit(amt, false), MINSAL) : Math.max(t.owner.limit, ownerPay(L, t)) + 5); }
 // a contending team's owner will pay some luxury tax: more in a big market or with cash in the bank
-function taxTolerance(L, t) { if ((t.expMode || t.mode) !== 'contend') return 0; return ({ 3: 12, 2: 6, 1: 0 })[t.market] + ((t.cash || 0) > 80 ? 5 : (t.cash || 0) > 40 ? 2 : 0); }
+function taxTolerance(L, t) { if ((t.expMode || t.mode) !== 'contend') return 0; return mk(({ 3: 12, 2: 6, 1: 0 })[t.market] + ((t.cash || 0) > 80 ? 5 : (t.cash || 0) > 40 ? 2 : 0)); }
 // v21: what each status will spend to: All-in up to the hard cap, Contender up to the tax line (rich owners and big markets a bit past it), Push up to the tax line
 function statusFloor(L, t) { const s = t.status; return s === 'allin' ? APRON : s === 'contend' ? TAXLINE + taxTolerance(L, t) : s === 'push' ? TAXLINE : 0; }
 // v24.5.1: the season's spending limit as setOwnerGoals sets it (also used to preview next season's limit during the offseason)
@@ -4172,7 +4172,7 @@ function takeJob(L, tid) {
 // ---------- Salary dumps: teams over the tax pay a sweetener to move a contract to a team with room ----------
 function dumpCandidate(L, t) {
   const cs = capSeason(L);
-  return rosterOf(L, t).filter(p => p.contract && p.contract.amt >= 6 && p.contract.exp >= cs && p.mval < p.contract.amt * 0.85 && !tradeRestricted(L, p) && (tradeStatus(L, p) || {}).k !== 'protect').sort((a, b) => (b.contract.amt - b.mval) - (a.contract.amt - a.mval))[0];
+  return rosterOf(L, t).filter(p => p.contract && p.contract.amt >= mk(6) && p.contract.exp >= cs && p.mval < p.contract.amt * 0.85 && !tradeRestricted(L, p) && (tradeStatus(L, p) || {}).k !== 'protect').sort((a, b) => (b.contract.amt - b.mval) - (a.contract.amt - a.mval))[0];
 }
 function salaryDump(L, toUser) {
   const cs = capSeason(L);
@@ -4206,7 +4206,7 @@ function contenderBuy(L) {
   const cands = [];
   const room = Math.max(0, CAP - payroll(L, B, cs));
   const fillCap = rosterOf(L, B).sort((a, b) => b.ovr - a.ovr).slice(5).reduce((a, x) => a + (x.contract ? capHit(L, x, cs) : 0), 0) * 1.25 + room;
-  for (const A of L.teams) { if (A.id === B.id || A.id === L.user || !(A.mode === 'rebuild' || A.mode === 'tank')) continue; for (const p of rosterOf(L, A)) if (p.age >= 26 && p.ovr >= bar && p.contract && p.contract.amt >= 4 && capHit(L, p, cs) <= fillCap && !tradeRestricted(L, p) && !p.protect && p.injury <= 0) cands.push([A, p]); }
+  for (const A of L.teams) { if (A.id === B.id || A.id === L.user || !(A.mode === 'rebuild' || A.mode === 'tank')) continue; for (const p of rosterOf(L, A)) if (p.age >= 26 && p.ovr >= bar && p.contract && p.contract.amt >= mk(4) && capHit(L, p, cs) <= fillCap && !tradeRestricted(L, p) && !p.protect && p.injury <= 0) cands.push([A, p]); }
   if (!cands.length) return null;
   cands.sort((x, y) => y[1].ovr - x[1].ovr);
   const [A, p] = cands[Math.min(cands.length - 1, rint(0, 2))];
@@ -4265,7 +4265,7 @@ function winFirstTeams(L, p) {
     const room = Math.min(MLE_REAL ? faRoom(L, t) : APRON - payroll(L, t), t.owner ? Math.max(0, t.owner.limit + 5 - payroll(L, t)) : 99);   // v32g: over the cap a contender has its mid-level
     let amt = r1(p.mval * rnd(WIN_FIRST.cut[0], WIN_FIRST.cut[1]));
     amt = Math.min(amt, r1(room - 0.2));
-    if (amt < 1.5) amt = MINSAL;
+    if (amt < mk(1.5)) amt = MINSAL;
     if (amt < p.mval * WIN_FIRST.floor) continue;   // a pay cut, not a giveaway: not a team that can only offer scraps
     if (amt > p.mval * 0.8 || !canFit(L, t, amt, false, 'signing') || !ownerOK(L, t, amt)) continue;
     out.push({ t, amt, sc: teamStrength(L, t) + (f.need ? 2 : 0) + rnd(0, 2) });
@@ -4494,7 +4494,7 @@ function afterDay(L) {
   if (inTradeWindow(L) && L.day === deadlineDay(L) - 1) deadlineFrenzy(L);   // v18 deadline day
   if (inTradeWindow(L)) { dailyTrades(L); const shop = L.user != null && rosterOf(L, L.teams[L.user]).some(p => p.block); for (let i = 0; i < 2; i++) if (R() < (shop ? 0.45 : 0.3) * dayK(L)) aiOfferToUser(L); }
   if (L.day % wkLen(L) === 0) {
-    for (const id of L.fa) { const p = L.players[id]; if (p.ask > MINSAL) p.ask = p.ask * 0.9 < 1.5 ? MINSAL : r1(p.ask * 0.9); }
+    for (const id of L.fa) { const p = L.players[id]; if (p.ask > MINSAL) p.ask = p.ask * 0.9 < mk(1.5) ? MINSAL : r1(p.ask * 0.9); }
     faRound(L, false, 58);
   }
   if (L.day % wkLen(L) === 3) for (const t of L.teams) aiConvertTwoWay(L, t, false);
@@ -4526,13 +4526,13 @@ function extensionDeadline(L) {
       const x0 = p.contract.exp + 1, cx = capProj(L, x0), ask = race ? maxFor(p, cx) : Math.min(maxForTeam(L, p, t.id, cx), r1(Math.max(p.ask * loyDisc(p), Math.min(p.ask * loyDisc(p) * (t.mode === 'contend' && p.ovr >= 78 ? 1.2 : 1), p.mval * 1.1), p.ovr >= RESIGN_K.valOvr ? (p.mval || 0) * RESIGN_K.val : 0)));   // v36a: 60+ extensions at market value too (S11 save: 60+ extensions $84M a team vs $96M value)
       if (race) p.bet = { s: L.season, race };
       const offer = Math.min(maxForTeam(L, p, t.id, cx), (superOK(L, p) ? Math.max(p.mval, p.mvalRaw || 0) : p.mval) * Math.max(needMult(L, t, p), demPay(p)) * (p.age >= 30 ? Math.max(0.85, 1 - 0.03 * (p.age - 29)) : 1) * modeSpend(t, p) * wetPay(p) * (t.mode === 'contend' && p.ovr >= 70 ? 1.08 : 1));
-      const hg = p.draftTid === t.id && ask >= 10;
+      const hg = p.draftTid === t.id && ask >= mk(10);
       const extFits = [x0, x0 + 1].every(y => payNoFloor(L, t, y) + contractHit(ask, hg) <= capProj(L, y, 'apron') + 1e-6);   // v33d: the extension's own first two seasons stay under the hard cap (an early rookie extension starts two seasons out)
       if (offer >= ask * 0.97 && extFits && payroll(L, t, L.season + 1) + contractHit(ask, hg) <= Math.min(APRON, Math.max(t.owner ? t.owner.limit + 5 : APRON, payroll(L, t, L.season + 1)))) {
         const yrs = yrsFor(p, ask);
         p.ext = { amt: ask, yrs, hg, opt: autoOption(p, yrs, ask) };
         p.tx.push({ s: L.season, t: `Signed an extension with ${t.abbr}: ${yrs} yr, ${money(ask)}/yr from next season` });
-        if (ask >= 8) logNews(L, flL(L, 'news.extend', { team: t.abbr, name: p.name, yrs, amt: money(ask) }), t.id, 'tx', 'extend');
+        if (ask >= mk(8)) logNews(L, flL(L, 'news.extend', { team: t.abbr, name: p.name, yrs, amt: money(ask) }), t.id, 'tx', 'extend');
       }
       p.ask = null;
     }
@@ -5440,8 +5440,8 @@ function runLottery(L) {
 // v27: NBA 2026-27 first-round scale (year 1, 120% of scale as signed), interpolated
 const NBA_RSCALE = [[1, 14.75], [2, 13.2], [3, 11.85], [4, 10.65], [5, 9.6], [6, 8.7], [7, 8.0], [10, 6.4], [12, 5.8], [16, 4.7], [20, 3.9], [22, 3.6], [26, 3.08], [30, 2.93]];
 function rookieScale(rd, no, n) {
-  if (NBA_ON) { if (rd !== 1) return MINSAL; const q = NBA_RSCALE; for (let i = 1; i < q.length; i++) if (no <= q[i][0]) return r1(q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (no - q[i - 1][0]) / (q[i][0] - q[i - 1][0])); return 2.93; }
-  return rd === 1 ? r1(9 - (no - 1) * (6.5 / ((n || 16) - 1))) : MINSAL; }
+  if (NBA_ON) { if (rd !== 1) return MINSAL; const q = NBA_RSCALE; for (let i = 1; i < q.length; i++) if (no <= q[i][0]) return r1(mk(q[i - 1][1] + (q[i][1] - q[i - 1][1]) * (no - q[i - 1][0]) / (q[i][0] - q[i - 1][0]))); return r1(mk(2.93)); }   // G8: scale in base dollars, then x capK
+  return rd === 1 ? r1(mk(9 - (no - 1) * (6.5 / ((n || 16) - 1)))) : MINSAL; }
 function draftPlayer(L, pid) {
   const slot = L.draftOrder[L.draftIdx]; if (!slot) return;
   const p = L.players[pid];
@@ -5593,14 +5593,14 @@ function startResign(L) {
     const exp = rosterOf(L, t).filter(p => p.contract && p.contract.exp <= S);
     for (const p of exp) {
       if (p.bet && p.bet.s === S) { const won = superOK(L, p); if (p.ovr >= 70) logNews(L, won ? `${p.name} bet on himself and won: he's eligible for the supermax with ${t.abbr}` : p.mval < maxFor(p) * 0.85 ? `${p.name} bet on himself and lost: no award, and his market value is ${money(p.mval)}` : `${p.name} bet on himself: no award, but he'll still be paid well (value ${money(p.mval)})`, t.id, 'tx'); p.bet = null; }
-      setAsk(L, p); p.ask = Math.min(maxForTeam(L, p, t.id), r1(Math.max(MINSAL, p.ask * loyDisc(p)))); if (p.ask < 1.5) p.ask = MINSAL;
+      setAsk(L, p); p.ask = Math.min(maxForTeam(L, p, t.id), r1(Math.max(MINSAL, p.ask * loyDisc(p)))); if (p.ask < mk(1.5)) p.ask = MINSAL;
       if (p.career && L.career && L.career.testFA === S) { p.tx.push({ s: S, t: `Tested free agency (left ${t.abbr})` }); toFA(L, p); continue; }   // My Career
       if (t.id === L.user) { L.resign.push(p.id); continue; }
       const icon = iconTier(L, p, t.id);   // v27 L2: a franchise icon is kept, whatever the plan
       const rs = resignDecide(L, t, p, icon);   // v32e: team side (wants him, pays) + player side (several reasons to leave), all chances
       const want = rs.want, leaves = !!rs.leave;
       let offer = Math.min(maxForTeam(L, p, t.id), (superOK(L, p) ? Math.max(p.mval, p.mvalRaw || 0) : p.mval) * Math.max(needMult(L, t, p), demPay(p)) * (p.age >= 30 ? Math.max(0.85, 1 - 0.03 * (p.age - 29)) : 1) * modeSpend(t, p) * wetPay(p) * (t.mode === 'contend' && p.ovr >= 70 ? 1.08 : 1));
-      const hg = p.draftTid === t.id && p.ask >= 10;
+      const hg = p.draftTid === t.id && p.ask >= mk(10);
       if (icon) offer = Math.max(offer, p.ask);
       let keep = icon && p.age >= 33 ? Math.max(MINSAL, Math.min(p.ask, r1(p.mval * 1.05))) : t.mode === 'contend' && p.ovr >= 78 ? Math.min(maxForTeam(L, p, t.id), r1(Math.max(p.ask, Math.min(p.ask * 1.2, p.mval * 1.1)))) : p.ovr >= RESIGN_K.valOvr ? Math.min(maxForTeam(L, p, t.id), r1(Math.max(p.ask, p.mval * RESIGN_K.val))) : p.ask;   // v36a: Bird-rights price: a 60+ player re-signs at his market value (asks ran ~15% under: 60-64 $13.3M vs $15.6M)   // v18: premium only for stars, capped near value   // contenders pay a premium to keep their core
       const iconStay = icon >= 1 && p.ovr >= 58 && !(p.morale != null && p.morale < 25) && !(rs.leave && R() < 0.5) && (icon === 2 || R() < 0.75);   // v27 L2: an icon re-signs (Bird rights, owner signs off); v32e: sometimes even an icon leaves
@@ -5995,7 +5995,7 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   if (extra.quote) return { quote: Math.min(MX, Math.ceil(needR(pref, null) * 10 - 1e-6) / 10), pref, notes: cc.notes };
   const need = needR(yrs, opt), up = x => Math.min(MX, Math.ceil(x * 10 - 1e-6) / 10);
   if (extra.peek) return tk ? { talk: tkView(tk, up(need * (1 + tk.gap)), yrs, ag) } : {};
-  const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= 10;
+  const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= mk(10);
   if (type === 'extension') { if (payroll(L, t, L.season + 1) + contractHit(amt, hg) > APRON + 1e-6 || !futFits(L, t, contractHit(amt, hg))) return { ok: false, msg: `That would put next season's payroll over the ${money(APRON)} hard cap.` }; }
   else if (!canFit(L, t, amt, hg, type)) return { ok: false, msg: type === 're-sign' ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : V244.b2 && !MLE_REAL ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : `${t.abbr} can't fit that (payroll ${money(payroll(L, t))}${hg ? ', counting 90%' : ''}). Over the ${money(CAP)} cap you can only sign free agents with the mid-level exception (up to ${money(MLE)}, once a season, only while under the ${money(TAXLINE)} tax line${mleOpen(L, t) ? '' : '; already used this season'}) or at the minimum.` };
   if (MLE_REAL && type === 'signing' && tid === L.user && extra && extra.mle === false && !extra.quote && contractHit(amt, hg) > 0 && payroll(L, t) + contractHit(amt, hg) > CAP + 1e-6) return { ok: false, msg: `Over the ${money(CAP)} cap this deal needs your mid-level exception: tick "Use mid-level", or offer the minimum.` };   // v32g
@@ -6111,11 +6111,11 @@ function faRound(L, lastCall, minOvr) {
       if (V244.b2) { needsCache[t.id] = needsCache[t.id] || teamNeeds(L, t); room = b2Room(L, t, p, needsCache[t.id]); if (W > MINSAL) W = b2Bid(L, t, Math.min(W, room), payroll(L, t)); }
       else { room = faRoom(L, t); if (t.owner) room = Math.min(room, Math.max(0, t.owner.limit - payroll(L, t))); }    // owners hold the purse strings
       room = Math.min(room, futRoom(L, t));   // v33b: later cap years too
-      if (W > MINSAL && W > room) W = room >= 1.5 ? room : MINSAL;
+      if (W > MINSAL && W > room) W = room >= mk(1.5) ? room : MINSAL;
       if (W > MINSAL) W = rampAmt(L, p, W);   // v32e: no bidding war over a low-rated player (ramp, soft from 60)
       let fl = false;   // v33d: a team under the floor may bid above value (the shortfall is owed anyway); Kenneth's young-player rule and the under-60 cap hold
       if (FLOOR_FILL.on && short > FLOOR_FILL.minGap && W > 0) { const lim = p.ovr >= 60 ? Infinity : p.ovr <= 55 ? MINSAL : p.age <= 25 ? MINSAL * FLOOR_FILL.youngMax : ASK_REL.u60, wf = Math.min(short, room, maxFor(p), lim, Math.max(p.ask || 0, p.mval || MINSAL) * FLOOR_FILL.prem + FLOOR_FILL.plus); if (wf > W + 0.5) { W = wf; fl = true; } }
-      W = W < 1.5 ? MINSAL : r1(W);
+      W = W < mk(1.5) ? MINSAL : r1(W);
       if (trv(p, 'win') >= 72 && t.mode === 'tank' && p.ovr >= 68) continue;   // won't sign with a tanking team
       const role = expRole(L, t, p), ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role) * oppAppeal(L, p, t);   // v32b: every offer carries a role; G.8: a preferred team
       offers.push({ tid: t.id, amt: W, cut, ap, sc: W * ap, role, fl: fl && W > MINSAL });
@@ -6161,13 +6161,13 @@ function faRound(L, lastCall, minOvr) {
       } else if (!best) continue;
     } else if (!best) {
       // v30 review: in season, an unsigned player with real offers below his ask comes down to the best one (or 20% a week), so a capped-out league doesn't leave him unsigned all year
-      if (L.phase === 'regular' && offers.length && p.ask > MINSAL) { const a = r1(Math.max(offers[0].sc, p.ask * 0.8)); p.ask = a < 1.5 ? MINSAL : Math.min(p.ask, a); }
+      if (L.phase === 'regular' && offers.length && p.ask > MINSAL) { const a = r1(Math.max(offers[0].sc, p.ask * 0.8)); p.ask = a < mk(1.5) ? MINSAL : Math.min(p.ask, a); }
       continue;
     }
     // pay what it takes to beat the next bidder (adjusted for how much he likes each team), at least the asking price
     const bk = Math.pow(best.ap, K);
     let price = best.amt <= MINSAL ? MINSAL : Math.min(best.amt, Math.max(lastCall ? 0 : p.ask / bk, second ? second.sc / bk + 0.5 : 0, p.mval * 0.6));
-    price = price < 1.5 ? MINSAL : r1(price);
+    price = price < mk(1.5) ? MINSAL : r1(price);
     if (multi && isRFA(L, p) && best.tid !== p.rfa.tid && price > 2) { p.sheet = { tid: best.tid, amt: price, yrs: Math.min(4, yrsFor(p, price)), day: L.faDay }; logNews(L, `${p.name} signed an offer sheet with ${L.teams[best.tid].abbr} (${money(price)} × ${p.sheet.yrs}); ${L.teams[p.rfa.tid].abbr} can match`, p.rfa.tid, 'tx'); if (p.rfa.tid === L.user) faEvent(L, p, 'sheet', best.tid, '', { amt: price, yrs: p.sheet.yrs }); continue; }
     if (best.cut) { best.cut.tx.push({ s: L.season, t: `Released by ${L.teams[best.tid].abbr} to open a roster spot` }); toFA(L, best.cut); }
     if (multi && offers.length >= 2) { const mx = Math.max(...offers.map(o => o.amt)); const c = (L.faChoice = L.faChoice || {})[p.pers] = (L.faChoice || {})[p.pers] || [0, 0, 0]; c[0]++; if (best.amt < mx * 0.97) c[1]++; if (price > p.ask * 1.02) c[2]++; }   // stats: choices with 2+ offers, took less money, paid above ask
@@ -6263,7 +6263,7 @@ function faDay(L) {
     // demand moves with the market: as teams fill the need or use their room, the premium fades
     if (p.ask > MINSAL && p.dem) { const nd = demandOf(L, p, false); if (nd !== p.dem) { p.ask = Math.min(maxFor(p), r1(p.ask * nd / p.dem)); p.dem = nd; capAsk(L, p); } }
     if (V244.b2 && p.sprem > 1 && p.ask > MINSAL) { const prev = p.sprem, sp = suitorPrem(L, p, false); if (sp < prev) { p.ask = Math.min(maxFor(p), r1(p.ask * sp / prev)); p.sprem = sp; } else p.sprem = prev; }   // v24.5: suitors recounted daily; the premium fades as teams spend
-    if (L.faDay >= 2) { const floor = p.ovr >= 65 && p.mval ? p.mval * 0.6 : 0; p.ask = p.ask * 0.85 < 1.5 && !floor ? MINSAL : r1(Math.max(floor, p.ask * 0.85)); } }
+    if (L.faDay >= 2) { const floor = p.ovr >= 65 && p.mval ? p.mval * 0.6 : 0; p.ask = p.ask * 0.85 < mk(1.5) && !floor ? MINSAL : r1(Math.max(floor, p.ask * 0.85)); } }
   { const g = tradeGoal(L), offGoal = Math.max(g.off, g.tot - tradeCount(L, true)), need = offGoal - tradeCount(L, false); if (need > 0) aiTradeRound(L, L.faDay >= 10 ? 600 : L.faDay >= 8 ? 120 : Math.min(40, Math.ceil(need / Math.max(1, 11 - L.faDay) * 8)), offGoal, false);   // v24.2: the offseason makes up any regular-season shortfall
     for (let i = 0; i < 4; i++) { const tr = ycTry(L, false); if (tr) commitAITrade(L, tr); } }
   runSalaryDumps(L); runSalaryDumps(L);
@@ -6307,12 +6307,12 @@ function meetPayrollFloor(L, t) {
 //    attached; it fits in cap room, no salary goes back), 2) from FA day FLOOR_FILL.signDay it signs free agents rated 60+ to short
 //    deals (1-2 years) up to the gap, paying above value if needed (at most prem x value + plus; the money is owed anyway).
 // The floor charge (meetPayrollFloor) stays as the backstop. Your team is never touched. Owner limits don't apply below the floor.
-const FLOOR_FILL = { on: true, absorbDay: 2, signDay: 5, minGap: 0.5, maxSign: 7, prem: 2.5, plus: 4, dumpYrs: 2, dumpYrsBig: 3, bigGapK: 0.08, minOvr: 56, youngMax: ASK_YOUNG_X, lowOvr: 48, lowMax: ASK_REL.u60 };   // v35a: youngMax = the ask cap (2.4x); lowOvr / lowMax: 55- floor deals (1 year, under $10M)   // v34 A1: a big gap (8%+ of the floor) takes 3-year dumps
+const FLOOR_FILL = { on: true, absorbDay: 2, signDay: 5, get minGap() { return mk(0.5); }, maxSign: 7, prem: 2.5, get plus() { return mk(4); }, dumpYrs: 2, dumpYrsBig: 3, bigGapK: 0.08, minOvr: 56, youngMax: ASK_YOUNG_X, lowOvr: 48, get lowMax() { return ASK_REL.u60; } };   // v35a: youngMax = the ask cap (2.4x); lowOvr / lowMax: 55- floor deals (1 year, under $10M)   // v34 A1: a big gap (8%+ of the floor) takes 3-year dumps
 function floorPend(L, t) { const cs = capSeason(L); let s = 0; for (const tr of L.pending || []) if (tr.floor && tr.b === t.id) for (const id of tr.aGive.players) s += capHit(L, L.players[id], cs); return s; }
 function floorGap(L, t) { return MINPAY - payNoFloor(L, t) - floorPend(L, t); }
 function floorAbsorb(L, B) {
   const cs = capSeason(L), gap = floorGap(L, B), room = CAP - payroll(L, B, cs) - floorPend(L, B);
-  if (gap < FLOOR_FILL.minGap || room < 3 || (L.pending || []).some(tr => tr.floor && tr.b === B.id)) return null;
+  if (gap < FLOOR_FILL.minGap || room < mk(3) || (L.pending || []).some(tr => tr.floor && tr.b === B.id)) return null;
   if (B.roster.length >= 15 && !waivable(L, B, []).length) return null;
   const cands = [], dumpY = gap >= MINPAY * FLOOR_FILL.bigGapK ? FLOOR_FILL.dumpYrsBig : FLOOR_FILL.dumpYrs;
   for (const A of L.teams) {
@@ -6349,7 +6349,7 @@ function floorCut(L, B, p) { const top = new Set(rosterOf(L, B).sort((a, b) => b
 function floorSign(L, B, lastCall) {
   let gap = floorGap(L, B), room = CAP - payroll(L, B) - floorPend(L, B), n = 0;
   const sorted = rosterOf(L, B).map(x => x.ovr).sort((a, b) => b - a), bar = Math.max(FLOOR_FILL.minOvr, Math.min(60, sorted[11] || 0));
-  while (gap >= FLOOR_FILL.minGap && room >= 1.5 && n < FLOOR_FILL.maxSign) {
+  while (gap >= FLOOR_FILL.minGap && room >= mk(1.5) && n < FLOOR_FILL.maxSign) {
     // v35a: after the 56+ pool is gone, 55- players (better than the man cut for them) on 1-year floor deals above the minimum
     const lowBar = B.roster.length >= 15 ? Math.max(FLOOR_FILL.lowOvr, ...rosterOf(L, B).filter(x => capHit(L, x) === 0).map(x => x.ovr + 1).sort((a, b) => a - b).slice(0, 1)) : FLOOR_FILL.lowOvr;
     const fas = L.fa.map(id => L.players[id]).filter(p => p && !p.retired && !p.prospect && !p.abroad && (p.ovr >= bar || (p.ovr <= 55 && p.ovr >= lowBar)) && p.ask != null && !p.sheet && !isRFA(L, p) && !(L.faOffers || {})[p.id]).sort((a, b) => b.ovr - a.ovr || b.mval - a.mval);
@@ -6504,7 +6504,7 @@ function startNewSeason(L) {
     if (p.focus && p.focusTid !== p.team) { p.focus = null; p.focusTid = null; if (p.team === L.user && L.user != null) { if (!L.trainReset.includes(p.id)) L.trainReset.push(p.id); logNews(L, `Training reset to default for ${p.name} (new team)`, L.user, 'team'); } }
     else if (p.team == null && p.focus) { p.focus = null; p.focusTid = null; }
     if (p.injury > 0) { const se0 = p.injSE; p.injury = Math.max(0, p.injury - (p.injSE ? SE_SUMMER : 28)); if (!p.injury) { p.injLong = false; if (se0) { p.injSE = false; if (p.team != null) logNews(L, `${p.name} is healthy for opening day after his ${(p.injName || 'injury').toLowerCase()}`, p.team, 'inj'); } } else if (p.injSE && p.team != null) logNews(L, `${p.name} starts the season injured: about ${injGames(p)} more games to recover (${(p.injName || 'injury').toLowerCase()})`, p.team, 'inj'); }   // v24.5: season-ending injuries carry over in full
-    if (p.injury >= SEASON_GAMES && p.contract && p.contract.amt >= 10) p.capRelief = L.season;
+    if (p.injury >= SEASON_GAMES && p.contract && p.contract.amt >= mk(10)) p.capRelief = L.season;
     p.stats = {};
   }
   // trim the free-agent pool: older unsigned players drift into retirement
@@ -7597,8 +7597,8 @@ function cornerSet(L, t) {
 function isCorner(L, p) { return p.team != null && L.teams[p.team] ? cornerSet(L, L.teams[p.team]).has(p.id) : false; }
 function payTag(p) {
   const c = p.contract; if (!c || !p.mval) return null;
-  if (c.amt <= p.mval * 0.7 && p.mval - c.amt >= 3) return 'bargain';
-  if (c.amt >= p.mval * 1.35 && c.amt >= 6) return 'overpaid';
+  if (c.amt <= p.mval * 0.7 && p.mval - c.amt >= mk(3)) return 'bargain';
+  if (c.amt >= p.mval * 1.35 && c.amt >= mk(6)) return 'overpaid';
   return null;
 }
 function playerTags(L, p) {
@@ -8337,7 +8337,7 @@ function feedSign(L, p, tid, type, amt, yrs) {
   if (type === 'rookie' || tid == null) return;
   const t = L.teams[tid]; if (!t) return;
   const star = p.ovr >= 75 || (p.fame || 0) >= 55;
-  if (!(tid === L.user || star || amt >= 25)) return;
+  if (!(tid === L.user || star || amt >= mk(25))) return;
   const ev = type === 'signing' ? 'sign' : 'resign';
   const v = { name: p.name, team: t.name, abbr: t.abbr, city: t.city, yrs, amt: money(amt) };
   addPost(L, ev, 'team', 'hype', v, { tid, pid: p.id, size: star ? 1.5 : 0.8 });
@@ -9918,7 +9918,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, CASH_MAX, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
+if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }
@@ -9950,7 +9950,7 @@ function mvWhyRelease(L, t, p) {
   let f = 99; try { f = fit(p, t.coach); } catch (e) { }
   if (p.injury >= 40) return { k: 'injury', v: {} };
   if (f < 48 && p.ovr < 62) return { k: 'fit', v: {} };
-  if (p.contract && p.contract.amt >= 5 && payroll(L, t) > TAXLINE) return { k: 'cap', v: {} };
+  if (p.contract && p.contract.amt >= mk(5) && payroll(L, t) > TAXLINE) return { k: 'cap', v: {} };
   const rank = t.roster.map(id => L.players[id]).sort((a, b) => b.ovr - a.ovr).findIndex(x => x.id === p.id);
   return { k: rank >= 10 ? 'bench' : 'spot', v: {} };
 }

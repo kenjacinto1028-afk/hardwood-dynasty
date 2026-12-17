@@ -72,9 +72,9 @@ async function run(W, touch) {
     await ev(pg, "location.hash='#myteam'"); await wait(pg, 800);
     const h = await ev(pg, "document.querySelector('header.top').getBoundingClientRect().height");
     ok(T + 'U1: top bar under 180px tall', h < 180, h);
-    ok(T + 'U1: extra sim buttons hidden, Sim menu shown', await ev(pg, "getComputedStyle(document.querySelector('#simctl .sim-more')).display!=='none' && [...document.querySelectorAll('#simctl .sim-x')].every(x=>getComputedStyle(x).display==='none')"));
+    ok(T + 'U1: extra sim buttons hidden, Sim menu shown', await ev(pg, "getComputedStyle(document.querySelector('#simctl .sim-more')).display!=='none' && [...document.querySelectorAll('#simctl .sim-x')].every(x=>!x.getClientRects().length)"));
     await pg.evaluate(() => document.querySelector('#simctl .sim-more').click()); await wait(pg, 200);
-    ok(T + 'U1: Sim menu opens the other sim buttons', await ev(pg, "[...document.querySelectorAll('#simctl .sim-x')].some(x=>getComputedStyle(x).display!=='none')"));
+    ok(T + 'U1: Sim menu opens the other sim buttons', await ev(pg, "[...document.querySelectorAll('#simctl .sim-x')].some(x=>x.getClientRects().length)"));
     await pg.evaluate(() => document.querySelector('#simctl .sim-more').click());
     await pg.evaluate(() => document.getElementById('b-more').click()); await wait(pg, 200);
     ok(T + 'U1: "..." shows sound / settings / recent / saves', await ev(pg, "['b-mute','b-settings','b-recent','b-menu'].every(i=>getComputedStyle(document.getElementById(i)).display!=='none')"));

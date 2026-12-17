@@ -20,7 +20,13 @@
 | Contract-year chance / size | ~27%, +1 to +3.5 | How many players get it, how big |
 | Star chaser overpay for stars | +8% in free agency, +15% in trades | How aggressive they are |
 
-## Open questions
-1. Should you see a GM's type before you deal with him, or only after a few trades (more mystery)?
-2. Should grudges also hit free agency (a GM with a grudge refuses to sign-and-trade with you)? Left out to keep F1 small.
-3. Should a player's agent remember the contract-year overpay (ties to G2)?
+## Decided (Kenneth, Dec 17)
+1. GM type: you see your staff's *read* (no read until a full season or 2 trades with you, then 55% -> 95% accurate). Commissioner sees the real type. Built.
+2. Grudges stay trade-only.
+3. Agents don't remember contract-year overpays (for now).
+- Contract-year pay raise: decide in the economy items (G7).
+- Coach input on AI buy / sell plans: G4.
+- Blurry ratings: roadmap H1.
+
+## Proposed, not built
+- A GM with a strong grudge against you (60+, grudge-holder type) refuses to trade with you for the rest of the season.

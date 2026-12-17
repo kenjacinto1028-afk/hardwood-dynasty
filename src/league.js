@@ -156,33 +156,44 @@ const AGENT_KIND = {
   power: { lo: 40, hi: 60, ask: 1.04, hold: 1.6, label: 'Power broker', txt: 'Power broker: 40-60 clients and many of the stars. Asks run a bit high, stars may hold out, and he steers clients toward the teams he likes and away from teams he is feuding with' },
   mid: { lo: 15, hi: 35, ask: 1, hold: 1, label: 'Mid-size agency', txt: 'Mid-size agency: 15-35 clients' },
   boutique: { lo: 5, hi: 15, ask: 0.99, hold: 0.35, label: 'Boutique', txt: 'Boutique: 5-15 clients and close attention. Fewer holdouts; cares more about role and fit than the last dollar' },
-  youth: { lo: 10, hi: 25, ask: 1, hold: 0.8, ext: 0.95, label: 'Rookie/youth specialist', txt: 'Rookie/youth specialist: 10-25 clients, signs most top prospects, pushes for early rookie extensions and gives about 5% off the first extension' } };
+  youth: { lo: 10, hi: 25, ask: 1, hold: 0.8, ext: 0.95, label: 'Rookie/youth specialist', txt: 'Rookie/youth specialist: 10-25 clients, signs most top prospects, pushes for early rookie extensions and gives about 5% off the first extension' },
+  solo: { lo: 1, hi: 6, ask: 0.98, hold: 0.3, pat: 10, bluff: 0.3, label: 'Solo agent', txt: 'Solo agent: 1-6 clients, often a family friend or ex-player. Asks about 2% less, rarely holds out or bluffs, and is more patient' } };
+// agencies: big firms hold the power brokers and mid-size agents (2-3 agents each); boutiques and youth specialists each run a small firm; solos have none
+const FIRM_A = ['Summit', 'Crestline', 'Harbor', 'Northgate', 'Ironwood', 'Bluestone', 'Meridian', 'Redwood', 'Falcon', 'Granite', 'Silverline', 'Oakridge', 'Pioneer', 'Beacon', 'Keystone', 'Lakeshore', 'Sterling', 'Cardinal', 'Westbrook', 'Evergreen', 'Copperfield', 'Highland', 'Rivergate', 'Stonebridge'];
+const FIRM_B = ['Sports Group', 'Athletes', 'Representation', 'Partners', 'Sports Management', 'Talent', '& Associates', 'Sports Advisors'];
+function newFirm(L, big) { L.firms = L.firms || []; let name, k = 0; do name = pick(FIRM_A) + ' ' + pick(FIRM_B); while (L.firms.some(f => f.name === name) && k++ < 80); const f = { id: L.firms.reduce((m, x) => Math.max(m, x.id), 0) + 1, name, big: !!big }; L.firms.push(f); return f; }
+function setFirm(L, a) {
+  if (a.firm != null || a.kind === 'solo') return;
+  L.firms = L.firms || [];
+  if (a.kind === 'power' || a.kind === 'mid') { const bg = L.firms.filter(f => f.big), nb = L.teams && isBig(L) ? 4 : 3, cnt = f => L.agents.filter(x => x.firm === f.id).length; a.firm = (bg.length < nb ? newFirm(L, true) : bg.sort((x, y) => cnt(x) - cnt(y))[0]).id; }
+  else a.firm = newFirm(L, false).id;
+}
 const agKind = a => (a && AGENT_KIND[a.kind]) || AGENT_KIND.mid;
 function newAgent(L, kind) {
   const id = (L.agents || []).reduce((m, a) => Math.max(m, a.id), 0) + 1;
   const style = kind === 'power' ? wpick(['tough', 'fair'], [65, 35]) : kind === 'boutique' ? wpick(['tough', 'fair', 'loyal'], [15, 50, 35]) : wpick(['tough', 'fair', 'loyal'], [30, 45, 25]);
-  const a = { id, name: genName(usedNames(L)), style, kind };
+  const a = { id, name: genName(usedNames(L)), style: kind === 'solo' ? wpick(['fair', 'loyal', 'tough'], [45, 35, 20]) : style, kind };
   if (kind === 'power' && L.teams && L.teams.length) { const ids = L.teams.map(t => t.id).sort(() => R() - 0.5); a.fav = ids.slice(0, 2); a.feud = ids.slice(2, 2 + rint(1, 2)); }
-  L.agents.push(a); return a;
+  L.agents.push(a); setFirm(L, a); return a;
 }
 // clients counted for an agent's range: active, non-prospect players
 function agentCounts(L) { const n = {}; for (const p of Object.values(L.players)) if (!p.retired && !p.prospect && p.agent != null) n[p.agent] = (n[p.agent] || 0) + 1; return n; }
 function ensureAgents(L) {
   if (L.agents && L.agents.length) return;
-  L.agents = [];
+  L.agents = []; L.firms = []; L.g2 = true;
   const N = Math.max(200, Object.values(L.players).filter(p => !p.retired && !p.prospect).length || (L.teams && L.teams.length > 16 ? 520 : 280));
-  const big = N >= 400, nP = big ? 3 : 2, nM = big ? 6 : 4;
+  const big = N >= 400, nP = big ? 3 : 2, nM = big ? 7 : 4;
   for (let i = 0; i < nP; i++) newAgent(L, 'power');
   for (let i = 0; i < nM; i++) newAgent(L, 'mid');
-  const rest = Math.max(0, N - nP * 50 - nM * 25), nY = Math.max(3, Math.round(rest * 0.4 / 17)), nB = Math.max(4, Math.round(rest * 0.6 / 10));
-  for (let i = 0; i < nY; i++) newAgent(L, 'youth');
-  for (let i = 0; i < nB; i++) newAgent(L, 'boutique');
+  for (let i = 0; i < (big ? 8 : 4); i++) newAgent(L, 'youth');
+  for (let i = 0; i < (big ? 16 : 9); i++) newAgent(L, 'boutique');
+  for (let i = 0; i < (big ? 30 : 16); i++) newAgent(L, 'solo');
 }
 // pick an agent for a new client: stars lean to power brokers, top prospects and young players to youth specialists; agents under their range first
 function chooseAgent(L, p, cnt, avoid) {
   const n = cnt || agentCounts(L);
   const star = !p.prospect && p.ovr >= 78, topPro = p.prospect && (p.tier === 'gen' || p.tier === 'top'), young = p.prospect || p.age <= 22;
-  const kw = star ? { power: 6, mid: 1.2, boutique: 0.5, youth: young ? 1.5 : 0.3 } : topPro ? { power: 1.2, mid: 0.4, boutique: 0.2, youth: 6 } : young ? { power: 0.25, mid: 1, boutique: 1, youth: 2.2 } : { power: 0.2, mid: 1.3, boutique: 1.2, youth: 0.4 };
+  const kw = star ? { power: 6, mid: 1.2, boutique: 0.5, youth: young ? 1.5 : 0.3, solo: 0.05 } : topPro ? { power: 1.2, mid: 0.4, boutique: 0.2, youth: 6, solo: 0.05 } : young ? { power: 0.25, mid: 1, boutique: 1, youth: 2.2, solo: 0.5 } : { power: 0.2, mid: 1.3, boutique: 1.2, youth: 0.4, solo: p.prospect ? 0.4 : 1.3 * (p.ovr < 62 ? 1.8 : 1) * (p.age >= 28 ? 1.5 : 1) };
   const as = L.agents.filter(a => a.id !== avoid), w = as.map(a => { const K = agKind(a), c = n[a.id] || 0; const room = c < K.lo ? 3 + (K.lo - c) * 0.3 : c < K.hi ? (K.hi - c) / (K.hi - K.lo) + 0.15 : 0.01; return (kw[a.kind] || 1) * room; });
   return wpick(as, w);
 }
@@ -210,7 +221,7 @@ function agentOffseason(L) {
   if (under.length) { const pool = act.filter(p => (p.draft && p.draft.s === L.season) || p.team == null).filter(p => { const a = agentOf(L, p); return !a || (n[a.id] || 0) > agKind(a).lo + 3; });
     for (const p of pool) { const u = under.filter(a => (n[a.id] || 0) < agKind(a).lo); if (!u.length) break; move(p, pick(u)); } }
   const cap = L.agents.reduce((s, a) => s + agKind(a).hi, 0);
-  if (act.length > cap * 0.85) newAgent(L, R() < 0.6 ? 'boutique' : 'youth');
+  if (act.length > cap * 0.85) newAgent(L, wpick(['boutique', 'solo', 'youth'], [40, 35, 25]));
 }
 // v25.1: what his agent's type does to his ask and appeal (power-broker steering, boutique role and fit)
 function agentAppeal(L, p, t) {
@@ -231,17 +242,6 @@ function incLikely(L, p, t, k) {
 const INC_LABEL = { gp: 'plays 45+ games', allstar: 'makes the All-Star team', playoffs: 'team makes the playoffs' };
 // paid at the end of the regular season, in cash (not on the cap)
 function payIncentives(L) { payIncs(L, INC_KINDS.filter(k => !INC_PO.includes(k))); }   // v26.1: several incentives per contract
-function payIncentivesOld(L) {
-  for (const t of L.teams) for (const p of rosterOf(L, t)) {
-    const c = p.contract; if (!c || !c.inc || c.incPaid === L.season) continue;
-    const s = p.stats.rs || {}, seed = seedOrder(L, t.conf).indexOf(t.id) + 1;
-    const ok = c.incK === 'gp' ? (s.gp || 0) >= gpq(45) : c.incK === 'allstar' ? p.awards.some(a => a.a === 'All-Star' && a.s === L.season) : seed > 0 && seed <= poPlayinTo(L);
-    if (!ok) continue;
-    c.incPaid = L.season;
-    if (t.fin) t.fin.paySum += c.inc * Math.max(1, t.fin.payDays);
-    if (t.id === L.user || c.inc >= 3) logNews(L, `${p.name} earned his ${money(c.inc)} incentive (${INC_LABEL[c.incK]})`, t.id, 'tx');
-  }
-}
 // v33d: a new deal that replaces his current one (holdout raise) fits under the hard cap this cap year and the next two:
 // the scheduled amount of the old deal comes off, the new amount goes on (the old check used the base amount and this year only)
 function swapFits(L, t, p, amt, yrs) { const cs = capSeason(L), h = contractHit(amt, false); for (let i = 0; i < Math.min(3, yrs); i++) { const y = cs + i, old = capHit(L, p, y); if (h > old && payNoFloor(L, t, y) - old + h > APRON + 1e-6) return false; } return true; }
@@ -6853,6 +6853,14 @@ function migrateLeague(L) {
     let k = 0; while (cap() < N && k++ < 60) newAgent(L, k % 5 < 3 ? 'boutique' : 'youth');
     for (let r = 0; r < 3; r++) agentOffseason(L);
     L.v251ag = true;
+  }
+  if (!L.g2) {   // G.2: solo agents and agencies: give agents firms, add the missing solos / boutiques / youth, move ~30% of sub-62 mid-agency clients to solos
+    const big = isBig(L) || L.teams.length > 16, tg = big ? { power: 3, mid: 7, youth: 8, boutique: 16, solo: 30 } : { power: 2, mid: 4, youth: 4, boutique: 9, solo: 16 };
+    L.firms = L.firms || []; for (const a of L.agents) setFirm(L, a);
+    for (const k in tg) for (let i = L.agents.filter(a => a.kind === k).length; i < tg[k]; i++) newAgent(L, k);
+    const n = agentCounts(L), solos = () => L.agents.filter(a => a.kind === 'solo' && (n[a.id] || 0) < AGENT_KIND.solo.hi).sort((a, b) => (n[a.id] || 0) - (n[b.id] || 0));
+    for (const p of Object.values(L.players)) { const a = !p.retired && !p.prospect && p.ovr < 62 && agentOf(L, p); if (!a || a.kind !== 'mid' || R() > 0.3) continue; const s = solos()[0]; if (!s) break; n[a.id]--; n[s.id] = (n[s.id] || 0) + 1; p.agent = s.id; }
+    L.g2 = true;
   }
   if (!L.v11b) {
     for (const t of L.teams) { t.twoWay = t.twoWay || []; t.scoutAssign = t.scoutAssign || []; t.interviews = t.interviews || {}; if (t.scout && t.scout.bias === undefined) t.scout.bias = pickBias(); }

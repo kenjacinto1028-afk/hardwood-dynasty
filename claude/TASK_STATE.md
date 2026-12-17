@@ -71,7 +71,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 ## G1 + G2 Talks + agents (current; design `claude/g1-g2-talks-agents.md`)
 - [x] G.1 (Opus) Design: counters with a hidden floor, patience, walk-away, deadlines, bluffs, loyal discount, trade leverage; solo agents, agencies, relationship with you.
   - Done: `claude/g1-g2-talks-agents.md`.
-- [ ] G.2 (Sonnet) Solo kind, agencies (`L.firms`), new agent counts, old-save upgrade (`L.g2`); remove unused `negExtrasOld` / `payIncentivesOld`.
+- [x] G.2 (Sonnet) Solo kind, agencies (`L.firms`), new agent counts, old-save upgrade (`L.g2`); remove unused `negExtrasOld` / `payIncentivesOld`.
+  - Done: src/league.js (solo kind, firms, `L.g2` migration, removed payIncentivesOld), src/app.js (negLabels solo, removed negExtrasOld), tools/g2-agents.js. PBL 2/4/4/9/16 + 16 firms (3 big); NBA 3/7/8/16/30 + 28 firms (4 big).
 - [ ] G.3 (Sonnet) Relationship `a.rel` / `a.hist`, events (promises, `L.agSign` weekly scan), firm spill, offseason fade, ask effects, first call.
 - [ ] G.4 (Opus) Talks in `negotiate` (user only): counter gap, patience, walk-away, deadline, bluff + call, loyal tenure discount, leverage. Check `tools/g1-check.js`.
 - [ ] G.5 (Sonnet) Popup UI (counter, patience, deadline, log, bluff box), agent page + All agents table, `tools/browser-g1.js`.

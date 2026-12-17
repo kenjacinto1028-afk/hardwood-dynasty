@@ -2869,10 +2869,6 @@ function contractExtras(p) {
   if (c.ntc) out.push('No-trade clause');
   return out;
 }
-function negExtrasOld(p, type, n) {
-  const ntc = NTC_ELIGIBLE(p);
-  return `<label title="Paid in cash only if earned; not on the cap. Up to 25% of the salary.">Incentive ($M) <input type="number" id="neg-inc" min="0" step="0.1" value="${n.inc || 0}" style="width:70px"></label><label>if he <select id="neg-inck">${Object.entries(INC_LABEL).map(([k, v]) => `<option value="${k}" ${n.incK === k ? 'selected' : ''}>${v}</option>`).join('')}</select></label>${ntc ? `<label class="check" style="margin:0" title="He must approve any trade. He takes about 5% less for it."><input type="checkbox" id="neg-ntc" ${n.ntc ? 'checked' : ''}> No-trade clause</label>` : ''}`;
-}
 function agentDialog(id) {
   const a = (L.agents || []).find(x => x.id === id); if (!a) return;
   const cl = Object.values(L.players).filter(p => p.agent === id && !p.retired && !p.prospect).sort((x, y) => y.ovr - x.ovr);
@@ -2900,6 +2896,7 @@ function negLabels(p, t, type) {
   if (ag && ag.style === 'tough') out.push(['Tough agent', 1]); if (ag && ag.style === 'loyal' && (type !== 'signing')) out.push(['Agent favors re-signing', -1]);
   if (ag && ag.kind === 'power') { out.push(['Power-broker agent', 1]); if ((ag.fav || []).includes(t.id)) out.push(['Agent likes your team', -1]); else if ((ag.feud || []).includes(t.id)) out.push(['Agent feuding with your team', 1]); }
   if (ag && ag.kind === 'boutique') { const ap = agentAppeal(L, p, t); out.push(ap > 1 ? ['Boutique agent: clear role here', -1] : ap < 1 ? ['Boutique agent: crowded at his spot', 1] : ['Boutique agent: role and fit first', 0]); }
+  if (ag && ag.kind === 'solo') out.push(['Solo agent: small book, asks a bit less', -1]);
   if (ag && ag.kind === 'youth' && type === 'extension' && p.contract && p.contract.type === 'rookie') out.push(['Youth agent: first-extension discount', -1]);
   if (p.accPrem >= 5) out.push(['Accolades', 1]); if (superOK(L, p)) out.push(['Supermax eligible', 1]);
   if (p.pers === 'Money') out.push(['Money-first', 1]);

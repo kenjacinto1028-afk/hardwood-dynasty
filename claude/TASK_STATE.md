@@ -85,7 +85,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 ## G8 Moving cap (design `claude/g8-cap.md`)
 - [x] G8.1 (Opus) Design: growth model, constants list, cap-share value, hooks, save upgrade, UI, test plan.
   - Done: `claude/g8-cap.md` (no code changed).
-- [ ] G8.2 (Opus) Econ core: `ECON`, `L.econ`, `econInit`, `capRoll` (growth, flat years, TV deals, smoothing, spree), `capSync`, `capProj`, `mk/rk`, settings mode, old-save upgrade. `tools/g8-cap.js` prints the cap path only. `ECON.on=false` same results (f3-same).
+- [x] G8.2 (Opus) Econ core: `ECON`, `L.econ`, `econInit`, `capRoll` (growth, flat years, TV deals, smoothing, spree), `capSync`, `capProj`, `mk/rk`, settings mode, old-save upgrade. `tools/g8-cap.js` prints the cap path only. `ECON.on=false` same results (f3-same).
+  - Done: src/league.js (ECON_BASE, ECON, econInit/capRoll/capSync/capProj/econMode, hooks in migrateLeague, startNewSeason, startOffseason), engine.js (season-done capSync, newLeague opts.econ), tools/g8-cap.js. f3-same identical (b3b8d46d); cap path ~4.2-5.5%/yr, x2.2-2.8 in 20 seasons. ECON.on=false until G8.11.
 - [ ] G8.3 (Sonnet) Season-aware rules: `taxFor` by season, `futFits/futRoom/capProjection/extFits` on `capProj`, `maxFor(p, s)` for extensions, `demandCtx` next season, `closeSeasonFinance` with season S numbers, holdouts.
 - [ ] G8.4 (Sonnet) Scale cap rules (list 2A): rookie scale PBL + NBA, tax brackets, trade bands, cash in trades, $ thresholds, FLOOR_FILL, taxTolerance; app.js `money(5|10)` texts; fix app.js 5021 / 1660.
 - [ ] G8.5 (Sonnet) Scale team money (list 2B): media ×medK, tickets (incl. hand-set price), merch, sponsors, staff / coach / scout pay, cash caps, owner thresholds, career endorsements; `finHist` rows store capK / revK.

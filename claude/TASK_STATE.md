@@ -41,7 +41,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: `gmFaMult` (star chasers +8% on 76+, win-now +5% on vets, rebuilders +5% young / -8% 30+, contract-year +5% for win-now / star) in `faRound`; `coachPickScore` used by AI coach hires.
 - [x] F1.6 (Sonnet) UI: type chip, GM page, grudges, Front offices table, contract-year tag.
   - Done (app.js `foChip`, `grudgeRows`, `foTable`, `cyPill`; styles.css): Standings > Front offices (sortable), Grudge vs you pill, grudges on office tab + GM page, Contract year pill. Check `tools/browser-f1.js` ALL PASS (1300 + 390).
-- [ ] F1.7 (Haiku) News / quotes text.
+- [x] F1.7 (Haiku) News / quotes text.
+  - Done: `st.wheeler`, `gr.*`, `cy.news` (engine.js), `cyNews` weekly; How it works section "GM personalities and grudges". Text lint PASS.
 - [ ] F1.8 (Sonnet -> Opus review) 10-season balance test, speed re-check, cache bump, CHANGELOG, notes for Kenneth.
 
 ## F2 Live game (later)

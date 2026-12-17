@@ -8478,7 +8478,9 @@ function fanMood(L, tid) {
 function fanMoodWeek(L) { for (const t of L.teams) { const m = fanMood(L, t.id); t.fanMood = m.n >= 3 ? m.v : 0; if (m.n >= 3 && m.v) hypeBump(t, m.v / 100 * 0.8); } }
 
 // weekly hook (mediaDay, day % 7 === 1)
-function realismWeek(L) { repTrustWeek(L); hotSeatWeek(L); raceWeek(L); fanMoodWeek(L); dramaWeek(L); }
+function realismWeek(L) { repTrustWeek(L); hotSeatWeek(L); raceWeek(L); fanMoodWeek(L); dramaWeek(L); cyNews(L); }
+// F1: one news line when a 68+ contract-year player is clearly playing for his next deal (after 15 games)
+function cyNews(L) { for (const p of active(L)) { if (!cyOn(L, p) || p.cyb.news || p.ovr < 68 || !p.stats || !p.stats.rs || p.stats.rs.gp < 15) continue; p.cyb.news = 1; const t = L.teams[p.team]; logNews(L, flL(L, 'cy.news', { name: p.name, abbr: t ? t.abbr : '' }), p.team, 'tx'); } }
 
 // ===== v27 S1: coach career arcs (philosophy drifts with age and results, rare system change, coaching tree, ex-players become coaches) =====
 const CA_FX = { oldAge: 56, oldPace: -0.6, youngAge: 45, youngThree: 0.5, shake: 3, sysBase: 0.025, sysLose: 0.06, sysFired: 0.04, sysOld: 0.3, mentorP: 0.65, exMax: 1 };

@@ -89,6 +89,7 @@ const FLAVOR = {
   'gr.trade.you': ['The {team} feel you fleeced them in the {name} trade. Expect a tougher price from them', 'The {abbr} front office has not forgotten the {name} trade with you'],
   'gr.fa': ['The {team} are bitter that {other} took {name} from them in free agency', '{abbr} have not forgiven {other} for luring {name} away'],
   'gr.fa.you': ['The {team} are bitter that you took {name} from them in free agency', '{abbr} have not forgiven you for luring {name} away'],
+  'cy.news': ['{name} ({abbr}) is playing for his next contract, and it shows', 'Contract year: {name} ({abbr}) is playing above himself with free agency ahead', '{name} ({abbr}) has an extra gear this season. A new deal is on the line'],
   'st.wheeler': ['No tank for the {team}: their GM would rather keep dealing', 'The {team} GM refuses to bottom out and will keep buying and selling', 'The {team} retool on the fly instead of tanking. Expect calls all season'],   // F1
   'fd.icon.fan.upset': ['They traded {name}. I do not know this team anymore.', '{name} was {city}. Trading him feels wrong.'],   // v27 L2
   'fd.icon.beat.calm': ['The {team} have traded franchise icon {name}. It is the end of an era.', 'A franchise icon is gone: the {team} moved {name}.'],

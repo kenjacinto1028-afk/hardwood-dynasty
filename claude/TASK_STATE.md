@@ -53,7 +53,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: `F2` consts, `heatOf` / `enOf` / `enCost` (engine.js); g.hh / g.en live on each side; tool `tools/f2-stats.js`. PBL season: FG .477 -> .477, ppg 107.4 -> 107.0; hot 3.3% / cold 2.4% of shots; tired 0.3%. Speed same.
 - [x] F2.3 (Sonnet) New plays slip / flare / drag + alley-oop / step-back shot names.
   - Done: src/engine.js (PLAYS/PLAY_KEYS/PB_SYS/PF/PF_REF/COV_FX/COV_OFF/PLUR/adjustD/drag shooter/SN alley-oop+step-back), src/court.js PLAY_N; stats FG 0.478 3P 0.366 3PA/FGA 0.376 ppg 107.5 TOV 14.3.
-- [ ] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
+- [x] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
+  - Done: huddle overlay (cgPanel rewrite, tap-swap cards, suggested subs, pause setting t.cgPause), CSS, tools/browser-f2.js 37/37 pass.
 - [ ] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.
 - [ ] F2.6 (Haiku) Commentary text + lint.
 - [ ] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG, `claude/f2-notes.md`.

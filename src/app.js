@@ -3132,43 +3132,94 @@ function cgEnd() {
   if (!c.away) { ui.liveMode = null; ui.game = null; ui.lv = null; ui.liveFrom = L.games.length; ui.liveFinal = true; }
   if (c.po) runSteps(() => { simPlayoffDay(L); return false; }); else simRegular('day', L.day + 1);
 }
-function cgPanel(g) {
-  const c = ui.cg; if (!c) return ''; const x = c.lg.ctx, G = c.me === 0 ? x.H : x.A, st = id => G.st[id] || [];
-  const v = (p, k) => st(p.id)[IX[k]] || 0, line = p => `${esc(posLabel(p))} · ${v(p, 'pts')} pts · ${v(p, 'orb') + v(p, 'drb')} reb · ${v(p, 'ast')} ast · ${v(p, 'fgm')}-${v(p, 'fga')} FG · ${v(p, 'pf')} PF · ${Math.round(v(p, 'min') / 60)} min`;
+// F2: huddle screen. Compact strip while the game runs; the full huddle (header, floor five + bench cards, plays, defense) opens on your timeout,
+// from "Open huddle", or (setting on the team) at quarter breaks and clutch time. Tap a floor card, then a bench card (or the reverse) to swap.
+const CG_PLAY_TIP = { pnr: 'ball handler and big work a screen: balanced shots', roll: 'the big dives to the rim: dunks and layups', pop: 'the big steps out: mid-range and threes', iso: 'one player works alone: best with a star scorer', post: 'feed the low post: good with a strong big', spot: 'spot-up shooters off passes: threes', screen: 'off-ball screens free a shooter', dho: 'handoffs make space for guards', cut: 'cutters slash to the rim for easy shots', horns: 'two bigs at the elbows: mid-range and rolls', kick: 'drive and kick to the corners: threes', slip: 'screener slips early for a quick layup', flare: 'flare screen for a shooter to catch on the wing', drag: 'early-offense screen in transition: quick shots' };
+const cgTip = k => k === 'auto' ? 'Your coach picks and adjusts during the game' : COV_TXT[k] || '';
+function cgInfo(c) {
+  const x = c.lg.ctx, G = c.me === 0 ? x.H : x.A, O = c.me === 0 ? x.A : x.H, q = Math.max(1, x.quarter), st = id => G.st[id] || [];
+  const clutch = q >= 4 && x.clock <= 120 && Math.abs(x.H.pts - x.A.pts) <= 6;
   const bench = G.players.filter(p => !G.court.some(y => y && y.id === p.id) && !G.out.has(p.id) && (st(p.id)[IX.pf] || 0) < 6);
-  const five = G.court.filter(Boolean).map(p => `<div class="cg-p"><span class="cg-pn"><strong>${esc(shortName(p))}</strong> <span class="muted">${line(p)}</span></span><select data-cgsub="${p.id}" aria-label="Sub for ${esc(shortName(p))}"><option value="">Sub in…</option>${bench.map(b => `<option value="${b.id}">${esc(shortName(b))} · ${line(b)}</option>`).join('')}</select></div>`).join('');
-  const plays = [['', 'Coach decides (playbook)'], ...PLAY_KEYS.map(k => [k, PLAYS[k].n])], covs = [['auto', 'Coach decides'], ...COVS.map(k => [k, COV_LBL[k]]), ['zone', 'Zone (2-3)']];
-  const covNow = G.uCov || 'auto', covTip = k => k === 'auto' ? 'Your coach picks and adjusts during the game' : COV_TXT[k] || '';
-  return `<div class="cg-panel" aria-label="Coaching"><div class="cg-head"><h3>Your calls</h3><button class="sm primary" data-cg="to" ${G.tos > 0 ? '' : 'disabled'}>✋ Timeout (${G.tos} left)</button>${G.uLock ? `<button class="sm" data-cg="auto" title="Your five stays on for about 4 game minutes after a sub">Let coach sub again</button>` : ''}</div>
-  ${c.msg ? `<p class="cg-msg">${esc(c.msg)}</p>` : ''}
-  <div class="cg-grid"><label>Offense: play to run<select data-cgplay="1">${plays.map(([k, t]) => `<option value="${k}" ${(G.uPlay || '') === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
-  <label>Defense<select data-cgcov="1">${covs.map(([k, t]) => `<option value="${k}" ${covNow === k ? 'selected' : ''} title="${esc(covTip(k))}">${esc(t)}</option>`).join('')}</select></label></div>
-  <p class="muted cg-tip">${esc(covTip(G.uCov || 'auto'))}${G.uCov ? '' : ` (now: ${esc(COV_LBL[G.cov] || G.cov)})`}</p>
-  <div class="k" style="margin-top:6px">On the floor${G.uLock ? ' · your lineup' : ''}</div>${five}
-  <p class="muted cg-tip">Touching a control pauses the game; press Play to go on. A timeout gives your next 3 trips a small boost and runs a drawn-up play. Leaving this screen lets your coach finish the game.</p></div>`;
+  return { x, G, O, q, st, clutch, bench, floor: G.court.filter(Boolean), v: (p, k) => st(p.id)[IX[k]] || 0 };
 }
-document.addEventListener('focusin', e => { if (!ui.cg || !ui.lv || ui.lv.paused || !e.target.closest('.cg-panel select')) return; ui.lv.paused = true; clearTimeout(ui.lv.timer); });
+function cgCard(p, I, kind, bench) {
+  const c = ui.cg, v = k => I.v(p, k), en = Math.round(enOf(I.G, p.id)), h = heatOf(I.G, p.id), pf = v('pf'), sel = c.sel === p.id;
+  const chip = h >= F2.hot ? '<span class="hc-chip hot" title="Hot hand">🔥</span>' : h <= F2.cold ? '<span class="hc-chip cold" title="Cold">🧊</span>' : '';
+  const tag = I.clutch && (p.tcl || 55) >= 65 ? '<span class="hc-chip clutch" title="Wants the ball late">Clutch</span>' : '';
+  const bar = `<span class="hc-en ${en >= 75 ? 'g' : en >= 60 ? 'y' : 'r'}" title="Energy ${en}"><i style="width:${Math.max(3, en)}%"></i></span>`;
+  if (kind === 'mini') return `<button class="hc hc-mini ${sel ? 'sel' : ''}" data-cgc="${p.id}" aria-label="${esc(shortName(p))}, energy ${en}">${portrait('p', p.id, p.nat, p.team, 'hcf')}<span class="hc-n">${esc(shortName(p))}</span><span class="hc-s ${pf >= 5 ? 'bad' : ''}">${v('pts')} pts · ${pf} PF</span>${bar}${chip}</button>`;
+  return `<div class="hc ${kind} ${sel ? 'sel' : ''}"><button class="hc-b" data-cgc="${p.id}" aria-pressed="${sel}" aria-label="${kind === 'fl' ? 'Floor' : 'Bench'}: ${esc(shortName(p))}"><span class="hc-top">${portrait('p', p.id, p.nat, p.team, 'hcf')}<span class="hc-id"><strong>${esc(shortName(p))}</strong><span class="muted">${esc(posLabel(p))} · ${Math.round(v('min') / 60)} min</span></span></span>
+    <span class="hc-s">${v('pts')} pts · ${v('orb') + v('drb')} reb · ${v('ast')} ast</span><span class="hc-s">${v('fgm')}-${v('fga')} FG · <b class="${pf >= 5 ? 'bad' : ''}">${pf} PF</b></span>${bar}<span class="hc-tags">${chip}${tag}</span></button>
+    ${kind === 'fl' ? `<select data-cgsub="${p.id}" aria-label="Sub for ${esc(shortName(p))}"><option value="">Sub in…</option>${I.bench.map(b => `<option value="${b.id}">${esc(shortName(b))} · ${esc(posLabel(b))}</option>`).join('')}</select>` : ''}</div>`;
+}
+function cgPanel(g) {
+  const c = ui.cg; if (!c) return ''; const I = cgInfo(c), { x, G, O } = I, T = L.teams, my = T[G.t.id], op = T[O.t.id];
+  const plays = [['', 'Coach decides (playbook)'], ...PLAY_KEYS.map(k => [k, PLAYS[k].n])], covs = [['auto', 'Coach decides'], ...COVS.map(k => [k, COV_LBL[k]]), ['zone', 'Zone (2-3)']], covNow = G.uCov || 'auto';
+  const run = G.run >= 6 ? `${G.t.abbr} on a ${G.run}-0 run` : O.run >= 6 ? `${O.t.abbr} on a ${O.run}-0 run` : 'No big run', bonus = (n, f) => f >= 5 ? ' (bonus)' : '';
+  const clk = x.quarter ? `${qTxt(x.quarter)} ${clockTxt(Math.max(0, Math.round(x.clock)))}` : 'Tip-off';
+  const head = `<div class="hd-head"><span class="hd-sc"><b>${esc(G.t.abbr)} ${G.pts}</b> – ${O.pts} ${esc(O.t.abbr)}</span><span>${clk}${I.clutch ? ' · <b class="hd-cl">CLUTCH</b>' : ''}</span><span>Timeouts: <b>${G.tos}</b></span><span>${run}</span><span>Team fouls: ${G.qFouls}${bonus(0, G.qFouls)} · ${esc(O.t.abbr)} ${O.qFouls}${bonus(0, O.qFouls)}</span></div>`;
+  const pauseSet = `<label class="hd-set"><input type="checkbox" data-cgpause="1" ${my.cgPause ? 'checked' : ''}> Pause at quarter breaks and clutch time</label>`;
+  if (!c.hud) return `<div class="cg-panel" aria-label="Coaching"><div class="cg-head"><h3>Your calls</h3><button class="sm primary" data-cg="to" ${G.tos > 0 ? '' : 'disabled'}>✋ Timeout (${G.tos} left)</button><button class="sm" data-cg="open">Open huddle</button>${G.uLock ? `<button class="sm" data-cg="auto" title="Your five stays on for about 4 game minutes after a sub">Let coach sub again</button>` : ''}</div>
+  ${c.msg ? `<p class="cg-msg">${esc(c.msg)}</p>` : ''}<div class="hc-row">${I.floor.map(p => cgCard(p, I, 'mini')).join('')}</div>${pauseSet}</div>`;
+  return `<div class="hd-ov" role="dialog" aria-modal="true" aria-label="Huddle"><div class="hd-box">${head}
+  <div class="cg-head"><h3>Huddle</h3><button class="sm" data-cg="sug" title="Swap tired or foul-trouble players for rested bench fits">Suggested subs</button>${G.uLock ? `<button class="sm" data-cg="auto" title="Your five stays on for about 4 game minutes after a sub">Let coach sub again</button>` : ''}<button class="sm primary hd-back" data-cg="back">▶ Back to the game</button></div>
+  <p class="cg-msg">${esc(c.msg || (c.sel ? 'Now tap the player to swap with.' : 'Tap a floor player, then a bench player, to swap them.'))}</p>
+  <div class="k">On the floor${G.uLock ? ' · your lineup' : ''}</div><div class="hc-row">${I.floor.map(p => cgCard(p, I, 'fl')).join('')}</div>
+  <div class="k">Bench</div><div class="hc-row">${I.bench.length ? I.bench.map(p => cgCard(p, I, 'bn')).join('') : '<span class="muted">Nobody left on the bench.</span>'}</div>
+  <div class="cg-grid"><label>Offense: play to run<select data-cgplay="1">${plays.map(([k, t]) => `<option value="${k}" title="${esc(CG_PLAY_TIP[k] || '')}" ${(G.uPlay || '') === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
+  <label>Defense<select data-cgcov="1">${covs.map(([k, t]) => `<option value="${k}" ${covNow === k ? 'selected' : ''} title="${esc(cgTip(k))}">${esc(t)}</option>`).join('')}</select></label></div>
+  <p class="muted cg-tip">${G.uPlay ? esc(PLAYS[G.uPlay].n) + ': ' + esc(CG_PLAY_TIP[G.uPlay] || 'run every trip down') + ' ' : ''}${esc(cgTip(G.uCov || 'auto'))}${G.uCov ? '' : ` (now: ${esc(COV_LBL[G.cov] || G.cov)})`}</p>
+  ${pauseSet}<p class="muted cg-tip">A timeout gives your next 3 trips a small boost and runs a drawn-up play. Leaving this screen lets your coach finish the game.</p></div></div>`;
+}
+// F2: suggested subs: tired (energy < 65) or foul-trouble (fouls >= quarter + 1, or 5) players go out for the best rested bench fit
+function cgSuggest(c) {
+  const I = cgInfo(c), out = [], used = new Set(), grp = p => p.pos <= 1 ? 0 : p.pos === 2 ? 1 : 2, fit = (a, b) => b.pos === a.pos || b.pos2 === a.pos || (a.pos2 != null && (b.pos === a.pos2 || b.pos2 === a.pos2)) ? 30 : grp(a) === grp(b) ? 15 : 0;
+  for (const p of I.floor) { const pf = I.v(p, 'pf'); if (!(enOf(I.G, p.id) < 65 || pf >= I.q + 1 || pf >= 5)) continue;
+    const b = I.bench.filter(y => !used.has(y.id) && enOf(I.G, y.id) >= 70 && I.v(y, 'pf') < 5 && enOf(I.G, y.id) > enOf(I.G, p.id)).sort((y, z) => (fit(p, z) + enOf(I.G, z.id) * 0.5 + (z.ovr || 0) * 0.5) - (fit(p, y) + enOf(I.G, y.id) * 0.5 + (y.ovr || 0) * 0.5))[0];
+    if (b && !I.x.cmd({ k: 'sub', side: c.me, out: p.id, in: b.id })) { used.add(b.id); out.push(`${shortName(b)} for ${shortName(p)}`); } }
+  c.msg = out.length ? 'Suggested: ' + out.join(', ') + '.' : 'Nobody needs a rest right now.';
+}
+function cgPause() { if (ui.lv) { ui.lv.paused = true; clearTimeout(ui.lv.timer); } }
+document.addEventListener('focusin', e => { if (!ui.cg || !ui.lv || ui.lv.paused || !e.target.closest('.cg-panel select')) return; cgPause(); });
 document.addEventListener('change', e => {
+  const k = e.target.closest('[data-cgpause]'); if (k && L) { const t = L.teams[L.user]; if (t) { t.cgPause = k.checked; save(); } return; }
   const s = e.target.closest('[data-cgsub],[data-cgplay],[data-cgcov]'); if (!s || !ui.cg) return;
   const c = ui.cg, x = c.lg.ctx, P = id => { const p = L.players[id]; return p ? shortName(p) : 'Player'; }; let r;
-  if (s.dataset.cgsub) { if (!s.value) return; r = x.cmd({ k: 'sub', side: c.me, out: +s.dataset.cgsub, in: +s.value }); c.msg = r || `${P(+s.value)} in for ${P(+s.dataset.cgsub)}.`; }
+  if (s.dataset.cgsub) { if (!s.value) return; r = x.cmd({ k: 'sub', side: c.me, out: +s.dataset.cgsub, in: +s.value }); c.msg = r || `${P(+s.value)} in for ${P(+s.dataset.cgsub)}.`; c.sel = null; }
   else if (s.dataset.cgplay) { r = x.cmd({ k: 'play', side: c.me, v: s.value }); c.msg = r || (s.value ? `Running ${PLAYS[s.value].n.toLowerCase()} every trip down (fast breaks still happen).` : 'Your coach calls the plays again.'); }
   else { r = x.cmd({ k: 'cov', side: c.me, v: s.value }); c.msg = r || (s.value === 'auto' ? 'Your coach picks the defense again.' : `Defense: ${s.value === 'zone' ? '2-3 zone' : COV_LBL[s.value]}.`); }
-  if (ui.lv) { ui.lv.paused = true; clearTimeout(ui.lv.timer); }
+  cgPause();
   const y = window.scrollY; render(); window.scrollTo(0, y);
 });
 document.addEventListener('click', e => {
-  const b = e.target.closest('[data-cg]'); if (!b || !ui.cg) return;
-  const c = ui.cg, x = c.lg.ctx;
-  if (b.dataset.cg === 'to') { const r = x.cmd({ k: 'to', side: c.me }); c.msg = r || 'Timeout! The game is paused: make your changes, then press Play.'; if (ui.lv) { ui.lv.paused = true; clearTimeout(ui.lv.timer); } if (!r && window.FX) try { FX.sfx('whistle'); } catch (er) { } }
+  const b = e.target.closest('[data-cg],[data-cgc]'); if (!b || !ui.cg) return;
+  const c = ui.cg, x = c.lg.ctx; let resume = false;
+  if (b.dataset.cgc) {   // F2: tap a floor card then a bench card (or the reverse) to swap
+    const id = +b.dataset.cgc, I = cgInfo(c), fl = pid => I.floor.some(p => p.id === pid);
+    if (c.sel == null || c.sel === id) c.sel = c.sel === id ? null : id;
+    else if (fl(c.sel) === fl(id)) c.sel = id;
+    else { const o = fl(c.sel) ? c.sel : id, n = o === c.sel ? id : c.sel, r = x.cmd({ k: 'sub', side: c.me, out: o, in: n }), P = i => shortName(L.players[i]); c.msg = r || `${P(n)} in for ${P(o)}.`; c.sel = null; cgPause(); }
+  }
+  else if (b.dataset.cg === 'to') { const r = x.cmd({ k: 'to', side: c.me }); c.msg = r || 'Timeout! The game is paused: make your changes, then go back to the game.'; if (!r) c.hud = true; cgPause(); if (!r && window.FX) try { FX.sfx('whistle'); } catch (er) { } }
+  else if (b.dataset.cg === 'open') { c.hud = true; c.sel = null; cgPause(); }
+  else if (b.dataset.cg === 'back') { c.hud = false; c.sel = null; c.msg = ''; resume = true; }
+  else if (b.dataset.cg === 'sug') { cgSuggest(c); c.sel = null; cgPause(); }
   else if (b.dataset.cg === 'auto') { x.cmd({ k: 'auto', side: c.me }); c.msg = 'Your coach handles subs again.'; }
   const y = window.scrollY; render(); window.scrollTo(0, y);
+  if (resume && ui.lv) { ui.lv.paused = false; render(); window.scrollTo(0, y); lvTick(); }
 });
+// F2: setting "Pause at quarter breaks and clutch time": the ticker stops and the huddle opens on the quarter-end ('q') and clutch ('C') log lines
+function cgAutoHuddle(lv, g) {
+  const c = ui.cg, e = g.pbp[lv.i - 1]; if (!c || c.hud || !e || lv.hk === lv.i || lv.paused) return false; lv.hk = lv.i;
+  const t = L.teams[L.user]; if (!t || !t.cgPause || !(e[6].includes('C') || (e[6].includes('q') && !(e[0] >= 4 && e[4] !== e[5])))) return false;
+  c.hud = true; c.sel = null; c.msg = e[6].includes('C') ? 'Clutch time!' : 'End of the quarter.'; lv.paused = true; render(); return true;
+}
 function lvTick() {
   const lv = ui.lv; if (!lv) return; clearTimeout(lv.timer); lv.timer = null;
   const g = lv.gid === CG_ID ? cgGame() : L && L.games.find(x => x.id === lv.gid);
   if (!g || ui.game !== lv.gid || ui.liveMode !== lv.gid || !g.pbp) return;
   if (g.live && !lv.paused && lv.i >= g.pbp.length && ui.cg.lg.step(lv.i + 1) && lv.i >= g.pbp.length) { cgEnd(); return; }   // Nov 20: coached game, play the next possession
+  if (g.live && cgAutoHuddle(lv, g)) { if (window.COURT) COURT.live(g, Math.min(lv.i, g.pbp.length), 0); return; }
   if (window.COURT) { const sp0 = LV_SPEED.find(x => x[0] === lv.speed) || LV_SPEED[2]; COURT.live(g, Math.min(lv.i, g.pbp.length), lv.paused ? 0 : sp0[2]); }   // Phase 2: animated court
   if (lv.paused || lv.i >= g.pbp.length) return;
   const sp = LV_SPEED.find(x => x[0] === lv.speed) || LV_SPEED[2];

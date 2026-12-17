@@ -13,7 +13,7 @@ const closeModals = pg => pg.evaluate(() => { document.querySelector('#modal').i
 
 async function load(W, touch) {
   const b = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required'] });
-  const ctx = await b.newContext({ viewport: { width: W, height: 900 }, hasTouch: touch, isMobile: touch });
+  const ctx = await b.newContext({ viewport: { width: W, height: 900 }, hasTouch: touch, isMobile: touch, deviceScaleFactor: touch ? 2 : 1 });
   await ctx.route(BASE + '**', r => { const f = path.join(ROOT, decodeURIComponent(new URL(r.request().url()).pathname)); if (!f.startsWith(ROOT) || !fs.existsSync(f)) return r.fulfill({ status: 404, body: '' }); r.fulfill({ status: 200, body: fs.readFileSync(f), contentType: MIME[path.extname(f)] || 'application/octet-stream' }); });
   const pg = await ctx.newPage(), errs = []; pg.on('pageerror', e => errs.push(String(e)));
   await pg.goto(BASE + PAGE); await wait(pg, 1500);
@@ -63,7 +63,7 @@ async function run(W, touch) {
     await pg.selectOption('.hd-ov [data-cgplay]', 'slip'); await wait(pg, 300);
     ok(T + 'play call changes (slip)', await ev(pg, "(ui.cg.me===0?ui.cg.lg.ctx.H:ui.cg.lg.ctx.A).uPlay==='slip'&&/Slip/i.test(document.querySelector('.hd-ov .cg-tip').textContent)"));
     ok(T + 'no page side-scroll', await ev(pg, 'document.documentElement.scrollWidth<=innerWidth+1'));
-    await pg.screenshot({ path: `tools/_f2-huddle-${W}.png` });
+    await pg.screenshot({ path: `tools/_f2-huddle-${W}.png` }); if (touch && fs.existsSync('/mnt/project-files/screenshots')) await pg.screenshot({ path: '/mnt/project-files/screenshots/38-huddle-phone.png' });
     await click('.hd-ov [data-cgpause]'); await wait(pg, 200);
     ok(T + 'pause setting saved on the team', await ev(pg, 'L.teams[L.user].cgPause===true'));
     await click('.hd-ov [data-cg="back"]'); await wait(pg, 600);
@@ -80,6 +80,18 @@ async function run(W, touch) {
     if (await ev(pg, "!!document.querySelector('.hd-ov')")) await click('.hd-ov [data-cg="back"]');
     await click('[data-lv="sp:inst"]'); await wait(pg, 7000); await closeModals(pg);
     ok(T + 'game finishes', await ev(pg, '!ui.cg'));
+    // F2.8b: Settings toggle in sync with the team flag, box score markers, clutch line
+    await pg.evaluate(() => window.FX.openSettings()); await wait(pg, 400);
+    ok(T + 'settings has the pause toggle, unchecked', await ev(pg, "(()=>{const c=document.querySelector('#fx-modal [data-cgpause]');return !!c&&c.checked===false})()"));
+    await pg.evaluate(() => document.querySelector('#fx-modal [data-cgpause]').click()); await wait(pg, 200);
+    ok(T + 'settings toggle sets team flag', await ev(pg, 'L.teams[L.user].cgPause===true'));
+    await ev(pg, "(()=>{L.teams[L.user].cgPause=false})()"); await closeModals(pg);
+    const gid = await ev(pg, "(()=>{const g=[...L.games].reverse().find(g=>g.pbp&&(g.home===L.user||g.away===L.user));return g?g.id:null})()");
+    await ev(pg, `(()=>{const g=L.games.find(g=>g.id===${gid});g.f2=Object.assign({},g.f2);const r=g.box.filter(r=>r[1]===(g.home===L.user?0:1));g.f2[r[0][0]]=[40,1];g.f2[r[1][0]]=[90,-1];ui.liveMode=null;ui.game=${gid};window.__pbl.render()})()`); await wait(pg, 400);
+    ok(T + 'box score shows hot, cold and low energy markers', await ev(pg, "(()=>{const t=document.querySelector('#main').textContent;return /\\u{1F525}/u.test(t)&&/\\u{1F9CA}/u.test(t)&&/Low energy/.test(t)})()"));
+    if (touch && fs.existsSync('/mnt/project-files/screenshots')) { await pg.evaluate(() => document.querySelector('#main table').scrollIntoView()); await pg.screenshot({ path: '/mnt/project-files/screenshots/39-boxscore-f2-phone.png' }); }
+    await ev(pg, `(()=>{const g=L.games.find(g=>g.id===${gid});delete g.f2.__x;const p=L.players[g.box.filter(r=>r[1]===(g.home===L.user?0:1))[0][0]];p.stats.cl=[10,20,20,12,5,3];p.stats.rs=Object.assign({},p.stats.rs,{fga:100,fgm:40});ui.game=null;window.__pbl.openPlayer(p.id)})()`); await wait(pg, 400);
+    ok(T + 'player page clutch line with rating', await ev(pg, "(()=>{const e=document.querySelector('#clutchline');return !!e&&/Ice cold/.test(e.textContent)&&/12-20/.test(e.textContent)})()"));
   }
   ok(T + 'no page errors', !errs.length, errs.slice(0, 3));
   await b.close();

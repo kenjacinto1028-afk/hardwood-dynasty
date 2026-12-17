@@ -64,7 +64,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 ## F2.8 Polish (Kenneth approved all 9, Dec 17)
 - [x] F2.8a (Opus) Hot / cold more often (hot 0.8, cold -1.0), hot bonus 0.015, AI subs out gassed players (`inTrouble`, F2.gas 58).
   - Done: engine.js. PBL s21 / s22: FG .479 / .477, ppg 107.5 / 107.2; hot 5.8% / cold 4.8% of shots; hot FG = normal FG.
-- [ ] F2.8b (Sonnet) Pause setting on Settings page; energy + hot / cold in box score and player game log; clutch season stat + rating; hot tip text.
+- [x] F2.8b (Sonnet) Pause setting on Settings page; energy + hot / cold in box score and player game log; clutch season stat + rating; hot tip text. Done: Settings toggle (fx.js, synced with huddle checkbox), game.f2 = {id:[minEnergy,hot1/cold-1]} stored for logged games (engine, storage only; stats unchanged), box score markers + Low energy pill, p.stats.cl already accumulated so added Clutch line + rating on player page (no leaders table), hot/tired/clutch tip in huddle and How it works. Player game log skipped. browser-f2 47/47, browser-p2 81/81.
 - [ ] F2.8c (Haiku) More commentary for slip / flare / drag / alley-oop; phone review of the huddle (390 px screenshots).
 - [ ] F2.8d (Sonnet -> Opus review) 10-season balance test (minutes, scoring, star usage) vs main.
 

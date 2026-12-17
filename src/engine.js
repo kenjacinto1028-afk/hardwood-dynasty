@@ -1975,7 +1975,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   // v24.8 late game: settings, timeouts (7 a game, 2 more per overtime), runs, intentional fouls
   for (const [g, o] of [[H, A], [A, H]]) { g.late = lateOf(league, g.t); g.tos = 7; g.toUsed = 0; g.toLate = 0; g.run = 0; g.ifl = 0; g.hacks = 0; g.atoNext = false; }
   H.oppHack = A.late.hack; A.oppHack = H.late.hack;
-  for (const g of [H, A]) { g.hh = {}; g.en = {}; for (const p of g.players) g.en[p.id] = 100; g.crowdAt = -1; }   // F2
+  for (const g of [H, A]) { g.hh = {}; g.en = {}; g.hx = {}; g.em = {}; for (const p of g.players) g.en[p.id] = 100; g.crowdAt = -1; }   // F2
   let clutchSaid = false;
   const sides = [H, A];
   // v25.2: playbooks, pick-and-roll coverages, what each defense has seen, playoff adjustments carried from the last game, and the
@@ -2157,7 +2157,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
       }
       if (secs > clock) secs = clock;
       clock -= secs; elapsed += secs;
-      for (const g of sides) { const on = g.court; for (const p of g.players) { const i = on.indexOf(p); if (i >= 0) { g.st[p.id][IX.min] += secs; g.en[p.id] = Math.max(0, g.en[p.id] - secs / 60 * F2.enDrain * (1 - 0.15 * trc(p, 'mot'))); } else if (g.en[p.id] < 100) g.en[p.id] = Math.min(100, g.en[p.id] + secs / 60 * F2.enRegen); } }   // F2: energy
+      for (const g of sides) { const on = g.court; for (const p of g.players) { const i = on.indexOf(p); if (i >= 0) { g.st[p.id][IX.min] += secs; g.en[p.id] = Math.max(0, g.en[p.id] - secs / 60 * F2.enDrain * (1 - 0.15 * trc(p, 'mot'))); if (LOG && g.en[p.id] < (g.em[p.id] == null ? 100 : g.em[p.id])) g.em[p.id] = g.en[p.id]; } else if (g.en[p.id] < 100) g.en[p.id] = Math.min(100, g.en[p.id] + secs / 60 * F2.enRegen); } }   // F2: energy
       orebPoss = false; pushTeam = null;
       const involved = new Set();
       const pmH = H.pts, pmA = A.pts, onH = onCourt(H), onA = onCourt(A);
@@ -2333,6 +2333,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             let made = !blocked && R() < (fouled ? pm * 0.45 : pm);
             if (!fouled) { const h0 = heatOf(off, shooter.id), h1 = h0 * F2.hotDecay + (made ? 1 : 0) - pm; off.hh[shooter.id] = h1;   // F2: heat
               if (h1 >= F2.hot && h0 < F2.hot) f2Note = ['h', shooter]; else if (h1 <= F2.cold && h0 > F2.cold) f2Note = ['k', shooter];
+              if (LOG && f2Note && f2Note[1] === shooter) off.hx[shooter.id] = f2Note[0] === 'h' ? 1 : (off.hx[shooter.id] || -1);   // F2: peak heat tag (1 hot ever, -1 cold only)
               if (typeof F2_TALLY !== 'undefined' && F2_TALLY) { const T = F2_TALLY, k = h0 >= F2.hot ? 'hot' : h0 <= F2.cold ? 'cold' : 'mid'; T[k] = T[k] || [0, 0]; T[k][0]++; if (made) T[k][1]++; const e = enOf(off, shooter.id), ek = e < F2.enKnee ? 'tired' : 'fresh'; T[ek] = (T[ek] || 0) + 1; } }
             const st = off.st[shooter.id];
             let astBy = null, rebBy = null, rebO = false, ft0 = 0, ftN = 0;
@@ -2427,7 +2428,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   game.pt = { [H.t.id]: H.ppt, [A.t.id]: A.ppt }; game.ptP = Object.assign({}, H.pptP, A.pptP);
   game.cov = [H.cov0 + (H.cov !== H.cov0 ? '>' + H.cov : ''), A.cov0 + (A.cov !== A.cov0 ? '>' + A.cov : '')];
   game.tl = [H.tl || null, A.tl || null];   // v32c: rotation timeline (kept for your games and recent league games)
-  if (LOG) game.pbp = LOG;
+  if (LOG) { game.pbp = LOG; const f2 = {}; for (const g of [H, A]) for (const p of g.players) { const e = g.em[p.id], h = g.hx[p.id] || 0; if (e != null && (e < 70 || h)) f2[p.id] = [Math.round(e), h]; } if (Object.keys(f2).length) game.f2 = f2; }   // F2: end-of-game energy low + hot/cold tag (your games only)
   { // Phase 2: a go-ahead shot by the winner in the last 24 seconds (or of OT) is the game-winner, the night's top play
     const hg = hlGo, win = H.pts > A.pts ? 0 : 1;
     if (hg && hg[3] === win && hg[0] >= 4 && hg[1] <= 24) { for (let i = HL.length - 1; i >= 0; i--) if (HL[i][2] === hg[2] && HL[i][4] === hg[0] && HL[i][5] === Math.max(0, Math.round(hg[1]))) HL.splice(i, 1); hlAdd([20 + (hg[1] <= 3 ? 4 : 0), 'G', hg[2], hg[3], hg[0], Math.max(0, Math.round(hg[1])), hg[4], hg[5], hg[6], hg[7], hg[8], hg[9]]); }

@@ -2249,6 +2249,13 @@ function realStat(r) { const s = nbaStatOf(r); if (r.usg && (s.fga + s.fta + s.t
 // v27.12 H4: real past seasons (stars: every real season; role players: "est." rows + the real 2025-26 line) shown before the sim seasons
 const nbaPast = p => (L && L.nba && typeof nbaPastRows === 'function' && p && p.real) ? nbaPastRows(p) : [];
 function nbaStatOf(r) { return { gp: r.gp || 0, gs: r.gs || 0, min: (r.mp || 0) * 60, pts: r.pts || 0, orb: r.orb || 0, drb: r.drb || 0, ast: r.ast || 0, stl: r.stl || 0, blk: r.blk || 0, tov: r.tov || 0, tpm: r.tpm || 0, tpa: r.tpa || 0, fgm: r.fgm || 0, fga: r.fga || 0, ftm: r.ftm || 0, fta: r.fta || 0, bpm: r.bpm == null ? null : r.bpm, usgDen: 0, per: r.per == null ? null : r.per, usg: r.usg == null ? null : r.usg, ows: r.ows == null ? null : r.ows, dws: r.dws == null ? null : r.dws, ws: r.ws == null ? null : r.ws, ws48: r.ws48 != null ? r.ws48 : r.ws != null && r.mp ? Math.round(r.ws * 48 / r.mp * 1000) / 1000 : null, vorp: r.vorp == null ? null : r.vorp }; }
+// F2: season clutch line from p.stats.cl = [games, pts, fga, fgm, plus/minus, go-ahead buckets] and a plain word rating (15+ clutch shots, vs his normal FG%)
+function clutchLine(p) {
+  const c = p.stats && p.stats.cl, r = p.stats && p.stats.rs; if (!c || !c[0]) return '';
+  const fg = c[2] ? c[3] / c[2] : 0, nf = r && r.fga ? r.fgm / r.fga : 0, d = fg - nf;
+  const w = c[2] < 15 ? 'Not enough clutch shots yet' : d >= 0.04 ? 'Ice cold under pressure' : d <= -0.06 ? 'Shaky' : 'Steady';
+  return `<p class="note" id="clutchline" style="margin:8px 0 0"><strong>Clutch</strong> (last 2 minutes, within 6): ${c[0]} games \u00b7 ${c[1]} pts \u00b7 ${c[2] ? Math.round(fg * 100) + '% FG (' + c[3] + '-' + c[2] + ')' : 'no shots'} \u00b7 ${c[5]} go-ahead buckets \u00b7 <strong>${w}</strong></p>`;
+}
 // One panel per season type, with Per game / Totals / Advanced tabs
 function statPanel(p, key) {
   ui.pTab = ui.pTab || {};
@@ -2257,7 +2264,7 @@ function statPanel(p, key) {
   const past = key === 'rs' ? nbaPast(p) : (L && L.nba && typeof nbaPoRows === 'function' && p && p.real) ? nbaPoRows(p) : [];
   const body = t === 'adv' ? advTable(p, key, past) : careerTable(p, key, t === 'tot', past);
   const notes = [key === 'rs' ? '* current season, in progress · <span class="lead-legend"></span> led the league that season (qualified players)' : '* current season, in progress', ].filter(Boolean).join(' · ');
-  return `<section class="panel" style="margin-bottom:16px"><h3>${key === 'rs' ? 'Regular season' : 'Playoffs'}</h3><div class="subtabs">${tabs}</div>${body}<p class="muted" style="margin:6px 0 0;font-size:12px">${notes}</p></section>`;
+  return `<section class="panel" style="margin-bottom:16px"><h3>${key === 'rs' ? 'Regular season' : 'Playoffs'}</h3><div class="subtabs">${tabs}</div>${body}${key === 'rs' ? clutchLine(p) : ''}<p class="muted" style="margin:6px 0 0;font-size:12px">${notes}</p></section>`;
 }
 // v37a: roster actions on the player page for your own players (same actions as the row's ⋯ menu; fine for touch)
 function ownActions(p) {
@@ -3169,7 +3176,7 @@ function cgPanel(g) {
   <div class="cg-grid"><label>Offense: play to run<select data-cgplay="1">${plays.map(([k, t]) => `<option value="${k}" title="${esc(CG_PLAY_TIP[k] || '')}" ${(G.uPlay || '') === k ? 'selected' : ''}>${esc(t)}</option>`).join('')}</select></label>
   <label>Defense<select data-cgcov="1">${covs.map(([k, t]) => `<option value="${k}" ${covNow === k ? 'selected' : ''} title="${esc(cgTip(k))}">${esc(t)}</option>`).join('')}</select></label></div>
   <p class="muted cg-tip">${G.uPlay ? esc(PLAYS[G.uPlay].n) + ': ' + esc(CG_PLAY_TIP[G.uPlay] || 'run every trip down') + ' ' : ''}${esc(cgTip(G.uCov || 'auto'))}${G.uCov ? '' : ` (now: ${esc(COV_LBL[G.cov] || G.cov)})`}</p>
-  ${pauseSet}<p class="muted cg-tip">A timeout gives your next 3 trips a small boost and runs a drawn-up play. Leaving this screen lets your coach finish the game.</p></div></div>`;
+  ${pauseSet}<p class="muted cg-tip">Hot players get the ball more and hit a bit more, but they also take tougher shots. Tired players (red energy bar) miss more, and coaches rest them. Clutch time favours calm, smart players.</p><p class="muted cg-tip">A timeout gives your next 3 trips a small boost and runs a drawn-up play. Leaving this screen lets your coach finish the game.</p></div></div>`;
 }
 // F2: suggested subs: tired (energy < 65) or foul-trouble (fouls >= quarter + 1, or 5) players go out for the best rested bench fit
 function cgSuggest(c) {
@@ -3182,7 +3189,7 @@ function cgSuggest(c) {
 function cgPause() { if (ui.lv) { ui.lv.paused = true; clearTimeout(ui.lv.timer); } }
 document.addEventListener('focusin', e => { if (!ui.cg || !ui.lv || ui.lv.paused || !e.target.closest('.cg-panel select')) return; cgPause(); });
 document.addEventListener('change', e => {
-  const k = e.target.closest('[data-cgpause]'); if (k && L) { const t = L.teams[L.user]; if (t) { t.cgPause = k.checked; save(); } return; }
+  const k = e.target.closest('[data-cgpause]'); if (k && L) { const t = L.teams[L.user]; if (t) { t.cgPause = k.checked; save(); document.querySelectorAll('[data-cgpause]').forEach(c => { c.checked = k.checked; }); } return; }   // F2: panel and Settings stay in sync
   const s = e.target.closest('[data-cgsub],[data-cgplay],[data-cgcov]'); if (!s || !ui.cg) return;
   const c = ui.cg, x = c.lg.ctx, P = id => { const p = L.players[id]; return p ? shortName(p) : 'Player'; }; let r;
   if (s.dataset.cgsub) { if (!s.value) return; r = x.cmd({ k: 'sub', side: c.me, out: +s.dataset.cgsub, in: +s.value }); c.msg = r || `${P(+s.value)} in for ${P(+s.dataset.cgsub)}.`; c.sel = null; }
@@ -3300,6 +3307,8 @@ function teamStatsPanel(g, A, H, benchA, benchH, log, n) {
   return `<section class="panel teamstats" style="margin-bottom:16px"><h3>Team stats</h3><div class="tblwrap"><table style="max-width:560px"><thead><tr><th>${esc(L.teams[g.away].abbr)}</th><th class="l" style="text-align:center"></th><th>${esc(L.teams[g.home].abbr)}</th></tr></thead><tbody>${body}</tbody></table></div>${extra}<p class="muted" style="margin:6px 0 0;font-size:12px">Green = the better number. Possessions = FGA + 0.44 × FTA − offensive rebounds + turnovers.</p></section>`;
 }
 function boxTotals(rows) { const t = new Array(17).fill(0); rows.forEach(r => r.slice(2).forEach((v, i) => t[i] += v || 0)); return t; }
+// F2: box score markers from game.f2 = { id: [lowest energy, 1 hot / -1 cold] } (older games have none)
+function f2Tags(g, id) { const f = g.f2 && g.f2[id]; if (!f) return ''; return (f[1] > 0 ? ' <span title="Got hot during the game">\u{1F525}</span>' : f[1] < 0 ? ' <span title="Went cold during the game">\u{1F9CA}</span>' : '') + (f[0] < 70 ? ` <span class="pill dtd" title="Energy dropped to ${f[0]}%">Low energy</span>` : ''); }
 function vGame(g) {
   if (!g) return '<p class="muted">That box score is no longer stored.</p>';
   if (g.pbp && ui.liveMode === g.id) return vLive(g);
@@ -3309,7 +3318,7 @@ function vGame(g) {
     const tot = new Array(17).fill(0); rows.forEach(r => r.slice(2).forEach((v, i) => tot[i] += v || 0));
     const line = (r, tot) => { const v = i => r[i]; return `<td>${Math.round(v(0) / 60)}</td><td><strong>${v(1)}</strong></td><td>${v(2)}-${v(3)}</td><td>${v(4)}-${v(5)}</td><td>${v(6)}-${v(7)}</td><td>${v(8)}</td><td>${v(9)}</td><td>${v(8) + v(9)}</td><td>${v(10)}</td><td>${v(11)}</td><td>${v(12)}</td><td>${v(13)}</td><td>${v(14)}</td><td class="${!tot && v(16) > 0 ? 'w' : !tot && v(16) < 0 ? 'lo' : ''}">${tot ? '' : v(16) == null ? '—' : (v(16) > 0 ? '+' : '') + v(16)}</td>`; };
     return `<section class="panel" style="margin-bottom:16px"><h3>${tlabel(tid, true)} <span class="muted" style="font-size:13px;font-weight:400">${esc(recLine(g, tid, si === 0))}</span></h3><div class="tblwrap"><table><thead><tr><th class="l">Player</th><th class="l">Pos</th><th>Min</th><th>Pts</th><th>FG</th><th>3P</th><th>FT</th><th>Off</th><th>Def</th><th>Reb</th><th>Ast</th><th>Stl</th><th>Blk</th><th>TO</th><th>PF</th><th title="Plus-minus">+/-</th></tr></thead><tbody>
-      ${rows.map(r => { const p = L.players[r[0]]; return `<tr class="click" data-player="${r[0]}"><td class="l">${p ? esc(p.name) : 'Former player'}${r[17] ? '' : ' <span class="muted">bench</span>'}${(g.hurt || []).includes(r[0]) ? ' <span class="pill dtd" title="Played through a day-to-day injury">Hurt</span>' : ''}${r[16] >= 6 ? ' <span class="pill inj">Fouled out</span>' : ''}</td><td class="l">${p ? posLabel(p) : ''}</td>${line(r.slice(2))}</tr>`; }).join('')}
+      ${rows.map(r => { const p = L.players[r[0]]; return `<tr class="click" data-player="${r[0]}"><td class="l">${p ? esc(p.name) : 'Former player'}${r[17] ? '' : ' <span class="muted">bench</span>'}${(g.hurt || []).includes(r[0]) ? ' <span class="pill dtd" title="Played through a day-to-day injury">Hurt</span>' : ''}${r[16] >= 6 ? ' <span class="pill inj">Fouled out</span>' : ''}${f2Tags(g, r[0])}</td><td class="l">${p ? posLabel(p) : ''}</td>${line(r.slice(2))}</tr>`; }).join('')}
       <tr><td class="l"><strong>Totals</strong></td><td></td>${line(tot, true)}</tr></tbody></table></div><p class="muted" style="margin:8px 0 0">FG ${pct(tot[2], tot[3])} · 3P ${pct(tot[4], tot[5])} · FT ${pct(tot[6], tot[7])}</p></section>`;
   };
   const qh = g.q.map((x, i) => `<th>${i < 4 ? 'Q' + (i + 1) : 'OT' + (i - 3 > 1 ? i - 3 : '')}</th>`).join('');
@@ -4942,7 +4951,7 @@ function vRules() {
   <h3>What's new</h3>
   <ul>
   <li><strong>Court view:</strong> live games show an animated court with the ten players, passes, drives and shots.</li>
-  <li><strong>Live coaching:</strong> coach a game possession by possession and call coverages, including Zone.</li>
+  <li><strong>Live coaching:</strong> coach a game possession by possession and call coverages, including Zone. Hot players get the ball more and hit a bit more, but they also take tougher shots. Tired players (red energy bar) miss more, and coaches rest them. Clutch time favours calm, smart players.</li>
   <li><strong>All-Star Weekend:</strong> the Three-Point Contest, Slam Dunk Contest and Skills Challenge. Winners appear in a popup after the weekend.</li>
   <li><strong>Draft combine:</strong> right after the lottery, prospects are measured and run drills. A strong or weak combine moves their mock-draft spot a few places.</li>
   <li><strong>Player card rarity:</strong> Common, Uncommon (55+), Rare (60+), Epic (70+), Legendary (80+) and Hall of Fame. Big awards and titles move a card up.</li>

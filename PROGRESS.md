@@ -1,5 +1,14 @@
 # PBL progress
 
+## Major trades filter + navigation polish (Opus design, Sonnet build, Dec 17 2026)
+- [x] Major deals only filter (checkbox on Completed trades): a 70+ player, 2+ first-round picks to one team, or a 3-team deal.
+- [x] Top bar: extra sim buttons live under one "Sim ▾" dropdown on every screen size; closes on outside click or when you pick one. `src/app.js`, `src/styles.css`.
+- [x] Big tables stay one line per row: archetype cut with an ellipsis (full text on hover), name and injury pills together, narrow Team column. Zebra rows were already there (`--zebra`, works in dark mode).
+- [x] Completed trades: click a deal to show or hide why it happened (▸/▾ cue; links still work).
+- [x] Table headers follow the page on desktop (they slide down under the top bar, src/p3.js); wide tables keep sideways scrolling.
+- [x] Softer panels (rounder corners, light shadow); the "to-do items open" toast moved to the bottom-left (still above the nav bar on phones).
+- [x] Phone tab rows fade at the right edge while more tabs are off screen.
+- Cache v33. Installer not touched.
 ## Early retirements fix (Sonnet, Nov 23 2026)
 - [x] Players 27 or younger no longer retire unless they had 2+ long injuries in the last 2 seasons (was a small random chance, hit Jeremiah Fears at 22). Early retirements now show a reason: injury trouble, no offers, or lost his drive. src/league.js `retireChance` + offseason retire loop. Installer not touched.
 ## Roster tags, expired contracts, scouting resets, tutorial (Haiku, Nov 23 2026)

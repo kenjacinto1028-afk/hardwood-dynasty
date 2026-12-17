@@ -43,15 +43,15 @@ async function open() {
       const p = await ctx.newPage(); const cdp = await ctx.newCDPSession(p);
       if (phone) { await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: mbps * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 }); }
       const errs = []; p.on('pageerror', e => errs.push(e.message));
-      const t0 = Date.now(); await p.goto(base + PAGE, { waitUntil: 'load', timeout: 120000 });
-      const tLoad = Date.now() - t0;
-      await p.waitForFunction(() => document.querySelector('#main') && document.querySelector('#main').children.length > 0, null, { timeout: 120000 });
-      const tReady = Date.now() - t0;
+      const t0 = Date.now(); await p.goto(base + PAGE, { waitUntil: 'commit', timeout: 120000 });
+      // first screen = #main shows the setup screen or a league (not the 'Loading your league' line)
+      const tReady = await (await p.waitForFunction(() => { const m = document.querySelector('#main'); return m && m.textContent.length > 40 && !/Loading your league/.test(m.textContent) && performance.now(); }, null, { timeout: 120000, polling: 50 })).jsonValue();
+      await p.waitForLoadState('load', { timeout: 120000 }); const tLoad = Date.now() - t0;
       const m = await p.evaluate(() => { const n = performance.getEntriesByType('navigation')[0]; const fcp = performance.getEntriesByName('first-contentful-paint')[0]; return { dcl: Math.round(n.domContentLoadedEventEnd), fcp: fcp ? Math.round(fcp.startTime) : -1 }; });
       runs.push({ tLoad, tReady, ...m, errs: errs.length }); await ctx.close();
     }
-    const med = k => runs.map(r => r[k]).sort((a, b) => a - b)[1];
-    console.log(`OPEN ${name}: first paint ${(med('fcp') / 1000).toFixed(2)} s, scripts done ${(med('dcl') / 1000).toFixed(2)} s, first screen ready ${(med('tReady') / 1000).toFixed(2)} s (median of 3; page errors ${runs[0].errs})`);
+    const med = k => runs.map(r => Math.round(r[k])).sort((a, b) => a - b)[1];
+    console.log(`OPEN ${name}: first paint ${(med('fcp') / 1000).toFixed(2)} s, scripts done ${(med('dcl') / 1000).toFixed(2)} s, first screen ready ${(med('tReady') / 1000).toFixed(2)} s, everything loaded ${(med('tLoad') / 1000).toFixed(2)} s (median of 3; page errors ${runs[0].errs})`);
   }
   await b.close(); srv.close();
 }

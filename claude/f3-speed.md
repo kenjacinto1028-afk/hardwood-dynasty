@@ -32,3 +32,9 @@ Fix plan (F3.4):
 2. `rotationFrom` / `rotationOf0`: work out each player's value once, then sort (was ~2 x n log n `playerValue` calls). Same order, same results.
 3. Re-profile; if trades still > 15 s, cache `lineupScore` of the current roster per team inside a search.
 Rule: same seed must give the same season (check with a fixed-seed stat dump before/after).
+
+## F3.3 Lazy-load
+- `src/nba-history.js` (1 MB, the 1946-2026 history book) no longer blocks the first screen. `app.js` loads it in the background; an NBA save waits for it before opening (it is cached after the first visit). Pages that read it already checked it was there. The single-file build still inlines it.
+- Phone first visit: fast-4G 1.72 -> 1.50 s, slow-4G 7.41 -> 6.28 s (first screen ready).
+- Not lazy-loaded (on purpose): career / fantasy / coach / combine files (only ~80 KB gzipped together and they hook into the menus when they load, so moving them is risky for little gain); `nba-2026.js` / `nba-text.js` (the setup screen and ~20 places use them without checks).
+- Check: `node tools/browser-f3.js` (phone size: first visit, NBA save, 18 pages, history page, sim a week): all pass.

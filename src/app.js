@@ -6142,9 +6142,13 @@ window.__pblCourt = { get L() { return L; }, scSpot, scRng };   // Phase 2: cour
 // Phase 3: app helpers for src/p3.js (it reads them through `with (PBL)`)
 window.PBL = { get L() { return L; }, popupBusy, liveGame, ui, $, esc, f1, render, dialog, closeDialog, queueDialog, ovrTxt, lgTag, portrait, faceCustom, logo, isUser, awardTid, trophySvg, plink, tname, save, saveNow, logoBody, tlabel, fmtPlay, playTotal };
 window.__pbl = { get L() { return L; }, allStarDialog: () => allStarDialog(), lvTicker: (g, n) => lvTicker(g, n), lvTickerLines: g => lvTickerLines(g), save: () => save(), render: () => render(), awardsDialog: t => awardsDialog(t), championDialog: () => championDialog(), trainCheckDialog: () => queueDialog(trainCheckDialog), openPlayer: id => { ui.player = id; render(); }, review: S => seasonReviewDialog(S), get ui() { return ui; }, interruptKind: () => interruptKind(), dlg: n => runDialog({ iv: ivDialog, mtg: mtgDialog, drama: dramaDialog }[n]), v30: { logo, logoBody, hexContrast, pipeLogo, todo: { on: () => todoOn(), state: () => todoState(), group: () => todoGroup(), list: g => todoList(g), open: g => todoOpenCount(g), stopEnd: e => todoStopEnd(e) } }, pipeUi: { pipeSchool: p => pipeSchool(p), pipeLatest: () => pipeLatest(), stockChip: p => stockChip(p) } };   // v29: test hooks
+// F3.3: the NBA history book (src/nba-history.js, ~1 MB) loads in the background, not before the first screen.
+// An NBA save waits for it before opening; everything else that reads it checks it is there first (typeof hxOn / NBA_HX).
+const HX_READY = typeof NBA_HX !== 'undefined' ? Promise.resolve() : new Promise(res => { const s = document.createElement('script'); s.src = 'src/nba-history.js'; s.onload = () => { res(); if (L && L.nba && !liveGame()) try { render(); } catch (e) { } }; s.onerror = () => res(); document.body.appendChild(s); });
 (async () => {
   $('#main').innerHTML = '<p class="muted">Loading your league…</p>';
   const saved = await load();
+  if (saved && saved.nba) await HX_READY;
   if (saved && saved.version === 4 && saved.teams && saved.players) { setLeague(saved); route();
     if (RECOVERED) { const b = RECOVERED; RECOVERED = null; queueDialog(() => dialog(`<h2>Backup opened</h2><p>Your last save couldn't be read, so the game opened your newest automatic backup (${esc(b.label || seasonName(b.season))}). You may have lost a few minutes of play.</p><div class="row" style="margin-top:12px"><button class="primary" id="rb-ok">OK</button></div>`)); setTimeout(() => { const k = document.getElementById('rb-ok'); if (k) k.onclick = closeDialog; }, 0); save(); } }
   else {

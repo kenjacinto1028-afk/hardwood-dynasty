@@ -78,7 +78,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: src/league.js (`p.tk`, `tkOf`/`tkCounter`/`talkState`/`callBluff`/`tkGone`, faTalk at counter, faBids rival); `tools/g1-check.js` 14/14 (commissioner season identical, quotes unchanged); t265 26/27, m265 6/7 as before.
 - [x] G.5 (Sonnet) Popup UI (counter, patience, deadline, log, bluff box), agent page + All agents table, `tools/browser-g1.js`.
   - Done: talks strip (counter, patience, deadline, log, bluff box, walk-away) in negotiatePanel; agent page firm/relationship/history + All agents table in src/app.js; `tools/browser-g1.js` 41/41; shots in screenshots/g1/.
-- [ ] G.6 (Haiku) Agent lines (variants), How it works, text lint.
+- [x] G.6 (Haiku) Agent lines (variants), How it works, text lint. Done: 30 talk.* variant keys (4 wordings each, lint-checked), "Asking about" line removed, Agents paragraph rewritten (166 words).
 - [ ] G.7 (Sonnet -> Opus review) 10-season FA balance test vs main, speed, cache bump, CHANGELOG, notes for Kenneth.
 
 ## G3-G8 GM realism (later, order in roadmap)

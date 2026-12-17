@@ -1319,7 +1319,7 @@ function onRostersAfter(L, sides, fn) {
   try { return fn(); } finally { for (const [t, r] of saved) t.roster = r; }
 }
 // v25.8 front-office style (fixed per team, from a hash so it never uses the game's RNG): how much they love picks, and how much they believe a trade changes a team
-const FO_STYLE = { picks: { label: 'Loves picks', pick: 1.15 }, neutral: { label: 'Balanced', pick: 1 }, win: { label: 'Win-now', pick: 0.9 } };
+const FO_STYLE = { picks: { pick: 1.15 }, neutral: { pick: 1 }, win: { pick: 0.9 } };   // pick taste; F1: set by the GM type (GM_TYPE)
 function foOf(L, t) {
   if (!t.fo) { const h = flHash('fo|' + t.id + '|' + t.abbr + '|' + (L.startSeason || L.season)); const u = (h % 1000) / 1000, v = ((h >>> 10) % 1000) / 1000; t.fo = { style: u < 0.3 ? 'picks' : u < 0.75 ? 'neutral' : 'win', belief: r1(0.5 + v * 0.5) }; }
   if (t.fo.pat == null) foPersona(L, t);   // v26.5: patience and ambition (old saves get one here)
@@ -7873,8 +7873,8 @@ const FO_TRAIT = { impatient: { label: 'Impatient', why: 'Cuts rebuilds short an
   ambitious: { label: 'Ambitious', why: 'Pushes to win sooner; more likely to buy' }, cautious: { label: 'Cautious', why: 'Slow to buy; happy to wait a season' },
   grudge: { label: 'Holds grudges', why: 'Remembers bad trades and lost free agents for years and asks more from those teams' }, forgiving: { label: 'Forgiving', why: 'Lets bad deals go quickly' } };
 function foTraits(L, t) { const fo = foOf(L, t), out = []; if (fo.pat <= 35) out.push('impatient'); else if (fo.pat >= 65) out.push('patient'); if (fo.amb >= 65) out.push('ambitious'); else if (fo.amb <= 35) out.push('cautious'); if (fo.grd >= 65) out.push('grudge'); else if (fo.grd <= 35) out.push('forgiving'); return out; }
-// For the team page: { style, styleLabel, pat, amb, traits: [{ k, label, why }] }
-function foSummary(L, t) { const fo = foOf(L, t); return { style: fo.style, styleLabel: (FO_STYLE[fo.style] || FO_STYLE.neutral).label, pat: fo.pat, amb: fo.amb, traits: foTraits(L, t).map(k => ({ k, ...FO_TRAIT[k] })) }; }
+// For the team page: { type, pat, amb, traits: [{ k, label, why }] }
+function foSummary(L, t) { const fo = foOf(L, t); return { type: fo.type, pat: fo.pat, amb: fo.amb, traits: foTraits(L, t).map(k => ({ k, ...FO_TRAIT[k] })) }; }
 // Rebuild plan length (seasons after this one): Loves picks / Patient 2, Impatient / Win-now 1, others 1-2
 function planYears(L, t) { const fo = foOf(L, t); if (fo.style === 'picks' || fo.pat >= 65) return 2; if (fo.pat <= 35 || fo.style === 'win') return 1; return rint(1, 2); }
 

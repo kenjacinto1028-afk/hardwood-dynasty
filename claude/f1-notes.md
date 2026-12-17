@@ -1,0 +1,26 @@
+# F1 notes for Kenneth (review before F2)
+
+## What changed
+- **GM types.** Every computer GM is one of: Rebuilder, Win-now, Wheeler-dealer, Star chaser, Balanced. The type changes what the team aims for, who it trades for, what it pays free agents and which coach it hires. Wheeler-dealers never tank. GMs switch type now and then.
+- **Grudges.** If a trade looks bad for a GM a season later, or a player they tried to keep signs elsewhere, they hold it against that team (you too). They ask up to ~15% more and call less. Some GMs hold grudges for years, some forgive fast.
+- **Contract year.** About 1 in 4 players in the last year of a deal play above their ratings. Win-now GMs and star chasers may overpay for that big year.
+- **Where to see it.** Standings > Front offices (sortable). Team page > Front office tab. GM page. A red "Grudge vs you" tag. A "Contract year" tag on player pages.
+- **Players and coaches.** Players already had personalities, grudges and revenge games, so F1 only added the contract-year boost. GM type now picks the coach style. Coach trust with you stays in G4; agents remembering you stays in G2.
+- **Roadmap.** New item H1: Hidden ratings mode (not built).
+
+## Test results
+10 seasons, 2 different random leagues: about the same number of trades (2-4% fewer), same payrolls, tanking still capped at 20%, 0-7 grudges a season. Season sim speed is unchanged.
+
+## Things you can adjust (tell me a number)
+| Setting | Now | Effect |
+|---|---|---|
+| How often each GM type appears | Rebuilder 30%, Balanced 28%, Wheeler 17%, Win-now 12%, Star chaser 13% | More wheelers = more trades |
+| Wheeler-dealer trade activity | 1.6x | How busy they are |
+| Grudge price | up to 15% | How much a grudge hurts trades |
+| Contract-year chance / size | ~27%, +1 to +3.5 | How many players get it, how big |
+| Star chaser overpay for stars | +8% in free agency, +15% in trades | How aggressive they are |
+
+## Open questions
+1. Should you see a GM's type before you deal with him, or only after a few trades (more mystery)?
+2. Should grudges also hit free agency (a GM with a grudge refuses to sign-and-trade with you)? Left out to keep F1 small.
+3. Should a player's agent remember the contract-year overpay (ties to G2)?

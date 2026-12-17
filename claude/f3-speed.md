@@ -38,3 +38,13 @@ Rule: same seed must give the same season (check with a fixed-seed stat dump bef
 - Phone first visit: fast-4G 1.72 -> 1.50 s, slow-4G 7.41 -> 6.28 s (first screen ready).
 - Not lazy-loaded (on purpose): career / fantasy / coach / combine files (only ~80 KB gzipped together and they hook into the menus when they load, so moving them is risky for little gain); `nba-2026.js` / `nba-text.js` (the setup screen and ~20 places use them without checks).
 - Check: `node tools/browser-f3.js` (phone size: first visit, NBA save, 18 pages, history page, sim a week): all pass.
+
+## F3.4 Sim fixes (all give the exact same season for the same seed: `node tools/f3-same.js` fingerprint `cae54ea3...` before and after)
+1. AI trade searches run with the game's caches on (`engTick` in engine.js) and remember "player fits coach" for both teams in a deal.
+2. Rosters are sorted by working each player's value out once (`byValue`), not on every comparison.
+3. One round of trade tries shares the rotation / needs memo; the current roster's lineup score is worked out once per search (`fitCheck`).
+4. Game engine: shooting usage reads each rating once; team shot totals come from a list, not a key scan.
+Result: NBA season **122 s -> 54 s** (regular 65 -> 35, offseason 55 -> 18). PBL 16: 25 -> 20 s.
+Tests: t27 69/71, t266 23/24, t265 27/27, m265 7/7 (same as before F3; the 3 known fails are old).
+Tried and dropped: remembering trade values per search (slower: too few repeats).
+Still over the 30 s target. What is left: the games themselves (~22 s for 1,230 games) and the number of trade ideas the computer tries (~25 s). Going further means either fewer trade tries (changes how the league plays: Kenneth's call) or a bigger engine rewrite.

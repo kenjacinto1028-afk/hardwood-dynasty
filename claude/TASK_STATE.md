@@ -24,7 +24,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: AI trade search = 85 of 125 s (fit/slD caches miss outside games, roster re-sorts). Plan in `claude/f3-speed.md`.
 - [x] F3.3 (Sonnet) Lazy-load: stop blocking the first screen on big files nobody needs yet (NBA history, career / fantasy / coach modes, etc). Load them in the background or when first needed. Check nothing breaks on start, NBA new league, load save, each mode.
   - Done: nba-history.js loads in the background (`src/app.js` HX_READY, removed from `index.html`); phone slow-4G 7.4 -> 6.3 s. New check `tools/browser-f3.js` all pass.
-- [ ] F3.4 (Sonnet -> Opus review) Sim speed fixes from the F3.2 plan. Same results for the same seed where possible; run quick tests (t27, t266, t265, m265) and compare season stats.
+- [x] F3.4 (Sonnet -> Opus review) Sim speed fixes from the F3.2 plan. Same results for the same seed where possible; run quick tests (t27, t266, t265, m265) and compare season stats.
+  - Done: NBA season 122 -> 54 s, identical results (`tools/f3-same.js`). Changes in `src/engine.js` (engTick, fit cache, usage0, stRows) and `src/league.js` (byValue, aiTradeRound memo, fitCheck). Tests unchanged.
 - [ ] F3.5 (Sonnet -> Haiku review) Bump `sw.js` cache, re-run F3.1 measures ("After" table), phone-size browser check (start, new NBA league, sim a week, open each mode). CHANGELOG entry.
 
 ## F1 GM AI (later)

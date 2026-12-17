@@ -2788,7 +2788,8 @@ function xAction(v, el) {
 function alertMsg(m) { dialog(`<p>${esc(m)}</p><div class="row"><button class="primary" id="am-ok">OK</button></div>`); $('#am-ok').onclick = closeDialog; }
 function agentLine(p) {
   const a = agentOf(L, p); if (!a || p.prospect) return '';
-  return `Agent: <a class="lk" data-agent="${a.id}">${esc(a.name)}</a> <span class="muted">(${esc(agKind(a).label.toLowerCase())}, ${a.style})</span> · `;
+  const pd = p.team == null && OPP.on ? prefDest(L, p) : [];   // G.8
+  return `Agent: <a class="lk" data-agent="${a.id}">${esc(a.name)}</a> <span class="muted">(${esc(agKind(a).label.toLowerCase())}, ${a.style})</span> · ${pd.length ? `<span class="tipword" title="Teams where he would start and could raise his value">Preferred: ${pd.map(id => esc(L.teams[id].abbr)).join(', ')} (starting job)</span> · ` : ''}`;
 }
 
 // ===== v26.1 (Sonnet): odds names, favorites, season review, negotiation extras, contract extras =====
@@ -2918,6 +2919,7 @@ function negLabels(p, t, type) {
   if (p.pers === 'Money') out.push(['Money-first', 1]);
   if (p.pers !== 'Money' && t.market >= 3) out.push(['Big market appeal', -1]); else if (p.pers !== 'Money' && t.market <= 1 && !(p.fame >= 50)) out.push(['Small market', 1]);
   if (p.ovr >= 76 && !rosterOf(L, t).some(x => x.id !== p.id && x.ovr > p.ovr)) out.push(['Featured role', -1]);
+  if (type === 'signing' && p.team == null && oppAppeal(L, p, t) > 1) out.push(['Sees a starting job here', -1]);   // G.8
   if (p.pers === 'Winner') out.push(t.mode === 'contend' ? ['Contender (wants to win)', -1] : t.mode === 'tank' || t.mode === 'rebuild' ? ['Wants to win', 1] : ['Wants to win', 0]);
   if (p.pers === 'Mentor' && (wantsMentor(L, t) || (p.team === t.id && youngTeam(L, t)))) out.push(['Young team to mentor', -1]);
   if (p.pers === 'Loyal' && (type !== 'signing' || p.lastTeam === t.id)) out.push(['Hometown discount', -1]);
@@ -5057,7 +5059,7 @@ function vRules() {
   <h3>Agents</h3><p>Every player has an agent. Agents have a style (tough haggles hard, fair plays it straight, loyal gives his own team a discount) and a kind: solo (1-6 clients, often a family friend; asks a little less, more patient), boutique (5-15), mid-size (15-35), youth specialist (10-25, signs most top picks) or power broker (40-60, most of the stars, asks a bit high).</p>
   <p>Agents remember you. Lowballs and walking away cost goodwill; quick fair deals and kept promises build it. Warm agents ask less and call first. Cold ones ask more.</p>
   <p>Haggling: his first number is not his floor. Offer under it and he counters; come up and he comes down. Patience runs out after lowballs and missed deadlines, then he walks. He may claim a rival offer. Match it, or call the bluff: a bluff drops him to his real number, a real offer angers him and raises his price. Loyal players take less to stay home; players you just traded for ask more to re-sign.</p>
-  <p>Agents remember you. Lowballs and walking away cost goodwill; quick fair deals and kept promises build it. Warm agents ask less and call first. Cold agents ask more and may not take your call early in free agency.</p>
+  <p>Agents remember you. Lowballs and walking away cost goodwill; quick fair deals and kept promises build it. Warm agents ask less and call first. Cold agents ask more and may not take your call early in free agency. Some free agents (60+) prefer up to 2 teams where they would start; younger players weigh it more.</p>
   <p>Haggling: his first number is not his floor. Offer under it and he counters; come up and he comes down. Patience runs out after lowballs and missed deadlines, and then he walks. He may claim a rival offer. Match it, or call the bluff: a bluff drops him to his real number, a real offer makes him angry and raises his price. Loyal players take less to stay home, and players you just traded for ask more to re-sign.</p>
   <h3>Draft classes and names</h3><p>About a quarter of each class is 18-20, about 40% is 21-22 and the rest 23-24. Age matters a lot for the ceiling: 23-24 year olds are more ready but mostly top out as role players and are rarely lottery picks; the top prospects are mostly 18-20, and mock drafts and boards weigh youth. ${L && L.nba ? 'New players (drafts, free agents) are mostly American and European; nationality' : 'New players (future classes and new leagues) are about 50% from English-speaking countries and Europe, 30% Filipino and 20% from South America and the rest of Asia; nationality'} and hometown follow the name. Players already in a league keep their names.</p>
   <h3>Shooting</h3><p>Free throws: about 50% at a 30 rating, 64% at 50, 81% at 75 and about 90% at 90; guards shoot best, centers worst, with a wider spread among bigs (and a few guards and wings who can't shoot them). A typical season has 8-15 regular free-throw shooters under 60%. Shot mix: about 40% threes, 30% at the rim, 17% elsewhere in the paint and 12% mid-range. Hack-a-player comes in short spells (2-4 trips) late in the 2nd quarter or in the 4th (not the last 2 minutes), only against shooters around 55% or worse, and stops when he sits or the gap grows.</p>

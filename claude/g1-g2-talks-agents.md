@@ -67,3 +67,9 @@ Reading: payroll, signings, holdouts, unsigned 60+ and contract vs value are wit
 Summer FA for the user end to end (franchise snap, `tools/g1-check.js`): below-floor offer -> next day `p.faTalk` shows his counter above the floor -> accepting it at that amount signs him; a walk-away blocks `submitFAOffer`. 16/16 pass. No bugs found.
 
 Speed, one PBL 16 season (new league, commissioner, incl. offseason, run alone): main 19.6 / 17.5 s, now 18.7 / 19.4 s. Same.
+
+## G.8 Preferred destinations
+
+A free agent rated 60+ gets up to 2 preferred teams (`prefDest`): he would start there (expRole starter or better), no one at his position there is rated above him, ranked by roster need; not his last team unless Loyal. Offers from them get `oppAppeal`: x1.05 (age 27 or under) or x1.03, plus 0.02 when his agent is boutique, youth or solo. Same factor for your offer (`uAp`) and the AI. Switch: `OPP.on`.
+
+`tools/g8-pref.js` (PBL 16 snapshot, 3 summers, same seed, OPP off vs on): every preferred team checked starts him and he tops his position (seeds 21-23: 27, 28, 32 teams, 0 bad). Share of 60+ FA signings that went to a preferred team, off vs on: 7.7 vs 26.7%, 12.5 vs 7.1%, 8.3 vs 12.5% (pooled 9.8 vs 15.6%; only about 15 such signings a run, so noisy). League payroll within 2% (2165 vs 2124, 2208 vs 2173, 2180 vs 2193) and average contract within 3% (10.26 vs 9.95, 10.28 vs 9.91, 10.11 vs 10.15). `tools/g1-check.js` season-identical check now runs with OPP.on=false (17/17).

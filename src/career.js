@@ -742,7 +742,7 @@ function carFaOffers(L, p) {
       if (pov >= (rot[8] ? rot[8].ovr : 0) - 1) W = Math.min(maxForTeam(L, p, t.id), (p.mval || MINSAL) * Math.max(needMult(L, t, p), demPay(p)) * modeSpend(t, p) * wetPay(p) * rnd(0.95, 1.05));
       if (W != null) { const room = Math.min(faRoom(L, t), futRoom(L, t)); if (W > MINSAL && W > room) W = room >= 1.5 ? room : MINSAL; W = W < 1.5 ? MINSAL : r1(W); if (W > MINSAL && !canFit(L, t, W, false, 'signing')) W = MINSAL; }
     } catch (e) { W = null; }
-    if (W == null) continue; let role = 'bench', ap = 1; try { role = expRole(L, t, p); ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role); } catch (e) { }
+    if (W == null) continue; let role = 'bench', ap = 1; try { role = expRole(L, t, p); ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role) * oppAppeal(L, p, t); } catch (e) { }
     out.push({ tid: t.id, amt: W, yrs: yrsFor(p, W), role, sc: W * ap });
   }
   out.sort((a, b) => b.sc - a.sc);

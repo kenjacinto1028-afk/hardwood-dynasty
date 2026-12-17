@@ -8,6 +8,7 @@ Old version notes, newest first (moved from README.md).
 - Agents bluff sometimes ("I have another offer"). You can call it: if he was bluffing the gap closes, if the offer was real he gets harder to deal with.
 - Agent relationship: signing at once, haggling fairly, lowballing and trading a player right after a deal all move how his agent treats you, and his agency's other agents too. Loyal players give a tenure discount; trading a player lately gives him leverage (+5%).
 - More agents: solo agents (1-6 clients) join the power, mid-size, youth and boutique agents. Agent page shows firm, relationship, history; Players > All agents table sorts and filters.
+- Preferred destinations (G.8): a free agent rated 60+ favors up to 2 teams where he would start and be the best at his position (young players and boutique, youth and solo agents weigh it most). Those teams get a modest appeal bump (+3 to +7%), for you too. Shown on his player page and the offer popup ("Sees a starting job here"), plus new signing news and a rumor line. `tools/g8-pref.js`.
 - Check: 10 seasons PBL 16, seed 21, main vs now, commissioner and franchise: payroll, FA signings, unsigned 60+ (0 both), holdouts, contract vs value all within noise. `tools/g1-check.js` (now includes summer FA end to end), `g2-agents.js`, `g3-rel.js`, `browser-g1.js`. Cache `pbl-app-v33`.
 
 ## F2 Live game feel (Dec 17 2026)

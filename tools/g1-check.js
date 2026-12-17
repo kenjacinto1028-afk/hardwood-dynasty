@@ -69,11 +69,11 @@ const B0 = require('./snap.js')(dir + '/src', 3, 'tools/snap/nba-team-s10.json.g
 const q0 = JSON.parse(B0.run(`(function(){const L=structuredClone(SL),u=L.user,ids=Object.values(L.players).filter(p=>!p.retired&&!p.prospect).slice(0,120).map(p=>p.id);return JSON.stringify(ids.map(id=>{const p=L.players[id],r=negotiate(L,id,MINSAL,2,u,p.team===u?'re-sign':'signing',null,{quote:true});return r&&r.quote;}).join(','));})()`));
 ok(q0 === o.quotes, 'quotes for your team unchanged (120 players)');
 if (!process.env.SKIP_AI) {
-  const season = src => require('./snap.js')(src, 21, 'tools/snap/pbl16-commish-s10.json.gz').run(`(()=>{const L=SL;let g=0;while(L.phase==='regular'&&g++<400)simDay(L);processPending(L);startPlayoffs(L);g=0;while(L.phase==='playoffs'&&g++<400)simPlayoffDay(L);
+  const season = (src, off) => require('./snap.js')(src, 21, 'tools/snap/pbl16-commish-s10.json.gz').run(`(()=>{${off ? 'OPP.on=false;' : ''}const L=SL;let g=0;while(L.phase==='regular'&&g++<400)simDay(L);processPending(L);startPlayoffs(L);g=0;while(L.phase==='playoffs'&&g++<400)simPlayoffDay(L);
     startOffseason(L);runLottery(L);startDraft(L);g=0;while(L.phase==='off-draft'&&g++<200)aiDraftPick(L);if(L.phase==='off-resign')startFA(L);g=0;while(L.phase==='off-fa'&&g++<60)faDay(L);processPending(L);startNewSeason(L);
     return JSON.stringify({pay:L.teams.map(t=>r1(payroll(L,t))),sign:Object.values(L.players).filter(p=>p.contract).map(p=>p.id+':'+p.team+':'+p.contract.amt+':'+p.contract.yrs).sort().join(','),tx:L.trades.length});})()`);
-  const a = JSON.parse(season(dir + '/src')), b = JSON.parse(season('src'));
-  ok(JSON.stringify(a) === JSON.stringify(b), 'PBL 16 commissioner season identical (payroll, every contract, trades)', { pay: b.pay.reduce((x, y) => x + y, 0).toFixed(1), contracts: b.sign.split(',').length, trades: b.tx });
+  const a = JSON.parse(season(dir + '/src')), b = JSON.parse(season('src', true));   // G.8: preferred destinations change AI choices, so compare with OPP.on=false
+  ok(JSON.stringify(a) === JSON.stringify(b), 'PBL 16 commissioner season identical with OPP.on=false (payroll, every contract, trades)', { pay: b.pay.reduce((x, y) => x + y, 0).toFixed(1), contracts: b.sign.split(',').length, trades: b.tx });
 }
 fs.rmSync(dir, { recursive: true, force: true });
 console.log(`${pass}/${pass + fail} pass`);

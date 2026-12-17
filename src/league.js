@@ -5871,6 +5871,30 @@ function expRole(L, t, p) {
 }
 // how much a role on offer pulls him (minutes matter less to veterans)
 function roleAppeal(p, k) { return 1 + 0.004 * (roleMid(k) - 18) * (p.age <= 30 ? 1 : 0.6); }
+// G.8: preferred destinations. A free agent rated 60+ (young or on a prove-it deal most of all) favors up to 2 teams where he would start
+// and his position's best player is worse than him, ranked by roster need. Not his last team unless he is Loyal. Cached per day.
+const OPP = { on: true, young: 1.05, old: 1.03, agent: 0.02, minOvr: 60 };
+function prefDest(L, p) {
+  if (!L || p.team != null || p.retired || p.prospect || p.ovr < OPP.minOvr) return [];
+  const k = L.season + '|' + L.phase + '|' + (L.faDay || 0) + '|' + (L.day || 0);
+  if (p.pd && p.pd.k === k) return p.pd.ids;
+  const out = [];
+  for (const t of L.teams) {
+    if (t.id === p.lastTeam && p.pers !== 'Loyal') continue;
+    if (rosterOf(L, t).some(x => x.pos === p.pos && x.ovr >= p.ovr)) continue;
+    const r = expRole(L, t, p); if (r !== 'fs' && r !== 'star' && r !== 'starter') continue;
+    const slot = rotationOf(L, t).filter(x => x.pos === p.pos || x.pos2 === p.pos).length;
+    out.push({ id: t.id, sc: needMult(L, t, p) + (slot < 2 ? 0.25 : 0) + (t.id === p.lastTeam ? 0.1 : 0) });
+  }
+  const ids = out.sort((a, b) => b.sc - a.sc).slice(0, 2).map(o => o.id);
+  p.pd = { k, ids }; return ids;
+}
+// the appeal bump for a preferred team: bigger for the young; an agent who sells fit (boutique, youth, solo) pushes it
+function oppAppeal(L, p, t) {
+  if (!OPP.on || !t || !prefDest(L, p).includes(t.id)) return 1;
+  const a = agentOf(L, p), k = a && (a.kind === 'boutique' || a.kind === 'youth' || a.kind === 'solo') ? OPP.agent : 0;
+  return (p.age <= 27 ? OPP.young : OPP.old) + k;
+}
 // What a player wants beyond money: a real role, a team that can win. Returns premiums and hard refusals.
 function signConcerns(L, p, t, type, extra) {
   const out = { prem: 1, notes: [], refuse: null };
@@ -6092,7 +6116,7 @@ function faRound(L, lastCall, minOvr) {
       if (FLOOR_FILL.on && short > FLOOR_FILL.minGap && W > 0) { const lim = p.ovr >= 60 ? Infinity : p.ovr <= 55 ? MINSAL : p.age <= 25 ? MINSAL * FLOOR_FILL.youngMax : ASK_REL.u60, wf = Math.min(short, room, maxFor(p), lim, Math.max(p.ask || 0, p.mval || MINSAL) * FLOOR_FILL.prem + FLOOR_FILL.plus); if (wf > W + 0.5) { W = wf; fl = true; } }
       W = W < 1.5 ? MINSAL : r1(W);
       if (trv(p, 'win') >= 72 && t.mode === 'tank' && p.ovr >= 68) continue;   // won't sign with a tanking team
-      const role = expRole(L, t, p), ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role);   // v32b: every offer carries a role
+      const role = expRole(L, t, p), ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role) * oppAppeal(L, p, t);   // v32b: every offer carries a role; G.8: a preferred team
       offers.push({ tid: t.id, amt: W, cut, ap, sc: W * ap, role, fl: fl && W > MINSAL });
     }
     const uo = multi ? (L.faOffers || {})[p.id] : null;
@@ -6104,7 +6128,7 @@ function faRound(L, lastCall, minOvr) {
     const okAI = offers.filter(o => o.sc + 1e-6 >= p.ask || lastCall), best = okAI[0], second = offers.find(o => o !== best);
     if (multi) {
       const star = (p.fame || 0) >= 60 || p.ovr >= 78, maxWait = star ? 5 : 2;
-      const uAp = uo ? negAppeal(p, L.teams[L.user], 'signing', L) * roleAppeal(p, uo.extra && uo.extra.role && ROLE_BY[uo.extra.role.k] ? uo.extra.role.k : expRole(L, L.teams[L.user], p)) : 0, uSc = uo ? uo.amt * Math.pow(uAp, K) : -1;
+      const uAp = uo ? negAppeal(p, L.teams[L.user], 'signing', L) * oppAppeal(L, p, L.teams[L.user]) * roleAppeal(p, uo.extra && uo.extra.role && ROLE_BY[uo.extra.role.k] ? uo.extra.role.k : expRole(L, L.teams[L.user], p)) : 0, uSc = uo ? uo.amt * Math.pow(uAp, K) : -1;
       p.faSeen = (p.faSeen || 0) + 1;
       if (p.faSeen === 1) try { faLeak(L, p, offers); } catch (e) { }   // v26.6 R2
       const realN = offers.filter(o => o.amt > MINSAL + 0.05).length;   // minimum offers from teams filling the roster don't count
@@ -8452,9 +8476,12 @@ function faLeak(L, p, offers) {
   const fakeT = hrand(p.id, L.season, 2661) < 0.25 ? L.teams.filter(t => !offers.some(o => o.tid === t.id) && t.id !== L.user)[Math.floor(hrand(p.id, L.season, 2662) * (L.teams.length - offers.length - 1))] : null;
   const names = [...real, ...(fakeT ? [fakeT] : [])].map(t => t.abbr), teams = names.length > 1 ? names.slice(0, -1).join(', ') + ' and ' + names[names.length - 1] : names[0];
   const v = { name: p.name, ovr: p.ovr, pos: POS[p.pos], teams };
-  logNews(L, flL(L, 'fa.meet', v), null, 'rumor', 'fa');
-  addPost(L, 'rumor', 'nat', 'calm', v, { pid: p.id, tid: real[0] ? real[0].id : null, key: 'fa.meet', size: 1.6 });
-  (L.rumors = L.rumors || []).unshift({ n: (L.rumorN = (L.rumorN || 0) + 1), s: L.season, day: null, pid: p.id, from: null, to: real[0] ? real[0].id : null, k: 'fa', real: 1, fa: real.map(t => t.id) }); if (L.rumors.length > 40) L.rumors.length = 40;
+  const pd = OPP.on ? prefDest(L, p).map(id => L.teams[id]) : [];
+  if (pd.length === 2 && hrand(p.id, L.season, 2665) < 0.4) { v.a = pd[0].abbr; v.b = pd[1].abbr; v.teams = pd[0].abbr + ' and ' + pd[1].abbr; }   // G.8
+  const lk = v.a ? 'fa.meet.pref' : 'fa.meet';
+  logNews(L, flL(L, lk, v), null, 'rumor', 'fa');
+  addPost(L, 'rumor', 'nat', 'calm', v, { pid: p.id, tid: real[0] ? real[0].id : null, key: lk, size: 1.6 });
+  (L.rumors = L.rumors || []).unshift({ n: (L.rumorN = (L.rumorN || 0) + 1), s: L.season, day: null, pid: p.id, from: null, to: real[0] ? real[0].id : null, k: 'fa', real: 1, fa: (v.a ? pd : real).map(t => t.id) }); if (L.rumors.length > 40) L.rumors.length = 40;
 }
 // why he chose the team: money / winner / loyal / role / market / fit (L.faWhy[pid], news, post)
 function faReason(L, p, best, offers) {
@@ -8463,6 +8490,7 @@ function faReason(L, p, best, offers) {
   if (best.tid === p.lastTeam && trv(p, 'loy') >= 60) return 'loyal';
   if (t.mode === 'contend' && trv(p, 'win') >= 60) return 'winner';
   if (p.ovr >= 76 && !rosterOf(L, t).some(x => x.id !== p.id && x.ovr > p.ovr)) return 'role';
+  if (OPP.on && prefDest(L, p).includes(best.tid) && best.amt < mx * 0.99) return 'opportunity';   // G.8: a preferred team and the money wasn't it
   if (t.market === 3 && (p.fame || 0) >= 50) return 'market';
   return best.amt >= mx * 0.99 ? 'money' : 'fit';
 }

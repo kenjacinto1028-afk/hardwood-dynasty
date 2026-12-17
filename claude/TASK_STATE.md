@@ -37,7 +37,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: wheeler-dealers never tank (retool instead, news `st.wheeler`), rarely rebuild; star chasers tank less, push more. 4-season PBL: 0 wheeler tanks.
 - [x] F1.4 (Opus) Team grudges (sources, fade) + trades by type and grudge.
   - Done: `addTeamGrudge`, `teamGrudgeSeason` (trade regret a season later, fade), `faStole`; `dealView` + `aiTradeAttempt0` read grudges and GM type; news keys `gr.*` (engine.js). Trade records keep `ov`.
-- [ ] F1.5 (Sonnet) Free agency + coach hire by GM type.
+- [x] F1.5 (Sonnet) Free agency + coach hire by GM type.
+  - Done: `gmFaMult` (star chasers +8% on 76+, win-now +5% on vets, rebuilders +5% young / -8% 30+, contract-year +5% for win-now / star) in `faRound`; `coachPickScore` used by AI coach hires.
 - [ ] F1.6 (Sonnet) UI: type chip, GM page, grudges, Front offices table, contract-year tag.
 - [ ] F1.7 (Haiku) News / quotes text.
 - [ ] F1.8 (Sonnet -> Opus review) 10-season balance test, speed re-check, cache bump, CHANGELOG, notes for Kenneth.

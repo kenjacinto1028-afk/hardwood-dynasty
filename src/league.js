@@ -5958,7 +5958,7 @@ function faRound(L, lastCall, minOvr) {
         needsCache[t.id] = needsCache[t.id] || teamNeeds(L, t);
         W = Math.min(maxForTeam(L, p, t.id), (superOK(L, p) ? Math.max(p.mval, p.mvalRaw || 0) : p.mval) * Math.max(needMult(L, t, p, needsCache[t.id]), demPay(p)) * modeSpend(t, p) * wetPay(p) * rnd(0.95, 1.05) * (short > 0 ? 1 + Math.min(0.3, short / 60) : 1) * (recentWinner(L, p) && p.lastTeam !== t.id ? 1.04 : 1));
         if (mentorFit) W *= 1.1;
-        W *= proValK(L, t.id, p);   // v34: priced on what its scouts see
+        W *= proValK(L, t.id, p) * gmFaMult(L, t, p);   // v34: priced on what its scouts see; F1: GM type
         if (p.age >= 30) W *= Math.max(0.85, 1 - 0.03 * (p.age - 29));   // v18: teams price in decline for veterans
         if (V244.b2 && (p.sprem || 1) > 1) W *= 1 + 0.9 * ((p.sprem || 1) - 1);   // v24.4: a real bidding war for a star
         if (V244.b2 && isRFA(L, p) && p.rfa.tid !== t.id && payroll(L, L.teams[p.rfa.tid]) + W > TAXLINE) W *= 1.08;   // v24.4: offer sheets aimed at teams that would have to pay tax to match
@@ -6651,7 +6651,7 @@ function makeInterim(L, t) {
 // Best coach a team can afford; falls back to an interim if dead money leaves no room
 function affordableCoach(L, t, excludeId) {
   const yrs = 2, ok = L.coachPool.filter(c => c.id !== excludeId && !c.user && !c.interim && canAffordStaff(L, t, 'coach', coachAmtFor(L, c, t, yrs)));
-  return ok.sort((a, b) => (b.ovr + coachFitScore(L, t, b) * 0.3) - (a.ovr + coachFitScore(L, t, a) * 0.3))[0] || null;
+  return ok.sort((a, b) => coachPickScore(L, t, b) - coachPickScore(L, t, a))[0] || null;
 }
 // AI patience: results below expectations (not just a better coach on the market), a grace season for new coaches,
 // one change a season, and a replacement that fits the staff budget and is no worse
@@ -6737,7 +6737,18 @@ function inSeasonCoachCheck(L) {
   }
 }
 function coachFitScore(L, t, c) { const ps = rosterOf(L, t).sort((a, b) => b.ovr - a.ovr).slice(0, 8); return ps.reduce((a, p) => a + fit(p, c), 0) / Math.max(1, ps.length); }
-function pickCoachFor(L, t, excludeId) { return L.coachPool.filter(c => c.id !== excludeId && !c.user).sort((a, b) => (b.ovr + coachFitScore(L, t, b) * 0.3) - (a.ovr + coachFitScore(L, t, a) * 0.3))[0]; }
+function pickCoachFor(L, t, excludeId) { return L.coachPool.filter(c => c.id !== excludeId && !c.user).sort((a, b) => coachPickScore(L, t, b) - coachPickScore(L, t, a))[0]; }
+// rating + roster fit; F1: Rebuilders also want a development coach, Win-now GMs and star chasers a proven winner
+function coachPickScore(L, t, c) { const ty = gmType(L, t); return c.ovr + coachFitScore(L, t, c) * 0.3 + (ty === 'builder' ? ((c.rdev || 60) - 60) * 0.25 + (c.youth || 0) : ty === 'winnow' || ty === 'star' ? Math.min(6, (c.titles || 0) * 2 + (c.pw || 0) / 20) : 0); }
+// F1: free-agent bids by GM type. A contract-year season (p.cyb, kept until next preseason) fools Win-now GMs and star chasers a little.
+function gmFaMult(L, t, p) {
+  const ty = gmType(L, t); let m = 1;
+  if (ty === 'star' && p.ovr >= 76) m = 1.08;
+  else if (ty === 'winnow' && p.age >= 28 && p.ovr >= 68) m = 1.05;
+  else if (ty === 'builder') m = p.age <= 25 ? 1.05 : p.age >= 30 ? 0.92 : 1;
+  if (p.cyb && p.cyb.s === L.season && (ty === 'star' || ty === 'winnow')) m *= 1.05;
+  return m;
+}
 function findCoach(L, id) { for (const t of L.teams) if (t.coach.id === id) return t.coach; return L.coachPool.find(c => c.id === id) || (L.coachArchive || []).find(c => c.id === id) || null; }
 // silent = the old coach was already removed (AI moves); otherwise this fires the current coach first (your moves)
 function hireCoach(L, tid, coachId, silent, yrs) {

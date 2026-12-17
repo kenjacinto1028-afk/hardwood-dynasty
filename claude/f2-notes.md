@@ -16,3 +16,13 @@ Checks: league stats match the old version within normal season-to-season noise.
 3. **How much tired legs cost.** Starters you never rest lose a few % by the 4th quarter. This could be harsher or softer.
 4. **Pause setting.** It's only on the live game screen for now, not in Settings.
 5. Before G6 (new players need time to gel): play a few live games and say whether the huddle screen feels right on your phone.
+
+## Polish done (F2.8, all 9 items)
+- Hot / cold now happens on ~6 of 100 shots (was 3); hot bonus a bit bigger.
+- AI coaches rest a gassed player (later in the playoffs, so stars still play big minutes).
+- Pause option is also in Settings. Box score shows 🔥 / 🧊 and "Low energy".
+- Player page shows a clutch line and a plain rating (needs 15+ clutch shots).
+- More play-by-play lines for slip / flare / drag and alley-oops.
+- Phone: bigger buttons in the huddle. 10-season test: same as before within noise.
+
+**Check on your phone:** call a timeout in a live game. Do the buttons feel easy to tap? Can you read the cards? Is the bench easy to reach without too much scrolling? Does the Notes button get in the way?

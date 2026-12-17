@@ -778,7 +778,7 @@ const ENG = { zone: { dunk: 0.80, lay: 0.55, paint: 0.44, mid: 0.445, tp: 0.350 
 // F2 live game feel (claude/f2-live-game.md): hot / cold hand (heat = shots made above their make chance, fading), energy (drains on the
 // floor, comes back on the bench; costs only below enKnee), home crowd on a run, clutch composure. Heat has mean 0 and AI stints keep
 // energy above the knee, so season stats stay put.
-const F2 = { hotMk: 0.015, hotUse: 0.1, hotDecay: 0.85, hot: 0.8, cold: -1.0, gas: 58, enDrain: 1.6, enRegen: 4, enKnee: 75, enMk: 0.0008, enDef: 0.0005, crowd: 0.006, crowdRun: 8, clutchK: 0.012, clutchPo: 1.5, roadPo: 0.004 };
+const F2 = { hotMk: 0.015, hotUse: 0.1, hotDecay: 0.85, hot: 0.8, cold: -1.0, gas: 58, gasPo: 45, enDrain: 1.6, enRegen: 4, enKnee: 75, enMk: 0.0008, enDef: 0.0005, crowd: 0.006, crowdRun: 8, clutchK: 0.012, clutchPo: 1.5, roadPo: 0.004 };
 function heatOf(g, id) { return (g && g.hh && g.hh[id]) || 0; }
 function enOf(g, id) { return g && g.en && g.en[id] != null ? g.en[id] : 100; }
 function enCost(g, id) { const e = enOf(g, id); return e < F2.enKnee ? F2.enKnee - e : 0; }
@@ -1470,7 +1470,7 @@ function subState(g, quarter, clock, margin, ot) {
 }
 function inTrouble(g, p, quarter, clock) {
   const pf = g.st[p.id][IX.pf], ftc = g.late ? g.late.ft : 'normal', big = g.stars && g.stars.has(p.id) ? 1 : 0;   // coaches ride their stars one foul longer
-  if (g.en && enOf(g, p.id) < F2.gas && !(quarter >= 4 && clock <= 120)) return true;   // F2 polish: gassed players get a breather (not in crunch time)
+  if (g.en && enOf(g, p.id) < (g.po ? F2.gasPo : F2.gas) && !(quarter >= 4 && clock <= 120)) return true;   // F2 polish: gassed players get a breather (not in crunch time)
   if (quarter < 4 && pf >= quarter + (ftc === 'ride' ? 2 : 1) + big) return true;
   if (quarter === 4 && pf >= 5 && clock > (ftc === 'sit' ? 420 : ftc === 'ride' ? 180 : 300)) return true;
   return false;
@@ -1975,7 +1975,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   // v24.8 late game: settings, timeouts (7 a game, 2 more per overtime), runs, intentional fouls
   for (const [g, o] of [[H, A], [A, H]]) { g.late = lateOf(league, g.t); g.tos = 7; g.toUsed = 0; g.toLate = 0; g.run = 0; g.ifl = 0; g.hacks = 0; g.atoNext = false; }
   H.oppHack = A.late.hack; A.oppHack = H.late.hack;
-  for (const g of [H, A]) { g.hh = {}; g.en = {}; g.hx = {}; g.em = {}; for (const p of g.players) g.en[p.id] = 100; g.crowdAt = -1; }   // F2
+  for (const g of [H, A]) { g.po = !!playoff; g.hh = {}; g.en = {}; g.hx = {}; g.em = {}; for (const p of g.players) g.en[p.id] = 100; g.crowdAt = -1; }   // F2
   let clutchSaid = false;
   const sides = [H, A];
   // v25.2: playbooks, pick-and-roll coverages, what each defense has seen, playoff adjustments carried from the last game, and the

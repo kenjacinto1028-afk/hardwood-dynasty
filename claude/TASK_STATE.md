@@ -55,7 +55,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: src/engine.js (PLAYS/PLAY_KEYS/PB_SYS/PF/PF_REF/COV_FX/COV_OFF/PLUR/adjustD/drag shooter/SN alley-oop+step-back), src/court.js PLAY_N; stats FG 0.478 3P 0.366 3PA/FGA 0.376 ppg 107.5 TOV 14.3.
 - [x] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
   - Done: huddle overlay (cgPanel rewrite, tap-swap cards, suggested subs, pause setting t.cgPause), CSS, tools/browser-f2.js 37/37 pass.
-- [ ] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.
+- [x] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.
+  - Done: court.js scenes for slip / flare / drag, alley-oop lob arc, hot / cold rings + tired fade (app.js lends courtStatus), CLUTCH banner + pulsing border, crowd shake, caller-team huddle; browser-f2 check added.
 - [x] F2.6 (Haiku) Commentary text + lint.
   - Done: pbp.hot/cold/crowd/clutch expanded to 5 variants each, added pbp.tired (5 variants, {name}); slip/flare/drag play names already read correctly; node --check and lint-v30-text.js pass.
 - [ ] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG, `claude/f2-notes.md`.

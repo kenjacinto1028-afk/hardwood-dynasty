@@ -39,6 +39,11 @@ async function run(W, touch) {
   if (live) {
     await click('[data-lv="sp:4"]'); await wait(pg, 1500);
     ok(T + 'compact strip: 5 small cards + timeout + open huddle', await ev(pg, "document.querySelectorAll('.cg-panel .hc-mini').length===5&&!!document.querySelector('[data-cg=\"to\"]')&&!!document.querySelector('[data-cg=\"open\"]')&&!document.querySelector('.hd-ov')"));
+    // F2.5: court scenes for the new plays, alley-oop, rings and clutch on a copy of a real shot entry
+    const cs = await ev(pg, `(()=>{ const g0=ui.cg.g||{}, log=g0.pbp||[]; let i=log.findIndex(e=>e[7]&&e[7].some((v,k)=>k%3===1&&v===3&&e[7][k+1]>0)&&e[8]); if(i<0) return {skip:true}; const out={};
+      for(const pl of ['slip','flare','drag','roll']) for(const lob of [false,true]){ const e=log[i].slice(); e[11]=[pl,e[8][0],0,'drop',0]; if(lob){ e[3]='alley-oop '+e[3]; e[7]=[...e[7],e[8][1],10,1]; } const g={...g0,id:777,pbp:[...log.slice(0,i),e,{...[]}].slice(0,i+1)}; g.pbp[i]=e; try{ COURT.live(g,i+1,800); out[pl+(lob?'L':'')]=Object.keys(COURT.scenes.live.dots).length; }catch(x){ out[pl+(lob?'L':'')]='ERR '+x; } }
+      const g1={...g0,id:778,pbp:log.slice(0,i+1)}; g1.pbp=log.slice(0,i).concat([log[i].slice()]); g1.pbp[i][6]+='C'; COURT.live(g1,i+1,800); out.clutch=!!COURT.scenes.live.clutch; return out; })()`);
+    ok(T + 'court scenes slip/flare/drag/alley-oop + clutch build', cs.skip || (cs.slip === 10 && cs.flare === 10 && cs.drag === 10 && cs.slipL === 10 && cs.dragL === 10 && cs.clutch === true), cs);
     await click('[data-cg="to"]'); await wait(pg, 500);
     ok(T + 'timeout opens the huddle', await ev(pg, "!!document.querySelector('.hd-ov')&&document.querySelectorAll('.hd-ov .hc.fl').length===5&&document.querySelectorAll('.hd-ov .hc.bn').length>=3"));
     ok(T + 'huddle header: score, timeouts, fouls', await ev(pg, "/Timeouts/.test(document.querySelector('.hd-head').textContent)&&/Team fouls/.test(document.querySelector('.hd-head').textContent)"));

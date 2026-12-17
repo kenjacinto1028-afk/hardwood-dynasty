@@ -6203,7 +6203,20 @@ function doUndo() {
 }
 // ---------- boot ----------
 // test hook (read-only access for automated tests)
-window.__pblCourt = { get L() { return L; }, scSpot, scRng };   // Phase 2: court.js reads the league and the shot-zone helpers
+// F2.5: hot / cold / tired player ids for court.js dots. Coached live game: the engine heat and energy; otherwise derived from the 'h' / 'k' log entries (name in the text).
+function courtStatus(g, n, court) {
+  const out = { hot: new Set(), cold: new Set(), tired: new Set() }; if (!g || !court || !court.length) return out;
+  const x = ui.cg && g.id === CG_ID && ui.cg.lg ? ui.cg.lg.ctx : null;
+  if (x) { for (const G of [x.H, x.A]) for (const id of court) { if (!G.hh || G.hh[id] == null) { if (!G.en || G.en[id] == null) continue; } const h = heatOf(G, id); if (h >= F2.hot) out.hot.add(id); else if (h <= F2.cold) out.cold.add(id); if (G.en && G.en[id] != null && enOf(G, id) < 60) out.tired.add(id); } return out; }
+  const log = g.pbp || [], last = id => { const p = L.players[id]; return p ? (p.last || splitName(p.name)[1] || '') : ''; };
+  for (let i = Math.max(0, n - 40); i < n && i < log.length; i++) {
+    const f = log[i][6]; if (f !== 'h' && f !== 'k') continue;
+    const id = court.find(c => { const l = last(c); return l && String(log[i][3]).includes(l); }); if (id == null) continue;
+    if (f === 'h') { out.hot.add(id); out.cold.delete(id); } else { out.cold.add(id); out.hot.delete(id); }
+  }
+  return out;
+}
+window.__pblCourt = { get L() { return L; }, scSpot, scRng, status: courtStatus };   // Phase 2: court.js reads the league and the shot-zone helpers
 // Phase 3: app helpers for src/p3.js (it reads them through `with (PBL)`)
 window.PBL = { get L() { return L; }, popupBusy, liveGame, ui, $, esc, f1, render, dialog, closeDialog, queueDialog, ovrTxt, lgTag, portrait, faceCustom, logo, isUser, awardTid, trophySvg, plink, tname, save, saveNow, logoBody, tlabel, fmtPlay, playTotal };
 window.__pbl = { get L() { return L; }, allStarDialog: () => allStarDialog(), lvTicker: (g, n) => lvTicker(g, n), lvTickerLines: g => lvTickerLines(g), save: () => save(), render: () => render(), awardsDialog: t => awardsDialog(t), championDialog: () => championDialog(), trainCheckDialog: () => queueDialog(trainCheckDialog), openPlayer: id => { ui.player = id; render(); }, review: S => seasonReviewDialog(S), get ui() { return ui; }, interruptKind: () => interruptKind(), dlg: n => runDialog({ iv: ivDialog, mtg: mtgDialog, drama: dramaDialog }[n]), v30: { logo, logoBody, hexContrast, pipeLogo, todo: { on: () => todoOn(), state: () => todoState(), group: () => todoGroup(), list: g => todoList(g), open: g => todoOpenCount(g), stopEnd: e => todoStopEnd(e) } }, pipeUi: { pipeSchool: p => pipeSchool(p), pipeLatest: () => pipeLatest(), stockChip: p => stockChip(p) } };   // v29: test hooks

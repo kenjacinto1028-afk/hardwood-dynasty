@@ -2387,6 +2387,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
         const sd = g => g === H ? 0 : 1, sdd = quarter * 100000 + Math.round(clock) * 100 + H.pts;
         if (f2Note) logE(quarter, clock, sd(off), fl(f2Note[0] === 'h' ? 'pbp.hot' : 'pbp.cold', { name: nm(f2Note[1]), team: off.t.abbr }, sdd), f2Note[0]);
         if (H.run >= F2.crowdRun && H.crowdAt !== H.pts - H.run) { H.crowdAt = H.pts - H.run; logE(quarter, clock, 0, fl('pbp.crowd', { team: H.t.abbr, run: H.run }, sdd), 'w'); }
+        for (const g of [off, def]) for (const p of onCourt(g)) if (g.en[p.id] < 60 && !(g.tiredSaid || (g.tiredSaid = {}))[p.id]) { g.tiredSaid[p.id] = 1; logE(quarter, clock, sd(g), fl('pbp.tired', { name: nm(p) }, sdd + p.id), 'f'); break; }   // F2: a gassed player, once a game
         if (!clutchSaid && quarter >= 4 && clock <= 120 && Math.abs(H.pts - A.pts) <= 6) { clutchSaid = true; logE(quarter, clock, -1, fl('pbp.clutch', { diff: Math.abs(H.pts - A.pts) }, sdd), 'C'); }
       }
       injuryCheck(off, involved); injuryCheck(def, involved);

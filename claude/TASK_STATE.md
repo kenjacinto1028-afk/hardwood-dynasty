@@ -11,7 +11,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
   - Done: `archive/` removed (21 MB). Nothing loaded it; only old code comments in league.js/engine.js named archive/notes docs.
 - [x] F4.2 (Haiku) Move the old version-by-version change log out of `README.md` into a new `CHANGELOG.md` (newest first, text unchanged).
   - Done: 111 version sections + old "Updating" notes moved to `CHANGELOG.md`, sorted newest first; README.md now 30 lines.
-- [ ] F4.3 (Haiku) Rewrite `README.md` short (~1 page): what the game is, how to run it, modes, where tests are, link to `CHANGELOG.md`. Only current facts.
+- [x] F4.3 (Haiku) Rewrite `README.md` short (~1 page): what the game is, how to run it, modes, where tests are, link to `CHANGELOG.md`. Only current facts.
+  - Done: README.md rewritten (~55 lines): game, leagues + 5 modes, how to run, code map, tests, plan links.
 - [ ] F4.4 (Sonnet) Run quick tests (per `TESTING.md`, e.g. `node tools/t27.js`, `t266.js`, `t265.js`, `m265.js`). Bump the cache version in `sw.js`. Add a "Cleanup" entry to `CHANGELOG.md`. Note results here.
 
 ## F3 Speed (next; Opus writes detailed steps when F4 is done)

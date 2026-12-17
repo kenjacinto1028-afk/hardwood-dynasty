@@ -4,27 +4,50 @@ A basketball management game: run a franchise (or the whole league as commission
 
 - **Play in the browser:** https://kenjacinto1028-afk.github.io/hardwood-dynasty/
 - **Desktop app (Windows / Mac / Linux):** see [DESKTOP.md](DESKTOP.md)
-- Leagues inside the game: the fictional **Pacific Basketball League** (16 teams) or the real **NBA 2026-27**.
+- **Change log:** [CHANGELOG.md](CHANGELOG.md)
 
----
+## Leagues and modes
 
-## Source layout (v26.6 Opus part, on v26.5 final)
+Two leagues: the fictional **Pacific Basketball League** (16 teams) or the real **NBA 2026-27** (real rosters and history back to 1946-47).
 
-The game is split into small files so a change rewrites one file, not 1.3 MB.
+| Mode | You are |
+|---|---|
+| General manager | Run one team: trades, free agency, draft, contracts, lineups |
+| Commissioner | Control the whole league, see every hidden value |
+| Play as coach | Head coach of one team; an AI GM runs the roster and can fire you |
+| My Career | Create a player, play college, get drafted, build a career and a brand |
+| Fantasy | Draft sim players against 7 AI managers, weekly matchups |
+
+Also: live games on an animated court with commentary, college + international pipeline, draft combine, expansion teams, trophy room, Hall of Fame, guided tour.
+
+## Run it
+
+- **Online:** open the link above.
+- **On your computer:** serve the folder (for example `python3 -m http.server`) and open `index.html`. Offline mode needs https or localhost.
+- **One offline file:** `python3 -I build.py --single . pbl-single.html`.
+- After a release, bump the cache version in `sw.js` so players get the new files.
+
+## Code map
 
 | File | What it holds |
 |---|---|
-| `index.html` | Dev page. Loads the files below by relative path, so this artifact is the playable game. |
+| `index.html` | Loads every file in `src/` |
+| `src/engine.js` | Players, ratings, game sim, schedule, playoffs |
+| `src/league.js` | Contracts, free agency, trades, awards, history, offseason |
+| `src/app.js` | Main screens, dialogs, saves |
+| `src/nba-*.js` | NBA rosters, setup, text and history data |
+| `src/court.js`, `src/fx.js` | Animated court, sound, animations, settings |
+| `src/p3.js`, `src/xp.js`, `src/pb.js` | Cards, trophies, ceremonies, expansion, tour, error screen |
+| `src/career*.js` | My Career mode |
+| `src/coach-mode.js`, `src/fantasy.js`, `src/combine.js` | Coach mode, fantasy league, draft combine |
+| `src/desk.js`, `desktop/` | Desktop app bridge and build |
 | `src/styles.css` | All styles |
-| `src/vendor-faces.js` | Bundled facesjs (portraits). Do not edit. |
-| `src/engine.js` | Player generation, ratings, game engine, schedule, playoffs |
-| `src/league.js` | Archetypes, contracts, free agency, trades, awards, history, offseason (starts at the "League layer" comment) |
-| `src/app.js` | UI: views, dialogs, click handlers, saves |
-| `src/nba-2026.js` | v27 NBA mode: real 2026-27 rosters (`NBA26`) + real history (`NBA_HIST`) + converter. Built from project docs `claude/nba/nba-compact.json`, `claude/nba/hist.txt` + `claude/nba/conv.js`; edit those, then rebuild |
-| `src/nba-setup.js` | v30a NBA setup extras: real rookies (`nbaRookies`) + real jersey numbers (`NBA_JERSEY_CSV`, `nbaJerseys`) |
-| `src/fx.js` | Phase 1: sound effects (Web Audio, no files), screen animations, settings popup (`window.FX`, settings in localStorage `pbl-fx`) |
-| `src/court.js` | Phase 2: animated court on a canvas: live game scenes per play (`COURT.live`) and the top-plays half-court replay (`COURT.reel`); reads the league through `window.__pblCourt` |
-| `manifest.webmanifest`, `sw.js`, `icons/` | Install as an app + offline (I1): the service worker saves the game files; saves stay in IndexedDB. Needs https or localhost |
-| `src/index.template.html` | Page shell with markers `/*CSS*/ /*VENDOR*/ /*ENGINE*/ /*LEAGUE*/ /*NBA*/ /*APP*/` for the single-file build (`python3 -I build.py --single . [out.html]`, v33e) |
 
-Old version notes: [CHANGELOG.md](CHANGELOG.md).
+## Tests
+
+Tests live in `tools/` (node scripts and browser checks). [TESTING.md](TESTING.md) says which to run for each kind of change. Quick ones: `node tools/t27.js`, `node tools/t266.js`.
+
+## Plans and progress
+
+- Next features: [claude/roadmap.md](claude/roadmap.md), step list: [claude/TASK_STATE.md](claude/TASK_STATE.md)
+- Done work: [PROGRESS.md](PROGRESS.md)

@@ -5,7 +5,7 @@
 - [x] Top bar: extra sim buttons live under one "Sim ▾" dropdown on every screen size; closes on outside click or when you pick one. `src/app.js`, `src/styles.css`.
 - [x] Big tables stay one line per row: archetype cut with an ellipsis (full text on hover), name and injury pills together, narrow Team column. Zebra rows were already there (`--zebra`, works in dark mode).
 - [x] Completed trades: click a deal to show or hide why it happened (▸/▾ cue; links still work).
-- [x] Sticky table headers on desktop (stay under the top bar via `--hdr-h`); phones keep sideways scrolling.
+- [x] Table headers follow the page on desktop (they slide down under the top bar, src/p3.js); wide tables keep sideways scrolling.
 - [x] Softer panels (rounder corners, light shadow); the "to-do items open" toast moved to the bottom-left (still above the nav bar on phones).
 - [x] Phone tab rows fade at the right edge while more tabs are off screen.
 - Cache v32. Installer not touched.

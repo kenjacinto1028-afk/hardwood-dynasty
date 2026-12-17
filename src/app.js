@@ -3441,7 +3441,7 @@ function vTrades() {
   const TRF = [['', 'All'], ['pp', 'Player-player'], ['kk', 'Pick-pick'], ['mix', 'Mix']];
   // Major deals: a 70+ player moved (about the league's top 50, rating at the time), one team getting two or more first-round picks, or a 3-team deal
   const trMajor = t => { const sides = [t.aIn, t.bIn, t.cIn].filter(Boolean); const top = t.top != null ? t.top : Math.max(0, ...sides.flatMap(x => (x.players || []).map(id => (t.ov && t.ov[id]) || (L.players[id] || {}).ovr || 0))); return t.multi || top >= 70 || sides.some(x => (x.picks || []).filter(k => / 1st/.test(k)).length >= 2); };
-  const trKey = t => [t.s, t.when, t.a, t.b].join('-').replace(/[^\w-]/g, '_');   // click a deal to show or hide why it happened (ui.trOpen)
+  const trKey = t => [t.s, t.when, t.a, t.b, t.c, t.aGets, t.bGets].join('-').replace(/[^\w-]/g, '_');   // click a deal to show or hide why it happened (ui.trOpen)
   const trOk = (t, k) => (!k || trKind(t) === k) && (!ui.trMaj || trMajor(t));
   const trCnt = k => L.trades.filter(t => trOk(t, k)).length;
   if (!TRF.some(x => x[0] === ui.trF)) ui.trF = '';

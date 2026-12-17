@@ -1274,10 +1274,8 @@ tr.fan-cut td { border-bottom: 2px dashed var(--accent); }
 .car-review { margin-top: 10px; display: grid; gap: 4px; font-size: 13px; }
 .car-rv { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 6px; } .car-rv.ok > span:first-child { color: var(--win); } .car-rv.no > span:first-child { color: var(--loss); }
 
-/* Sticky table headers (desktop): the wrapper must not be a scroll container, so the header sticks to the page below the top bar (--hdr-h, set from JS). Phones keep sideways scrolling. */
-@media (min-width: 901px) {
-  main .tblwrap { overflow: visible; }
-  main .tblwrap thead th { position: sticky; top: var(--hdr-h, 0px); z-index: 3; box-shadow: 0 1px 0 var(--line); }
-}
+/* Desktop: header rows that slide down with the page (p3.js) sit above the body rows */
+main .tblwrap > table > thead { position: relative; z-index: 3; }
+main .tblwrap > table > thead.stuck th { box-shadow: 0 1px 0 var(--line), 0 4px 8px rgba(0,0,0,.08); }
 /* Phone: fade on the right edge of the sideways tab rows while more tabs are off screen (.fade is toggled in p3.js) */
 body.p3-phone #subtabs.fade, body.p3-phone #tabs.fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }

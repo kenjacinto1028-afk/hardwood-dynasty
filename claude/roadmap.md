@@ -17,6 +17,7 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | G7 | **More contract tools** | (Economy, Kenneth Dec 17: decide whether a big contract-year season raises the next contract. Today market value uses ratings only; just win-now GMs and star chasers add ~5%.) Trade exception (salary credit) when you trade salary away; rising or falling pay structures. Improves contracts + trades. | Sonnet, Haiku review |
 | H1 | **Blurry ratings mode** (not built) | Optional new-league setting: the ratings you see are estimates, not the truth. Each shown rating = true rating + an error that shrinks with your scout's skill and with how long the player has been watched, and drifts toward his recent stats (a 20 / 10 season pushes his read up, even if it was a one-off career year). True ratings stay hidden; you learn them only from games. AI GMs also judge from their own reads, so they can overpay too. Builds on the rookie scouting fog (`hiddenFor`, `ovrRead`). | Opus design, Sonnet UI |
 | G8 | **Salary cap that moves** | Cap and tax line rise with league money, sometimes jump (spending sprees). Long deals become smart bets or traps. Big balance change. | Opus |
+| G9 | **Value depends on the team + smarter asks + deeper trade reasons** (Kenneth Dec 17) | No single fixed value: each team prices a player by its needs, status, GM and coach fit, archetype and relationships, so a team can overpay a player it really wants. Players and agents use leverage: an expiring player a team just traded for asks it for more (it already paid assets), and a player wanted by several teams holds firm. AI trades come from a team plan (needs + status + GM + coach strategy) and each deal shows its real "why". Builds on today's fit and need checks in trades (`fitCheck`, `dealView`). Pairs with G1 (asks) and G3 (trade talks). | Opus design + engine, Sonnet UI, Haiku text |
 
 ## Steps (Opus, Dec 17)
 **F4 Cleanup:** F4.1 delete `archive/` (Haiku) · F4.2 change log → `CHANGELOG.md` (Haiku) · F4.3 short README (Haiku) · F4.4 quick tests + bump `sw.js` (Sonnet)
@@ -39,7 +40,7 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 3. F1 (biggest change, test with 10-20 season sims)
 4. F2
 5. G1 + G2 (no F1 need, can start early)
-6. G3 (after F1)
+6. G3 + G9 (after F1, same trade code)
 7. G5
 8. G4
 9. G6 (with or after F2)

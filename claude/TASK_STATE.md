@@ -16,8 +16,18 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] F4.4 (Sonnet) Run quick tests (per `TESTING.md`, e.g. `node tools/t27.js`, `t266.js`, `t265.js`, `m265.js`). Bump the cache version in `sw.js`. Add a "Cleanup" entry to `CHANGELOG.md`. Note results here.
   - Done: t27 69/71, t266 23/24, t265 27/27, m265 7/7 (3 fails also on main: t27 star decline yr1 + Tatum advanced, t266 R5 ask-out). sw.js cache v29; CHANGELOG Cleanup entry.
 
-## F3 Speed (next; Opus writes detailed steps when F4 is done)
-- [ ] F3.1 measure · F3.2 profile · F3.3 lazy-load · F3.4 sim fixes · F3.5 cache + phone test
+## F3 Speed (done Dec 17; PR open)
+Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. Results go in `claude/f3-speed.md`.
+- [x] F3.1 (Sonnet) Measure: file sizes (raw + gzip), startup time in headless Chromium (desktop + phone: 4x slower CPU, fast-4G network), one-season sim time for NBA and 16-team PBL in Node. Write a "Before" table to `claude/f3-speed.md`. Script: `tools/f3-measure.js`.
+  - Done: `tools/f3-measure.js`, `claude/f3-speed.md`. Start 4.6 MB (1.4 MB gz); phone open 1.7 s fast-4G / 7.4 s slow-4G; NBA season 122 s (regular 65, offseason 55); PBL 25 s.
+- [x] F3.2 (Opus) Profile one NBA season (`node --cpu-prof`). List the top 10 slow functions and a fix plan in `claude/f3-speed.md`.
+  - Done: AI trade search = 85 of 125 s (fit/slD caches miss outside games, roster re-sorts). Plan in `claude/f3-speed.md`.
+- [x] F3.3 (Sonnet) Lazy-load: stop blocking the first screen on big files nobody needs yet (NBA history, career / fantasy / coach modes, etc). Load them in the background or when first needed. Check nothing breaks on start, NBA new league, load save, each mode.
+  - Done: nba-history.js loads in the background (`src/app.js` HX_READY, removed from `index.html`); phone slow-4G 7.4 -> 6.3 s. New check `tools/browser-f3.js` all pass.
+- [x] F3.4 (Sonnet -> Opus review) Sim speed fixes from the F3.2 plan. Same results for the same seed where possible; run quick tests (t27, t266, t265, m265) and compare season stats.
+  - Done: NBA season 122 -> 54 s, identical results (`tools/f3-same.js`). Changes in `src/engine.js` (engTick, fit cache, usage0, stRows) and `src/league.js` (byValue, aiTradeRound memo, fitCheck). Tests unchanged.
+- [x] F3.5 (Sonnet -> Haiku review) Bump `sw.js` cache, re-run F3.1 measures ("After" table), phone-size browser check (start, new NBA league, sim a week, open each mode). CHANGELOG entry.
+  - Done: sw.js v30; After table in `claude/f3-speed.md`; `tools/browser-f3.js` all pass (index + single file); CHANGELOG + TESTING.md notes.
 
 ## F1 GM AI (later)
 - [ ] F1.1-F1.8 (see roadmap)

@@ -770,8 +770,16 @@ function slWeights(coach) {
   add(d, 'stl', 1.5 * sd.gamble); add(d, 'blk', 1.5 * Math.max(0, sd.help)); add(d, 'per', 1.2 * Math.max(0, -sd.help));
   const r = { key, o, d, tick: ENG_TICK }; SL_W_C.set(coach, r); return r;
 }
+// F3.4: engTick(f) runs f with the caches on (as inside a game). Use it only where ratings, ages, positions and coach sliders can't change (AI trade searches).
+function engTick(f) { if (ENG_TICK) return f(); ENG_TICK = ++ENG_SEQ; try { return f(); } finally { ENG_TICK = 0; } }
+const FIT_T = new WeakMap();   // F3.4: per tick, every coach a player was judged by (a trade search asks two coaches about the same player)
 function fit(p, coach) {
-  if (ENG_TICK) { const y = FIT_C.get(p); if (y && y.tick === ENG_TICK && y.c === coach) return y.v; }
+  if (ENG_TICK) { const y = FIT_C.get(p); if (y && y.tick === ENG_TICK && y.c === coach) return y.v; const z = FIT_T.get(p); if (z && z.tick === ENG_TICK) { const v = z.m.get(coach); if (v !== undefined) return v; } }
+  const v = fit0(p, coach);
+  if (ENG_TICK) { let z = FIT_T.get(p); if (!z || z.tick !== ENG_TICK) FIT_T.set(p, z = { tick: ENG_TICK, m: new Map() }); z.m.set(coach, v); }
+  return v;
+}
+function fit0(p, coach) {
   const W = slWeights(coach), k = W.key + coach.off + '|' + coach.def + '|' + p.ovr + '|' + p.age + '|' + p.pos;
   const m = FIT_C.get(p); if (m && m.k === k) { m.tick = ENG_TICK; m.c = coach; return m.v; }
   const o = sysVal(p, W.o), d = sysVal(p, W.d);
@@ -1537,10 +1545,10 @@ function buildSide(league, tid, isHome, playoff) {
     }
   }
   if (!playoff && t.twoWay && t.twoWay.length) { const healthy = avail.length; for (const id of t.twoWay) { const p = league.players[id]; if (p && p.tw && p.tw.games < 20 && p.injury <= 0 && !(p.susp && p.susp.g > 0) && (p.tw.active || healthy < 12 || (lgU(league) !== tid && t.roster.length <= 13))) avail.push(p); } }
-  const g = { t, coach, isHome, players: avail, st: {}, zs: {}, dz: {}, zsOpp: new Array(ZONES * 2).fill(0), form: {}, slotOf: {}, court: [null, null, null, null, null], target: {}, fouled: new Set(), out: new Set(), qFouls: 0, pts: 0, hurt };
+  const g = { t, coach, isHome, players: avail, st: {}, stRows: [], zs: {}, dz: {}, zsOpp: new Array(ZONES * 2).fill(0), form: {}, slotOf: {}, court: [null, null, null, null, null], target: {}, fouled: new Set(), out: new Set(), qFouls: 0, pts: 0, hurt };
   for (const id of [...hurt]) if (!avail.some(p => p.id === id)) hurt.delete(id);   // rested after all
   for (const p of avail) {
-    g.st[p.id] = new Array(BX.length).fill(0);
+    g.st[p.id] = new Array(BX.length).fill(0); g.stRows.push(g.st[p.id]);   // F3.4: stRows = the same rows as a list (team shot totals each trip)
     g.form[p.id] = { o: gauss(0, (100 - p.ocn) / 100 * 7 * ENG.formSd), d: gauss(0, (100 - p.dcn) / 100 * 7 * ENG.formSd) };
     // morale: a happy player plays a touch better, an unhappy one a touch worse (about ±1.2 rating points at the extremes)
     if (p.morale != null) { const m = (p.morale - 60) / 40 * 1.2; g.form[p.id].o += m; g.form[p.id].d += m; }
@@ -1846,8 +1854,9 @@ function shotWeights(g, p) {
 }
 function usage(g, p) { return usage0(g, p) * (p.uf || 1) * ((g.ub && g.ub[p.id]) || 1) * ((g.t && g.t.ud && g.t.ud[p.id]) || 1); }   // v26.6: t.ud = development touches (youthPlan)
 function usage0(g, p) {
-  const os = (eff(g, p, 'fin') * p.trm + eff(g, p, 'mid') * p.tmd + eff(g, p, 'tp') * p.t3 + eff(g, p, 'pst') * p.tps) / (p.trm + p.tmd + p.t3 + p.tps);
-  const best = Math.max(eff(g, p, 'fin'), eff(g, p, 'mid'), eff(g, p, 'tp'), eff(g, p, 'pst'));
+  const ef = eff(g, p, 'fin'), em = eff(g, p, 'mid'), et = eff(g, p, 'tp'), ep = eff(g, p, 'pst');   // F3.4: each once (was twice)
+  const os = (ef * p.trm + em * p.tmd + et * p.t3 + ep * p.tps) / (p.trm + p.tmd + p.t3 + p.tps);
+  const best = Math.max(ef, em, et, ep);
   const s = 0.5 * os + 0.5 * best + (eff(g, p, 'hnd') - 50) * 0.15;
   return Math.pow(Math.max(s, 10) / 60, 2.3) * (1.25 - p.tpa / 200);
 }
@@ -2197,7 +2206,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             else if (play && PF[play] && play !== 'dho' && play !== 'horns') { self = false; shooter = wpick(mates0, mates0.map(p => weights[offC.indexOf(p)] * Math.pow(Math.max(0.05, PF[play](p)), 0.8))); }
             else shooter = self ? handler : wpick(mates0, mw());
             // v36a: a player already past ENG.shareCap of his team's shots tonight gives up some of them to a teammate (top usage ran 40-46%, PER 40+)
-            if (!forceShooter && ENG.shareCap) { let tf = 0; for (const id in off.st) tf += off.st[id][IX.fga]; if (tf >= 12) { const sh = off.st[shooter.id][IX.fga] / tf; if (sh > ENG.shareCap && R() < Math.min(0.6, (sh - ENG.shareCap) * ENG.shareK)) { const ms = offC.filter(p => p.id !== shooter.id); shooter = wpick(ms, ms.map(p => weights[offC.indexOf(p)])); self = false; } } }
+            if (!forceShooter && ENG.shareCap) { let tf = 0; for (const r of off.stRows) tf += r[IX.fga]; if (tf >= 12) { const sh = off.st[shooter.id][IX.fga] / tf; if (sh > ENG.shareCap && R() < Math.min(0.6, (sh - ENG.shareCap) * ENG.shareK)) { const ms = offC.filter(p => p.id !== shooter.id); shooter = wpick(ms, ms.map(p => weights[offC.indexOf(p)])); self = false; } } }
             // a doubled post scorer kicks it out about a third of the time
             if (play === 'post' && def.dbl === shooter.id && R() < 0.35) { const post = shooter, outs = offC.filter(p => p.id !== post.id); kickFrom = post.id; shooter = wpick(outs, outs.map(p => PF.kick(p))); self = false; play = 'kick'; setN = `Double on ${nm(post)} → kick-out`; }
             // putback: right after an offensive rebound, the rebounder often goes straight back up
@@ -2222,7 +2231,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             const z = physZ(defender);
             const contest = 0.85 + defender.tct / 400; // 1.0 at 60
             // v15: carrying the offense costs a little on defense (about 2 points of defense at a 30% shot share)
-            const dLoad = (() => { let tf = 0; for (const id in def.st) tf += def.st[id][IX.fga]; if (tf < 10) return 0; return Math.max(0, def.st[defender.id][IX.fga] / tf - 0.2) * ENG.dLoad; })();
+            const dLoad = (() => { let tf = 0; for (const r of def.stRows) tf += r[IX.fga]; if (tf < 10) return 0; return Math.max(0, def.st[defender.id][IX.fga] / tf - 0.2) * ENG.dLoad; })();
             const perD = (0.5 * eff(def, defender, 'per', true) + 0.2 * defender.agi + 0.15 * defender.spd + 0.15 * defender.iq + z.w * 2) - dLoad;
             const intD = 0.4 * (0.4 * eff(def, defender, 'pdf', true) + 0.2 * eff(def, defender, 'blk', true) + 0.15 * defender.str + 0.15 * (60 + z.h * 10) + 0.1 * defender.iq - dLoad) + 0.6 * (avgOf(def, 'pdf', true) * 0.5 + avgOf(def, 'blk', true) * 0.5);   // help defense matters at the rim
             const helpIQ = avgOf(def, 'iq', true);
@@ -2246,7 +2255,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             if (type === 'tp' && DX.tpTop && zone >= 10 && zone <= 12) pm += DX.tpTop;
             if (type === 'paint' && DX.paintBig && big) pm += DX.paintBig;
             // volume costs efficiency: a player taking a big share of his team's shots gets tougher looks
-            { let tf = 0; for (const id in off.st) tf += off.st[id][IX.fga]; if (tf >= 10) { const sh = off.st[shooter.id][IX.fga] / tf; if (sh > 0.2) pm -= ENG.useTax * (sh - 0.2); } }
+            { let tf = 0; for (const r of off.stRows) tf += r[IX.fga]; if (tf >= 10) { const sh = off.st[shooter.id][IX.fga] / tf; if (sh > 0.2) pm -= ENG.useTax * (sh - 0.2); } }
             // ratings drift up over the years; this keeps league-wide shooting steady
             if (league.lgOvr0 != null && league.lgOvr > league.lgOvr0) pm -= ENG.drift * (league.lgOvr - league.lgOvr0);
             pm -= (contest - 1) * 0.15;

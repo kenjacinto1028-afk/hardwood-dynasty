@@ -2,6 +2,15 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Speed (Dec 17 2026)
+
+- NBA season sim 122 s -> 54 s (16-team PBL 25 -> 20 s). Same seed gives exactly the same season as before (`tools/f3-same.js`).
+- Computer-team trade searches reuse "player fits coach" numbers, rotations and lineup scores instead of rebuilding them thousands of times. Small game-engine trims.
+- The NBA history book (`src/nba-history.js`, 1 MB) loads in the background instead of before the first screen. Phone first visit on a slow network 7.4 -> 6.3 s; repeat visits open from the offline cache in about 0.2 s.
+- New tools: `tools/f3-measure.js` (sizes, open time, season time), `tools/browser-f3.js` (phone-size check), `tools/f3-same.js` (same-result check). Results in `claude/f3-speed.md`.
+- Cache `pbl-app-v30` in `sw.js`.
+- Quick tests unchanged: `t27` 69/71, `t266` 23/24, `t265` 27/27, `m265` 7/7.
+
 ## Cleanup (Dec 17 2026)
 
 - Deleted the old `archive/` folder (21 MB of old notes, runs and patches; nothing in the game loaded it).

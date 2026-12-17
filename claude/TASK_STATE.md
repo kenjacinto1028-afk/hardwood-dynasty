@@ -16,8 +16,13 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] F4.4 (Sonnet) Run quick tests (per `TESTING.md`, e.g. `node tools/t27.js`, `t266.js`, `t265.js`, `m265.js`). Bump the cache version in `sw.js`. Add a "Cleanup" entry to `CHANGELOG.md`. Note results here.
   - Done: t27 69/71, t266 23/24, t265 27/27, m265 7/7 (3 fails also on main: t27 star decline yr1 + Tatum advanced, t266 R5 ask-out). sw.js cache v29; CHANGELOG Cleanup entry.
 
-## F3 Speed (next; Opus writes detailed steps when F4 is done)
-- [ ] F3.1 measure · F3.2 profile · F3.3 lazy-load · F3.4 sim fixes · F3.5 cache + phone test
+## F3 Speed (current)
+Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. Results go in `claude/f3-speed.md`.
+- [ ] F3.1 (Sonnet) Measure: file sizes (raw + gzip), startup time in headless Chromium (desktop + phone: 4x slower CPU, fast-4G network), one-season sim time for NBA and 16-team PBL in Node. Write a "Before" table to `claude/f3-speed.md`. Script: `tools/f3-measure.js`.
+- [ ] F3.2 (Opus) Profile one NBA season (`node --cpu-prof`). List the top 10 slow functions and a fix plan in `claude/f3-speed.md`.
+- [ ] F3.3 (Sonnet) Lazy-load: stop blocking the first screen on big files nobody needs yet (NBA history, career / fantasy / coach modes, etc). Load them in the background or when first needed. Check nothing breaks on start, NBA new league, load save, each mode.
+- [ ] F3.4 (Sonnet -> Opus review) Sim speed fixes from the F3.2 plan. Same results for the same seed where possible; run quick tests (t27, t266, t265, m265) and compare season stats.
+- [ ] F3.5 (Sonnet -> Haiku review) Bump `sw.js` cache, re-run F3.1 measures ("After" table), phone-size browser check (start, new NBA league, sim a week, open each mode). CHANGELOG entry.
 
 ## F1 GM AI (later)
 - [ ] F1.1-F1.8 (see roadmap)

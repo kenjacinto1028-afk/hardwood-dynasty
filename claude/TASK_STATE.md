@@ -46,8 +46,27 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] F1.8 (Sonnet -> Opus review) 10-season balance test, speed re-check, cache bump, CHANGELOG, notes for Kenneth.
   - Done: results in CHANGELOG + `claude/f1-notes.md`; sw.js v31. F1 done; F2 waits for Kenneth's notes review.
 
-## F2 Live game (later)
-- [ ] F2.1-F2.7 (see roadmap)
+## F2 Live game (current; design `claude/f2-live-game.md`)
+- [x] F2.1 (Opus) Design: hot / cold hand, energy, crowd, clutch pressure, 3 new plays, huddle screen, court scenes, text, checks.
+  - Done: `claude/f2-live-game.md`.
+- [x] F2.2 (Opus) Engine: heat, energy, crowd, clutch pressure + log flags (h k w C) in `playGameG`; `heatOf` / `enOf`.
+  - Done: `F2` consts, `heatOf` / `enOf` / `enCost` (engine.js); g.hh / g.en live on each side; tool `tools/f2-stats.js`. PBL season: FG .477 -> .477, ppg 107.4 -> 107.0; hot 3.3% / cold 2.4% of shots; tired 0.3%. Speed same.
+- [x] F2.3 (Sonnet) New plays slip / flare / drag + alley-oop / step-back shot names.
+  - Done: src/engine.js (PLAYS/PLAY_KEYS/PB_SYS/PF/PF_REF/COV_FX/COV_OFF/PLUR/adjustD/drag shooter/SN alley-oop+step-back), src/court.js PLAY_N; stats FG 0.478 3P 0.366 3PA/FGA 0.376 ppg 107.5 TOV 14.3.
+- [x] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
+  - Done: huddle overlay (cgPanel rewrite, tap-swap cards, suggested subs, pause setting t.cgPause), CSS, tools/browser-f2.js 37/37 pass.
+- [x] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.
+  - Done: court.js scenes for slip / flare / drag, alley-oop lob arc, hot / cold rings + tired fade (app.js lends courtStatus), CLUTCH banner + pulsing border, crowd shake, caller-team huddle; browser-f2 check added.
+- [x] F2.6 (Haiku) Commentary text + lint.
+  - Done: pbp.hot/cold/crowd/clutch expanded to 5 variants each, added pbp.tired (5 variants, {name}); slip/flare/drag play names already read correctly; node --check and lint-v30-text.js pass.
+- [x] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG. Done: numbers in `claude/f2-live-game.md` ## Results (F2.7); Opus to review. (`claude/f2-notes.md` not written.)
+
+## F2.8 Polish (Kenneth approved all 9, Dec 17)
+- [x] F2.8a (Opus) Hot / cold more often (hot 0.8, cold -1.0), hot bonus 0.015, AI subs out gassed players (`inTrouble`, F2.gas 58).
+  - Done: engine.js. PBL s21 / s22: FG .479 / .477, ppg 107.5 / 107.2; hot 5.8% / cold 4.8% of shots; hot FG = normal FG.
+- [x] F2.8b (Sonnet) Pause setting on Settings page; energy + hot / cold in box score and player game log; clutch season stat + rating; hot tip text. Done: Settings toggle (fx.js, synced with huddle checkbox), game.f2 = {id:[minEnergy,hot1/cold-1]} stored for logged games (engine, storage only; stats unchanged), box score markers + Low energy pill, p.stats.cl already accumulated so added Clutch line + rating on player page (no leaders table), hot/tired/clutch tip in huddle and How it works. Player game log skipped. browser-f2 47/47, browser-p2 81/81.
+- [x] F2.8c (Haiku) More commentary for slip / flare / drag / alley-oop; phone review of the huddle (390 px screenshots). Done: commentary in e047816; phone review: huddle buttons and lineup selects raised to 40-44 px tap height (styles.css end, phone only), browser-f2 47/47, no sideways overflow. Notes button overlaps box-score rows (not changed).
+- [x] F2.8d (Sonnet -> Opus review) 10-season balance test (minutes, scoring, star usage) vs main. Done: PBL16 snapshot, SEED=21, 10 seasons each on src-main and src; league FG% 47.5/47.6, 3P% 35.9/36.2, ppg 104.5/104.7, pace 95.4/95.2, scoring leader 29.5/30.0, top PER 33.2/32.8, injuries 248/247, starter mpg 27.3/27.2; all within seed noise, no tuning. Table in claude/f2-live-game.md ("10-season check (F2.8d)"). Opus review: same as main within noise; playoff-minute gap is noise (top-10 min per playoff game swings 45-85 by season). Playoffs now rest gassed players later (F2.gasPo 45).
 
 ## G1 + G2 Talks + agents (after F1, or earlier)
 - [ ] G.1-G.7 (see roadmap)
@@ -60,3 +79,10 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [ ] G6 New players need time to gel (with or after F2)
 - [ ] G7 More contract tools
 - [ ] G8 Salary cap that moves
+
+## T1 Long team-building test (last, after G1-G8 + H1)
+- [ ] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins).
+- [ ] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report).
+- [ ] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`.
+- [ ] T1.4 (Opus) Read results, tune types that act the same or break balance.
+- [ ] T1.5 (Sonnet -> Haiku review) Re-run, notes for Kenneth.

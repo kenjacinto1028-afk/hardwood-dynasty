@@ -68,7 +68,11 @@ const FLAVOR = {
   'pbp.make': ['{name} → {shot} make', '{name} → {shot} good', '{name} → {shot} drops', '{name} → {shot} splashes in'],
   'pbp.miss': ['{name} → {shot} miss', '{name} → {shot} no good', '{name} → {shot} rims out', '{name} → {shot} bricked'],
   'pbp.blocked': ['{name} → {shot} blocked by {blocker}', '{name} → {shot} swatted by {blocker}', '{name} → {shot} rejected by {blocker}', '{name} → {shot} shut down by {blocker}'],
-  'pbp.turnover': ['Turnover: {name}', 'Turnover: {name} gives it away', 'Turnover: {name} loses the ball', 'Turnover: {name} coughs it up'],
+  'pbp.oop': ['{passer} lobs it up, {name} throws down the alley-oop', '{passer} lofts it to the rim and {name} finishes the alley-oop', 'Alley-oop from {passer} to {name}, a thunderous finish', '{name} goes up over the defense for the alley-oop from {passer}', '{passer} throws it high, {name} catches and slams the alley-oop'],
+  'pbp.play.slip': ['Slip screen', 'Quick slip to the rim', 'Slip off the screen, straight to the basket', 'Slip action, ball to the paint'],
+  'pbp.play.flare': ['Flare screen', 'Flare off the screen for the three', 'Flare action, shooter comes open', 'Flare curl to the arc'],
+  'pbp.play.drag': ['Drag screen', 'Early drag screen in transition', 'Drag action, quick pull-up look', 'Drag screen and an early attack'],
+  'pbp.turnover': ['Turnover: {name}','Turnover: {name} gives it away', 'Turnover: {name} loses the ball', 'Turnover: {name} coughs it up'],
   // v25.7 coach's position read (league.js positionRead; seed = team + position + season). {pos} {name} {n} {arch}
   'pr.core': ['Built around {name} at {pos}: add {arch} who complements him, not a starter who takes his minutes'],
   'pr.thin': ['Thin at {pos} ({n} in the rotation): we need {arch}'],
@@ -275,6 +279,11 @@ const FLAVOR = {
   'fd.retire.nat.calm': ['After {yrs} seasons, {name} is calling it a career.', '{name} retires after {yrs} seasons. A career worth remembering.', 'Hang up the sneakers: {name} retires after {yrs} years in the league.', '{name} retires after {yrs} seasons. What a career.'],
   'fd.retire.team.hype': ['Thank you, {name}. Forever a {team} legend.', 'Retirement day for {name}. The {team} will always remember him.', 'Congrats on a great career, {name}. You will always be part of the {team}.', 'Thank you, {name}. A {team} legend.'],
   'fd.jersey.team.hype': ['Retiring number {num}: {name} is a {team} legend forever!', 'Number {num} is up in the rafters. {name} gave the {team} everything.', 'The {team} honor {name} with the retired number {num}. Forever.', 'Number {num} goes to the rafters. {name}, forever a {team} legend.'],
+  'pbp.hot': ['{name} is heating up', '{name} has the hot hand', '{name} is on fire', '{name} can do no wrong right now', '{name} is rolling, and everyone keeps going to him'],
+  'pbp.cold': ['{name} has gone cold', '{name} cannot find the net', '{name} is off target right now', '{name} has missed his last few tries', '{name} is ice cold out there'],
+  'pbp.crowd': ['The {team} crowd is on its feet: {run}-0 run', 'The building is shaking: {team} on a {run}-0 run', 'The {team} fans are loud now: {run}-0 run', '{team} have roared back with a {run}-0 run', 'The crowd is into it: {team} on a {run}-0 run'],
+  'pbp.clutch': ['Clutch time: under two minutes, {diff} points apart', 'Crunch time: under two minutes, {diff} points apart', 'Under two minutes to play, and only {diff} points apart', 'Final two minutes: the game is {diff} points apart', 'Late and close: under two minutes, {diff} points apart'],
+  'pbp.tired': ['{name} looks gassed', '{name} is running on empty', '{name} looks tired and slow', '{name} is laboring up the floor', '{name} needs a breather'],
   'pbp.steal': ['Turnover: {name} (stolen by {stealer})', 'Turnover: {stealer} steals it from {name}', 'Turnover: {name} picked off by {stealer}', 'Turnover: {stealer} jumps the pass from {name}'],
   // v38 All-Star Weekend contests (league.js runContests; seed = season * 7 + kind)
   'asw.three': ['{name} ({team}) wins the Three-Point Contest with {pts} in the final', '{name} ({team}) is your Three-Point Contest champion: {pts} points in the final round', 'Splash: {name} ({team}) takes the Three-Point Contest, {pts} in the final', '{name} ({team}) catches fire and wins the Three-Point Contest ({pts} in the final)'],
@@ -766,6 +775,13 @@ const FIT_C = new WeakMap(), SR_C = new WeakMap();
 // Game balance: night-to-night swings, how much a big lead relaxes the leader (and pushes the trailer), team chemistry weight
 const ENG = { zone: { dunk: 0.80, lay: 0.55, paint: 0.44, mid: 0.445, tp: 0.350 }, sysD: { switch: -0.003, rim: 0.0045, pressure: -0.001 }, rebSlope: 0.003, grudge: 1.5, rival: 1.0, dLoad: 20, useTax: 1.0, drift: 0.004, knee: 85, kneeSlope: 0.5, sys: { pace: -0.0005, motion: 0.006, iso: 0, inside: -0.005 }, pace: 0.93, tov: 0.113, tovSlope: 0.018, slope: 1.3, formSd: 0.22, teamNight: 2.2, relax: 0.005, relaxCap: 0.09, relaxFrom: 8, chem: 1, b2bO: 0.8, b2bD: 0.6, b2bInj: 1.25, hurtBase: 1.5, hurtPer: 1.5, hurtInj: 1.5, aggr: 0.04, ato: 0.03, hackFt: 37, hackStart: 0.15, ftA: 0.30, ftB: 0.0068, mix: { rim: 0.833, post: 1.59, mid: 0.686, tp: 1.145, corner: 0.85 }, c3: 0.034, atb3: 0.005, bg: { tp: [42, 18, 0.08], mid: [38, 18, 0.2] }, tpSlope: 0.0036, orbPow: 1.1, drbPow: 1.0, rebPos: [0.9, 0.92, 1, 1.05, 1.12], teamReb: 0.06, blkK: 1.9, blkPow: 1.2, blkSel: 1.6, shareCap: 0.25, shareK: 5 };   // v36a: shareCap / shareK (shot share past which a shot is passed on), useTax 0.5 -> 1.0 (volume costs more efficiency): top usage 40-47% -> 36-38.5%, top PER 36.5-40.2 -> 34.9-36.4 (one season from the S10 save, SEED 21-23)   // v32b blocks: was 1 / 1.4 / 2.2 (6 players at 1.5+ BPG, 2.6 a team)   // v32b: rebound / block shares (tuned below)   // v25.4: big-man gate, lower 3P%   // v25.2: shot mix and three-point zone offsets   // v24.8: after-timeout play bonus, hack-a-player   // v24.7: playing hurt   // v24.6: back-to-back fatigue
 // v27 K5: the coach's sliders tilt what his system wants (more threes -> shooting, crash -> offensive boards, motion -> passing / IQ, iso -> handle / draw, gamble -> steals, pack paint -> blocks, run off the line -> perimeter D, pace -> speed)
+// F2 live game feel (claude/f2-live-game.md): hot / cold hand (heat = shots made above their make chance, fading), energy (drains on the
+// floor, comes back on the bench; costs only below enKnee), home crowd on a run, clutch composure. Heat has mean 0 and AI stints keep
+// energy above the knee, so season stats stay put.
+const F2 = { hotMk: 0.015, hotUse: 0.1, hotDecay: 0.85, hot: 0.8, cold: -1.0, gas: 58, gasPo: 45, enDrain: 1.6, enRegen: 4, enKnee: 75, enMk: 0.0008, enDef: 0.0005, crowd: 0.006, crowdRun: 8, clutchK: 0.012, clutchPo: 1.5, roadPo: 0.004 };
+function heatOf(g, id) { return (g && g.hh && g.hh[id]) || 0; }
+function enOf(g, id) { return g && g.en && g.en[id] != null ? g.en[id] : 100; }
+function enCost(g, id) { const e = enOf(g, id); return e < F2.enKnee ? F2.enKnee - e : 0; }
 const SL_W_C = new WeakMap();
 function slWeights(coach) {
   if (ENG_TICK) { const y = SL_W_C.get(coach); if (y && y.tick === ENG_TICK) return y; }
@@ -1454,6 +1470,7 @@ function subState(g, quarter, clock, margin, ot) {
 }
 function inTrouble(g, p, quarter, clock) {
   const pf = g.st[p.id][IX.pf], ftc = g.late ? g.late.ft : 'normal', big = g.stars && g.stars.has(p.id) ? 1 : 0;   // coaches ride their stars one foul longer
+  if (g.en && enOf(g, p.id) < (g.po ? F2.gasPo : F2.gas) && !(quarter >= 4 && clock <= 120)) return true;   // F2 polish: gassed players get a breather (not in crunch time)
   if (quarter < 4 && pf >= quarter + (ftc === 'ride' ? 2 : 1) + big) return true;
   if (quarter === 4 && pf >= 5 && clock > (ftc === 'sit' ? 420 : ftc === 'ride' ? 180 : 300)) return true;
   return false;
@@ -1711,15 +1728,19 @@ const PLAYS = {
   cut:    { n: 'Cut', s: 'Cut', mix: { dunk: 2.0, lay: 2.0, paint: 0.6, mid: 0.1, tp: 0.05 }, ast: 1.5, tov: 1.02, mk: 0.02 },
   horns:  { n: 'Horns', s: 'Horns', mix: { dunk: 1.0, lay: 1.0, paint: 1.0, mid: 1.15, tp: 1.05 }, ast: 1.1, tov: 1.0, mk: 0 },
   kick:   { n: 'Post entry kick-out', s: 'Kick-out', mix: { dunk: 0.3, lay: 0.6, paint: 0.4, mid: 0.8, tp: 2.5 }, ast: 1.5, tov: 1.04, mk: 0.006 },
+  // F2: slip screen (screener cuts early), flare screen (shooter drifts for a three), drag screen (quick early-offense PnR)
+  slip:   { n: 'Slip screen', s: 'Slip', mix: { dunk: 2.2, lay: 1.9, paint: 0.7, mid: 0.2, tp: 0.06 }, ast: 1.4, tov: 1.0, mk: 0.012 },
+  flare:  { n: 'Flare screen', s: 'Flare', mix: { dunk: 0.1, lay: 0.3, paint: 0.4, mid: 1.2, tp: 2.5 }, ast: 1.4, tov: 0.9, mk: 0.004 },
+  drag:   { n: 'Drag screen', s: 'Drag', mix: { dunk: 0.9, lay: 1.3, paint: 0.9, mid: 0.9, tp: 1.4 }, ast: 0.95, tov: 1.04, mk: 0.006 },
   trans:  { n: 'Transition', s: 'Trans', mix: null, ast: 1, tov: 1, mk: 0 }
 };
-const PLAY_KEYS = ['pnr', 'roll', 'pop', 'iso', 'post', 'spot', 'screen', 'dho', 'cut', 'horns', 'kick'];
+const PLAY_KEYS = ['pnr', 'roll', 'pop', 'iso', 'post', 'spot', 'screen', 'dho', 'cut', 'horns', 'kick', 'slip', 'flare', 'drag'];
 // base playbook by offensive system (relative frequencies)
 const PB_SYS = {
-  pace:   { pnr: 18, roll: 7, pop: 6, iso: 6, post: 3, spot: 17, screen: 7, dho: 7, cut: 6, horns: 5, kick: 3 },
-  inside: { pnr: 12, roll: 8, pop: 3, iso: 6, post: 17, spot: 10, screen: 5, dho: 6, cut: 8, horns: 7, kick: 10 },
-  motion: { pnr: 12, roll: 6, pop: 5, iso: 4, post: 7, spot: 12, screen: 14, dho: 11, cut: 12, horns: 10, kick: 4 },
-  iso:    { pnr: 17, roll: 6, pop: 4, iso: 18, post: 8, spot: 12, screen: 5, dho: 5, cut: 5, horns: 4, kick: 4 }
+  pace:   { pnr: 18, roll: 7, pop: 6, iso: 6, post: 3, spot: 17, screen: 7, dho: 7, cut: 6, horns: 5, kick: 3, slip: 4, flare: 4, drag: 8 },
+  inside: { pnr: 12, roll: 8, pop: 3, iso: 6, post: 17, spot: 10, screen: 5, dho: 6, cut: 8, horns: 7, kick: 10, slip: 4, flare: 3, drag: 3 },
+  motion: { pnr: 12, roll: 6, pop: 5, iso: 4, post: 7, spot: 12, screen: 14, dho: 11, cut: 12, horns: 10, kick: 4, slip: 5, flare: 5, drag: 4 },
+  iso:    { pnr: 17, roll: 6, pop: 4, iso: 18, post: 8, spot: 12, screen: 5, dho: 5, cut: 5, horns: 4, kick: 4, slip: 3, flare: 3, drag: 5 }
 };
 const PB_ADJ = [0, 0.5, 1, 1.6, 2.3], PB_ADJ_LBL = ['Never', 'Less', 'Normal', 'More', 'A lot'];   // your sliders (t.pbAdj)
 // who fits a play (about 1 for a typical rotation player)
@@ -1733,9 +1754,12 @@ const PF = {
   screen: p => (p.pos <= 2 ? 1 : 0.3) * Math.pow(Math.max(10, Math.max(p.tp, p.mid)) / 60, 3) * Math.max(20, p.spd) / 60,
   dho: p => (p.pos <= 2 ? 1 : 0.3) * Math.pow(Math.max(10, Math.max(p.fin, p.mid, p.tp)) / 60, 2.5),
   cut: p => Math.pow(Math.max(10, p.fin) / 60, 2.5) * (p.spd + p.vrt) / 120,
+  slip: p => (p.pos >= 3 ? 1 : 0.2) * Math.pow(Math.max(10, 0.3 * p.fin + 0.25 * p.vrt + 0.15 * (60 + physZ(p).h * 10) + 0.3 * p.spd) / 60, 3),
+  flare: p => (p.pos <= 3 ? 1 : 0.4) * Math.pow(Math.max(10, p.tp) / 60, 4) * (0.5 + p.t3 / 100) * (0.5 + (p.tcs || 55) / 110),
+  drag: p => Math.pow(Math.max(5, p.tbd || 50) / 50, 1.5) * Math.pow(Math.max(10, p.hnd) / 60, 1.5) * Math.pow(Math.max(10, Math.max(p.fin, p.mid, p.tp)) / 60, 1),
   horns: p => 1, kick: p => Math.pow(Math.max(10, p.tp) / 60, 4) * (0.5 + p.t3 / 100)
 };
-const PF_REF = { pnr: 2.7, roll: 1.2, pop: 0.75, iso: 3.3, post: 1.4, spot: 2.1, screen: 2.0, dho: 1.65, cut: 1.8, horns: 1, kick: 2.1 };   // a typical team's best two
+const PF_REF = { pnr: 2.7, roll: 1.2, pop: 0.75, iso: 3.3, post: 1.4, spot: 2.1, screen: 2.0, dho: 1.65, cut: 1.8, horns: 1, kick: 2.1, slip: 1.1, flare: 1.7, drag: 2.7 };   // a typical team's best two
 function playbookOf(league, g) {
   const sys = PB_SYS[g.coach.off] || PB_SYS.motion, rot = g.players.filter(p => (g.target[p.id] || 0) > 0);
   const adj = lgU(league) === g.t.id && g.t.pbAdj ? g.t.pbAdj : null, w = {};
@@ -1753,15 +1777,15 @@ const COVS = ['drop', 'switch', 'hedge', 'blitz', 'ice'];
 const COV_LBL = { drop: 'Drop', switch: 'Switch', hedge: 'Hedge', blitz: 'Blitz', ice: 'Ice', zone: 'Zone' };   // zone: live coaching only (not in COVS, so AI coaches never pick it)
 const COV_TXT = { drop: 'Big sags back to protect the rim: gives up pick-and-pop threes and pull-ups', switch: 'Switch the screen: kills off-screen shooting, gives up isolations and post mismatches', hedge: 'Big jumps out on the ball handler: slows him, the roll man gets space', blitz: 'Trap the ball handler: forces turnovers, gives up the roll man and cuts', ice: 'Push side pick-and-rolls to the baseline: a middle ground' , zone: '2-3 zone: packs the paint (fewer drives, post-ups and cuts), gives up open threes'};
 const COV_FX = {
-  drop:   { pnr: { mk: 0.006 }, roll: { mk: -0.025 }, pop: { mk: 0.03 }, dho: { mk: 0.01 }, cut: { mk: -0.01 } },
-  switch: { pnr: { mk: -0.01 }, roll: { mk: -0.015 }, pop: { mk: -0.01 }, iso: { mk: 0.015 }, post: { mk: 0.02 }, screen: { mk: -0.025 }, dho: { mk: -0.012 } },
-  hedge:  { pnr: { mk: -0.015, tov: 1.06 }, roll: { mk: 0.015 }, pop: { mk: 0.012 }, dho: { mk: -0.006 } },
-  blitz:  { pnr: { mk: -0.03, tov: 1.15 }, roll: { mk: 0.03 }, cut: { mk: 0.02 }, pop: { mk: 0.015 }, kick: { mk: 0.01 }, spot: { mk: 0.004 } },
-  ice:    { pnr: { mk: -0.01 }, roll: { mk: -0.006 }, pop: { mk: 0.006 }, spot: { mk: 0.004 } },
+  drop:   { pnr: { mk: 0.006 }, roll: { mk: -0.025 }, pop: { mk: 0.03 }, dho: { mk: 0.01 }, cut: { mk: -0.01 }, slip: { mk: -0.015 }, flare: { mk: 0.015 }, drag: { mk: 0.006 } },
+  switch: { pnr: { mk: -0.01 }, roll: { mk: -0.015 }, pop: { mk: -0.01 }, iso: { mk: 0.015 }, post: { mk: 0.02 }, screen: { mk: -0.025 }, dho: { mk: -0.012 }, slip: { mk: -0.01 }, flare: { mk: -0.02 } },
+  hedge:  { slip: { mk: 0.02 }, pnr: { mk: -0.015, tov: 1.06 }, roll: { mk: 0.015 }, pop: { mk: 0.012 }, dho: { mk: -0.006 } },
+  blitz:  { slip: { mk: 0.03 }, drag: { mk: 0.01 }, pnr: { mk: -0.03, tov: 1.15 }, roll: { mk: 0.03 }, cut: { mk: 0.02 }, pop: { mk: 0.015 }, kick: { mk: 0.01 }, spot: { mk: 0.004 } },
+  ice:    { flare: { mk: 0.01 }, pnr: { mk: -0.01 }, roll: { mk: -0.006 }, pop: { mk: 0.006 }, spot: { mk: 0.004 } },
   zone:   { pnr: { mk: -0.012 }, roll: { mk: -0.02 }, iso: { mk: -0.02 }, post: { mk: -0.03, tov: 1.06 }, cut: { mk: -0.025 }, dho: { mk: -0.006 }, spot: { mk: 0.022 }, kick: { mk: 0.028 }, pop: { mk: 0.018 }, screen: { mk: 0.012 }, horns: { mk: 0.006 } }
 };
 // how the offense leans against a coverage (scaled by the offensive coach)
-const COV_OFF = { switch: { post: 1.3, iso: 1.25, screen: 0.8 }, blitz: { roll: 1.35, pop: 1.3, pnr: 0.85 }, drop: { pop: 1.2, pnr: 1.1 }, hedge: { roll: 1.15 }, ice: {}, zone: { spot: 1.35, kick: 1.3, pop: 1.15, screen: 1.1, iso: 0.8, post: 0.75, cut: 0.8 } };
+const COV_OFF = { switch: { post: 1.3, iso: 1.25, screen: 0.8 }, blitz: { slip: 1.3, roll: 1.35, pop: 1.3, pnr: 0.85 }, drop: { flare: 1.15, pop: 1.2, pnr: 1.1 }, hedge: { roll: 1.15 }, ice: {}, zone: { spot: 1.35, kick: 1.3, pop: 1.15, screen: 1.1, iso: 0.8, post: 0.75, cut: 0.8 } };
 function coachCov(c) { if (c && c.cov && COVS.includes(c.cov)) return c.cov; const h = (((((c && c.id) || 1) * 2246822519) >>> 0) ^ 0x27d4eb2d) >>> 0, r = (h % 100) / 100;
   return c && c.def === 'switch' ? (r < 0.7 ? 'switch' : 'hedge') : c && c.def === 'pressure' ? (r < 0.5 ? 'blitz' : 'hedge') : (r < 0.75 ? 'drop' : 'ice'); }
 function covOf(league, t) { return lgU(league) === t.id && t.cov && COVS.includes(t.cov) ? t.cov : coachCov(t.coach); }
@@ -1951,6 +1975,8 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   // v24.8 late game: settings, timeouts (7 a game, 2 more per overtime), runs, intentional fouls
   for (const [g, o] of [[H, A], [A, H]]) { g.late = lateOf(league, g.t); g.tos = 7; g.toUsed = 0; g.toLate = 0; g.run = 0; g.ifl = 0; g.hacks = 0; g.atoNext = false; }
   H.oppHack = A.late.hack; A.oppHack = H.late.hack;
+  for (const g of [H, A]) { g.po = !!playoff; g.hh = {}; g.en = {}; g.hx = {}; g.em = {}; for (const p of g.players) g.en[p.id] = 100; g.crowdAt = -1; }   // F2
+  let clutchSaid = false;
   const sides = [H, A];
   // v25.2: playbooks, pick-and-roll coverages, what each defense has seen, playoff adjustments carried from the last game, and the
   // play-by-play log (your team's games only)
@@ -1969,7 +1995,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   const hlAdd = x => { HL.push(x); HL.sort((a, b) => b[0] - a[0]); if (HL.length > 4) HL.length = 4; };
   // v32c: record substitutions in the timeline and as play-by-play lines (flag 'u')
   const subLog = (q, clock) => { for (const g of [H, A]) { const d = tlNote(g, elapsed); if (d && LOG) { const nmL = ids => ids.map(id => nm(league.players[id])).join(', '); logE(q, clock, g === H ? 0 : 1, `${g.t.abbr} sub: ${nmL(d.ins)} in${d.outs.length ? ' for ' + nmL(d.outs) : ''}`, 'u', 0, [...onCourt(H).map(p => p.id), ...onCourt(A).map(p => p.id)], 0); } } };
-  const PLUR = { pnr: 'pick-and-rolls', roll: 'rolls to the rim', pop: 'pick-and-pops', iso: 'isolations', post: 'post-ups', spot: 'spot-ups', screen: 'off-screen looks', dho: 'handoffs', cut: 'cuts', horns: 'horns sets', kick: 'kick-outs', trans: 'transition' };
+  const PLUR = { pnr: 'pick-and-rolls', roll: 'rolls to the rim', pop: 'pick-and-pops', iso: 'isolations', post: 'post-ups', spot: 'spot-ups', screen: 'off-screen looks', dho: 'handoffs', cut: 'cuts', horns: 'horns sets', kick: 'kick-outs', slip: 'slip screens', flare: 'flare screens', drag: 'drag screens', trans: 'transition' };
   // a defense reacts to what is hurting it (at timeouts and quarter breaks); smarter coaches react sooner and pick the right counter more often
   function adjustD(g, o, q, clock) {
     if (g.covFixed) return;
@@ -1986,6 +2012,9 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
       const x = g.seen[worst], used = who(x[2]);
       let nc = null;
       if (worst === 'pnr') nc = g.cov === 'hedge' ? 'blitz' : g.cov === 'blitz' ? 'hedge' : (R() < 0.3 + sk * 0.4 ? 'blitz' : 'hedge');
+      else if (worst === 'slip') nc = g.cov === 'drop' ? 'ice' : 'drop';   // F2
+      else if (worst === 'flare') nc = g.cov === 'switch' ? 'hedge' : 'switch';
+      else if (worst === 'drag') nc = g.cov === 'hedge' ? 'blitz' : 'hedge';
       else if (worst === 'roll') nc = g.cov === 'drop' ? 'ice' : 'drop';
       else if (worst === 'pop' || worst === 'kick' || (worst === 'spot' && g.cov === 'drop')) nc = g.cov === 'switch' ? 'hedge' : 'switch';
       else if (worst === 'screen') nc = g.cov === 'switch' ? 'hedge' : 'switch';
@@ -2059,6 +2088,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
     if (ot) for (const g of sides) { g.tos += 2; g.toLate = 0; }
     else if (quarter <= 3) for (const g of sides) if (g.tos > 4 && R() < 0.55) { g.tos--; g.toUsed++; logE(quarter, len, g === H ? 0 : 1, `Timeout ${g.t.abbr}`, 't'); }   // routine timeouts (no effect on play)
     for (const g of sides) g.hk.on = false;
+    if (quarter >= 2) for (const g of sides) { for (const id in g.hh) g.hh[id] *= 0.5; const up = quarter === 3 ? 15 : 6; for (const id in g.en) g.en[id] = Math.min(100, g.en[id] + up); }   // F2: breaks cool the hand and rest the legs
     if (quarter >= 2) { adjustD(H, A, quarter, len); adjustD(A, H, quarter, len); }   // v25.2: quarter breaks and halftime
     poss = ot ? (R() < 0.5 ? 0 : 1) : (quarter === 1 || quarter === 4 ? firstPoss : 1 - firstPoss);
     const startH = H.pts, startA = A.pts;
@@ -2127,14 +2157,15 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
       }
       if (secs > clock) secs = clock;
       clock -= secs; elapsed += secs;
-      for (const g of sides) for (const p of onCourt(g)) g.st[p.id][IX.min] += secs;
+      for (const g of sides) { const on = g.court; for (const p of g.players) { const i = on.indexOf(p); if (i >= 0) { g.st[p.id][IX.min] += secs; g.en[p.id] = Math.max(0, g.en[p.id] - secs / 60 * F2.enDrain * (1 - 0.15 * trc(p, 'mot'))); if (LOG && g.en[p.id] < (g.em[p.id] == null ? 100 : g.em[p.id])) g.em[p.id] = g.en[p.id]; } else if (g.en[p.id] < 100) g.en[p.id] = Math.min(100, g.en[p.id] + secs / 60 * F2.enRegen); } }   // F2: energy
       orebPoss = false; pushTeam = null;
       const involved = new Set();
       const pmH = H.pts, pmA = A.pts, onH = onCourt(H), onA = onCourt(A);
       { const d = H.pts - A.pts; if (d > (H.maxLead || 0)) H.maxLead = d; if (-d > (A.maxLead || 0)) A.maxLead = -d; }
       let switchPoss = true;
 
-      const weights = offC.map(p => usage(off, p));
+      const weights = offC.map(p => usage(off, p) * (1 + F2.hotUse * Math.max(0, heatOf(off, p.id))));   // F2: teammates look for the hot hand
+      let f2Note = null;
       { const avgW = weights.reduce((x, y) => x + y, 0) / weights.length; for (let i = 0; i < weights.length; i++) weights[i] = Math.min(weights[i], avgW * 2.1); }
       // Primary ball handler for this possession: the offense runs through ball-dominant players (more so in an isolation system)
       const dom = offC.map(p => domWeight(off, p));
@@ -2210,7 +2241,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             let shooter;
             // v25.2: the play decides who shoots: the handler in a pick-and-roll, the best isolation scorer, a roll man, a popper, a spot-up shooter...
             if (forceShooter) { shooter = forceShooter; self = forceShooter.id === handler.id || play === 'iso'; }
-            else if (play === 'pnr') { self = self || R() < 0.75; shooter = self ? handler : wpick(mates0, mw()); }
+            else if (play === 'pnr' || play === 'drag') { self = self || R() < 0.75; shooter = self ? handler : wpick(mates0, mw()); }
             else if (play === 'iso') { shooter = wpick(offC, offC.map((p, i) => weights[i] * PF.iso(p))); self = true; }
             else if (play && PF[play] && play !== 'dho' && play !== 'horns') { self = false; shooter = wpick(mates0, mates0.map(p => weights[offC.indexOf(p)] * Math.pow(Math.max(0.05, PF[play](p)), 0.8))); }
             else shooter = self ? handler : wpick(mates0, mw());
@@ -2276,6 +2307,10 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             if (!self && (type === 'tp' || type === 'mid')) pm += ((shooter.tcs || 55) - 55) * 0.0004 * (OX.cs || 1);   // catch-and-shoot specialists hit assisted jumpers
             if (clutchTime) pm += ((shooter.tcl || 55) - 55) * 0.0008;                                       // some players want the big shot
             if (transition && (type === 'dunk' || type === 'lay')) pm += 0.05;
+            // F2: hot / cold hand, tired legs (his and his man's), home crowd on a run, clutch composure (and playoff road nerves)
+            pm += F2.hotMk * clamp(heatOf(off, shooter.id), -1.5, 1.5) - F2.enMk * enCost(off, shooter.id) + F2.enDef * enCost(def, defender.id);
+            if (off.isHome && off.run >= F2.crowdRun) pm += F2.crowd;
+            if (clutchTime) { pm += F2.clutchK * (playoff ? F2.clutchPo : 1) * (((shooter.iq || 58) - 58) / 40 + ((shooter.tcl || 55) - 55) / 50); if (playoff && !off.isHome) pm -= F2.roadPo; }
             if (off.isHome) pm += 0.008 + ((off.t.hype == null ? 50 : off.t.hype) - 50) * 0.0001;   // a hyped crowd helps a little
             pm += (off.coach.ro - 60) * 0.0005 - (def.coach.rd - 60) * 0.0005;
             { const dd = slD(def.coach); pm += (inside ? -SL_FX.help.rimMk * dd.help : type === 'tp' ? SL_FX.help.tpMk * dd.help : 0) + SL_FX.gamble.mk * Math.max(0, dd.gamble) + SL_FX.ball.defIso * Math.max(0, -dd.ball); if (quarter >= 4) pm += SL_FX.depth.q4 * (slDep(off.coach) - slDep(def.coach)); }   // v27 K2: pack the paint vs run off the line; gambling breakdowns; iso teams' role players drift on defense
@@ -2296,6 +2331,10 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             if (fouled) { def.st[fouler.id][IX.pf]++; def.qFouls++; if (def.st[fouler.id][IX.pf] >= 6) def.out.add(fouler.id); involved.add(fouler.id); }
             let blocked = !fouled && R() < pBlk;
             let made = !blocked && R() < (fouled ? pm * 0.45 : pm);
+            if (!fouled) { const h0 = heatOf(off, shooter.id), h1 = h0 * F2.hotDecay + (made ? 1 : 0) - pm; off.hh[shooter.id] = h1;   // F2: heat
+              if (h1 >= F2.hot && h0 < F2.hot) f2Note = ['h', shooter]; else if (h1 <= F2.cold && h0 > F2.cold) f2Note = ['k', shooter];
+              if (LOG && f2Note && f2Note[1] === shooter) off.hx[shooter.id] = f2Note[0] === 'h' ? 1 : (off.hx[shooter.id] || -1);   // F2: peak heat tag (1 hot ever, -1 cold only)
+              if (typeof F2_TALLY !== 'undefined' && F2_TALLY) { const T = F2_TALLY, k = h0 >= F2.hot ? 'hot' : h0 <= F2.cold ? 'cold' : 'mid'; T[k] = T[k] || [0, 0]; T[k][0]++; if (made) T[k][1]++; const e = enOf(off, shooter.id), ek = e < F2.enKnee ? 'tired' : 'fresh'; T[ek] = (T[ek] || 0) + 1; } }
             const st = off.st[shooter.id];
             let astBy = null, rebBy = null, rebO = false, ft0 = 0, ftN = 0;
             if (blocked) { def.st[blocker.id][IX.blk]++; involved.add(blocker.id); }
@@ -2335,8 +2374,8 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
               else if (blocked) hl(3.5 + (type === 'dunk' || type === 'lay' ? 1 : 0), 'B', blocker.id, shooter.id);
               if (LOG) shotX = zone * 10 + ti; }
             usedBy = shooter;
-            if (LOG) { const SN = { dunk: 'dunk', lay: 'layup', paint: shooter.tps * sw.postSk >= floatW * 4 * sw.floatSk ? 'post hook' : 'floater', mid: 'mid-range jumper', tp: (zone === 9 || zone === 13) ? 'corner 3PT' : '3PT' }[type];
-              desc = `${setN ? setN + ' · ' : ''}${play && play !== 'trans' ? PLAYS[play].n + ': ' : play === 'trans' ? 'Transition: ' : fromOreb ? (putback ? 'Putback: ' : 'Second chance: ') : ''}${fl(made ? 'pbp.make' : blocked ? 'pbp.blocked' : 'pbp.miss', { name: nm(shooter), shot: SN, blocker: blocked ? nm(blocker) : '' }, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3)}${made && fouled ? ', and-one ' + (st[IX.ftm] - ft0) + '/1' : !made && fouled ? ` (fouled by ${nm(fouler)}, ${st[IX.ftm] - ft0}/${ftN} FT)` : ''}${astBy ? ` (ast. ${nm(astBy)})` : ''}${rebBy ? ` · ${rebO ? 'offensive rebound' : 'rebound'} ${nm(rebBy)}` : ''}`; }
+            if (LOG) { const SN = { dunk: astBy && (play === 'roll' || play === 'slip' || play === 'cut' || (setN && /inbound|lob/i.test(setN))) ? 'alley-oop' : 'dunk', lay: 'layup', paint: shooter.tps * sw.postSk >= floatW * 4 * sw.floatSk ? 'post hook' : 'floater', mid: 'mid-range jumper', tp: (zone === 9 || zone === 13) ? 'corner 3PT' : play === 'iso' && self && ((shooter.id + Math.round(clock)) & 1) ? 'step-back 3PT' : '3PT' }[type];
+              desc = `${setN ? setN + ' · ' : ''}${play && play !== 'trans' ? (play === 'slip' || play === 'flare' || play === 'drag' ? fl('pbp.play.' + play, {}, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3) : PLAYS[play].n) + ': ' : play === 'trans' ? 'Transition: ' : fromOreb ? (putback ? 'Putback: ' : 'Second chance: ') : ''}${made && SN === 'alley-oop' && astBy ? fl('pbp.oop', { name: nm(shooter), passer: nm(astBy) }, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3) : fl(made ? 'pbp.make' : blocked ? 'pbp.blocked' : 'pbp.miss', { name: nm(shooter), shot: SN, blocker: blocked ? nm(blocker) : '' }, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3)}${made && fouled ? ', and-one ' + (st[IX.ftm] - ft0) + '/1' : !made && fouled ? ` (fouled by ${nm(fouler)}, ${st[IX.ftm] - ft0}/${ftN} FT)` : ''}${astBy ? ` (ast. ${nm(astBy)})` : ''}${rebBy ? ` · ${rebO ? 'offensive rebound' : 'rebound'} ${nm(rebBy)}` : ''}`; }
           }
         }
       }
@@ -2350,6 +2389,13 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
       if (LOG && desc) { const ev = []; for (const [id, g, a0] of snapE) { const a1 = g.st[id]; for (let i = 0; i < 14; i++) { const d = a1[i + 1] - a0[i]; if (d) ev.push(id, i + 1, d); } }
         const sc = (off.pts - (off === H ? pmH : pmA)) > 0, cl = quarter >= 4 && clock <= 300 && Math.abs(H.pts - A.pts) <= 5;
         logE(quarter, clock, off === H ? 0 : 1, desc, (sc ? 's' : '') + (cl ? 'c' : ''), ev.length ? ev : 0, LOG ? [...onH.map(p => p.id), ...onA.map(p => p.id)] : null, secs, shotX, play ? [play, handler ? handler.id : 0, kickFrom, def.cov || '', def.dbl != null ? def.dbl : 0] : null); }
+      if (LOG) {   // F2: hot / cold hand, crowd, clutch time
+        const sd = g => g === H ? 0 : 1, sdd = quarter * 100000 + Math.round(clock) * 100 + H.pts;
+        if (f2Note) logE(quarter, clock, sd(off), fl(f2Note[0] === 'h' ? 'pbp.hot' : 'pbp.cold', { name: nm(f2Note[1]), team: off.t.abbr }, sdd), f2Note[0]);
+        if (H.run >= F2.crowdRun && H.crowdAt !== H.pts - H.run) { H.crowdAt = H.pts - H.run; logE(quarter, clock, 0, fl('pbp.crowd', { team: H.t.abbr, run: H.run }, sdd), 'w'); }
+        for (const g of [off, def]) for (const p of onCourt(g)) if (g.en[p.id] < 60 && !(g.tiredSaid || (g.tiredSaid = {}))[p.id]) { g.tiredSaid[p.id] = 1; logE(quarter, clock, sd(g), fl('pbp.tired', { name: nm(p) }, sdd + p.id), 'f'); break; }   // F2: a gassed player, once a game
+        if (!clutchSaid && quarter >= 4 && clock <= 120 && Math.abs(H.pts - A.pts) <= 6) { clutchSaid = true; logE(quarter, clock, -1, fl('pbp.clutch', { diff: Math.abs(H.pts - A.pts) }, sdd), 'C'); }
+      }
       injuryCheck(off, involved); injuryCheck(def, involved);
       if (switchPoss) poss = 1 - poss;
     }
@@ -2382,7 +2428,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   game.pt = { [H.t.id]: H.ppt, [A.t.id]: A.ppt }; game.ptP = Object.assign({}, H.pptP, A.pptP);
   game.cov = [H.cov0 + (H.cov !== H.cov0 ? '>' + H.cov : ''), A.cov0 + (A.cov !== A.cov0 ? '>' + A.cov : '')];
   game.tl = [H.tl || null, A.tl || null];   // v32c: rotation timeline (kept for your games and recent league games)
-  if (LOG) game.pbp = LOG;
+  if (LOG) { game.pbp = LOG; const f2 = {}; for (const g of [H, A]) for (const p of g.players) { const e = g.em[p.id], h = g.hx[p.id] || 0; if (e != null && (e < 70 || h)) f2[p.id] = [Math.round(e), h]; } if (Object.keys(f2).length) game.f2 = f2; }   // F2: end-of-game energy low + hot/cold tag (your games only)
   { // Phase 2: a go-ahead shot by the winner in the last 24 seconds (or of OT) is the game-winner, the night's top play
     const hg = hlGo, win = H.pts > A.pts ? 0 : 1;
     if (hg && hg[3] === win && hg[0] >= 4 && hg[1] <= 24) { for (let i = HL.length - 1; i >= 0; i--) if (HL[i][2] === hg[2] && HL[i][4] === hg[0] && HL[i][5] === Math.max(0, Math.round(hg[1]))) HL.splice(i, 1); hlAdd([20 + (hg[1] <= 3 ? 4 : 0), 'G', hg[2], hg[3], hg[0], Math.max(0, Math.round(hg[1])), hg[4], hg[5], hg[6], hg[7], hg[8], hg[9]]); }

@@ -19,6 +19,7 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | G8 | **Salary cap that moves** | Cap and tax line rise with league money, sometimes jump (spending sprees). Long deals become smart bets or traps. Big balance change. | Opus |
 | G9 | **Value depends on the team + smarter asks + deeper trade reasons** (Kenneth Dec 17) | No single fixed value: each team prices a player by its needs, status, GM and coach fit, archetype and relationships, so a team can overpay a player it really wants. Players and agents use leverage: an expiring player a team just traded for asks it for more (it already paid assets), and a player wanted by several teams holds firm. AI trades come from a team plan (needs + status + GM + coach strategy) and each deal shows its real "why". Builds on today's fit and need checks in trades (`fitCheck`, `dealView`). Pairs with G1 (asks) and G3 (trade talks). | Opus design + engine, Sonnet UI, Haiku text |
 
+| T1 | **Long team-building test** (last, after G1-G8 + H1) | 20-30 season sim test of how team status, GM types and coach types shape how teams are built: roster age / stars / depth, offseason signings, trades (who buys, who sells, grudges). Report per type, flag types that act the same or break balance, then tune. Tool `tools/t1-teambuild.js`, results `claude/t1-teambuild.md`. | Opus design + review, Sonnet build |
 ## Steps (Opus, Dec 17)
 **F4 Cleanup:** F4.1 delete `archive/` (Haiku) · F4.2 change log → `CHANGELOG.md` (Haiku) · F4.3 short README (Haiku) · F4.4 quick tests + bump `sw.js` (Sonnet)
 
@@ -31,6 +32,8 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 **G1 + G2 Talks + agents:** G.1 design doc for talks + agent memory (Opus) · G.2 more agencies + old-save upgrade (Sonnet) · G.3 agent relationship score + effects (Sonnet) · G.4 counter / bluff / deadline / walk-away in `negotiate` (Opus) · G.5 popup UI (Sonnet) · G.6 text (Haiku) · G.7 10-season FA balance test (Sonnet → Opus review)
 
 **G3-G8:** each starts with an Opus design step, split into steps then. G3 after F1; G6 with or after F2; G8 needs a 10-20 season test.
+
+**T1 Team-building test:** T1.1 design what to measure (Opus) · T1.2 sim + report tool (Sonnet) · T1.3 run 20-30 seasons, report (Sonnet) · T1.4 read results, tune GM / coach / status logic (Opus) · T1.5 re-run + notes for Kenneth (Sonnet → Haiku review)
 
 Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`.
 
@@ -47,6 +50,7 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 10. G7
 11. G8 (last, after a 10-20 season test)
 12. H1 (any time; UI-heavy, low risk)
+13. T1 (last: long team-building test after everything)
 
 ## Rules
 - Each feature: Opus writes plan + `TASK_STATE.md` steps, Sonnet builds one step at a time, Haiku reviews.

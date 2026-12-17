@@ -147,7 +147,7 @@ function newPlayer(L, pos, talent, age) { const p = genPlayer(pos, talent, age, 
 // League talent level (average of each team's top 8); used to keep shooting steady as ratings drift
 function setLgOvr(L) { const v = L.teams.map(t => { const r = rosterOf(L, t).sort((a, b) => b.ovr - a.ovr).slice(0, 8); return r.reduce((a, p) => a + p.ovr, 0) / Math.max(1, r.length); }); L.lgOvr = Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10; if (L.lgOvr0 == null) L.lgOvr0 = L.lgOvr; }
 // ---------- Contracts 2.0: agents, incentives, no-trade clauses, holdouts, rookie extensions ----------
-const AGENT_STYLE = { tough: { ask: 1.07, need: 1.03, txt: 'Tough: asks about 7% more and may hold out' }, fair: { ask: 1, need: 1, txt: 'Fair: close to market value' }, loyal: { ask: 0.98, need: 1, own: 0.94, txt: 'Loyal: gives his current team a discount (about 6%)' } };
+const AGENT_STYLE = { tough: { ask: 1.07, need: 1.03, psh: 0.8, txt: 'Tough: asks about 7% more and may hold out' }, fair: { ask: 1, need: 1, txt: 'Fair: close to market value' }, loyal: { ask: 0.98, need: 1, own: 0.94, psh: 0.3, txt: 'Loyal: gives his current team a discount (about 6%)' } };
 // v25.1: agent types. Style (tough / fair / loyal) is how he negotiates; kind is the size of his book and what he pushes for.
 // power broker 40-60 clients and most of the stars: leverage (steers clients toward his favorite teams and away from feuds), asks a bit high, stars may hold out.
 // mid-size 15-35. boutique 5-15: close attention, fewer holdouts, cares more about role and fit than the last dollar.
@@ -4540,7 +4540,7 @@ function extensionDeadline(L) {
       const hg = p.draftTid === t.id && ask >= mk(10);
       const extFits = [x0, x0 + 1].every(y => payNoFloor(L, t, y) + contractHit(ask, hg) <= capProj(L, y, 'apron') + 1e-6);   // v33d: the extension's own first two seasons stay under the hard cap (an early rookie extension starts two seasons out)
       if (offer >= ask * 0.97 && extFits && payroll(L, t, L.season + 1) + contractHit(ask, hg) <= Math.min(APRON, Math.max(t.owner ? t.owner.limit + 5 : APRON, payroll(L, t, L.season + 1)))) {
-        const yrs = yrsFor(p, ask);
+        const yrs = capBetYrs(L, t, p, yrsFor(p, ask), x0);
         p.ext = { amt: ask, yrs, hg, opt: autoOption(p, yrs, ask) };
         p.tx.push({ s: L.season, t: `Signed an extension with ${t.abbr}: ${yrs} yr, ${money(ask)}/yr from next season` });
         if (ask >= mk(8)) logNews(L, flL(L, 'news.extend', { team: t.abbr, name: p.name, yrs, amt: money(ask) }), t.id, 'tx', 'extend');
@@ -5626,8 +5626,8 @@ function startResign(L) {
       const out = iconOk ? null : iconStay ? 't:cap' : rs.leave ? 'p:' + rs.leave : !want ? 't:team' : !pays ? 't:price' : !fits ? 't:cap' : null;
       resignLog(L, p, out);
       if (out === 't:cap' && p.ovr >= 60 && L.resignLog && L.resignLog.o60) { const o = L.resignLog.o60, k = iconStay ? 'capIcon' : !(canFit(L, t, p.ask, hg, 're-sign') || p.ask <= MINSAL) ? 'capHard' : 'capOwner'; o[k] = (o[k] || 0) + 1; }   // v36a: why the cap / owner said no (counted apart from the t:* reasons)
-      if (iconOk) signContract(L, p, t.id, keep, Math.min(yrsFor(p, keep), p.age >= 34 ? 1 : p.age >= 31 ? 2 : 4), 're-sign');
-      else if (!out) signContract(L, p, t.id, keep, yrsFor(p, keep), 're-sign');
+      if (iconOk) signContract(L, p, t.id, keep, Math.min(capBetYrs(L, t, p, yrsFor(p, keep)), p.age >= 34 ? 1 : p.age >= 31 ? 2 : 4), 're-sign');
+      else if (!out) signContract(L, p, t.id, keep, capBetYrs(L, t, p, yrsFor(p, keep)), 're-sign');
       else if (rs.leave) { p.tx.push({ s: S, t: `Turned down ${t.abbr}: ${RESIGN_WHY[rs.leave]}` }); if (rs.leave === 'win') p.tx.push({ s: S, t: `Wants to join a contender` }); if (p.ovr >= 68) logNews(L, flL(L, 'news.leave', { name: p.name, team: t.abbr, why: RESIGN_WHY[rs.leave] }), t.id, 'tx', 'walk'); }
       else {
         // a good player on his way out: sometimes the team works a sign-and-trade instead of losing him for nothing
@@ -5997,9 +5997,10 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   // v26.1: a list of incentives (total up to 25% of salary), each worth its amount × how likely he thinks it is
   if (extra.incs) { let left = r1(amt * 0.25); extra.incs = extra.incs.filter(x => INC_KINDS.includes(x.k)).map(x => { const a = clamp(r1(+x.amt || 0), 0, left); left = r1(left - a); return { k: x.k, amt: a }; }).filter(x => x.amt > 0); }
   const incVal = extra.incs && extra.incs.length ? extra.incs.reduce((a, x) => a + x.amt * incLikely2(L, p, t, x.k), 0) : inc ? inc * incLikely(L, p, t, extra.incK || 'gp') : 0;
+  const s0 = type === 'extension' && p.contract ? p.contract.exp + 1 : capSeason(L), psh = st.psh != null ? st.psh : PSH.k;   // G8: deal's first season
   const termMult = st.need * (agOn(L, tid) ? AG_ASK[agRelLabel(ag)] : 1) * ((type === 're-sign' || type === 'extension') && st.own ? st.own : 1) * (extra.ntc ? 0.95 : 1) * clauseMult(L, p, t, yrs, extra) * (type === 'extension' && p.contract && p.contract.type === 'rookie' ? 0.92 * (ag && ag.kind === 'youth' ? AGENT_KIND.youth.ext : 1) : 1)
     * (own ? 1 - 0.01 * tkYrs(p, tid) : 1) * (tk && tkLev(L, p, tid, type) ? 1.05 : 1);   // G.4: loyal tenure discount, trade leverage
-  const needAt = (y, o) => termMult * Math.min(MX, Math.max(trv(p, 'mon') >= 70 ? p.ask : 0, p.ask * (1 + 0.04 * Math.abs(y - pref)) * (o === 'PO' ? 0.95 : o === 'TO' ? 1.05 : 1) * cc.prem * (o === 'TO' ? 1 + 0.1 * Math.min(1, twp(p, 'mon')) : 1) / negAppeal(p, t, type, L)));
+  const needAt = (y, o) => termMult * capTermK(L, y, s0, psh) * Math.min(MX, Math.max(trv(p, 'mon') >= 70 ? p.ask : 0, p.ask * (1 + 0.04 * Math.abs(y - pref)) * (o === 'PO' ? 0.95 : o === 'TO' ? 1.05 : 1) * cc.prem * (o === 'TO' ? 1 + 0.1 * Math.min(1, twp(p, 'mon')) : 1) / negAppeal(p, t, type, L)));
   const race = type === 'extension' ? awardRace(L, p) : null;
   if (race && !cc.notes.some(n => /Betting/.test(n))) cc.notes.push(`Betting on himself (${race}): only extends at the max (${money(maxFor(p))})`);
   const lcN = lowAskCap(L, p), lcMax = lcN ? (lcN.hard ? lcN.cap : Math.max(lcN.cap, p.ask || 0) * 1.1) : Infinity;   // v32e: a low-rated player's quote stays near his ramp whatever the premiums
@@ -6184,7 +6185,7 @@ function faRound(L, lastCall, minOvr) {
     if (best.cut) { best.cut.tx.push({ s: L.season, t: `Released by ${L.teams[best.tid].abbr} to open a roster spot` }); toFA(L, best.cut); }
     if (multi && offers.length >= 2) { const mx = Math.max(...offers.map(o => o.amt)); const c = (L.faChoice = L.faChoice || {})[p.pers] = (L.faChoice || {})[p.pers] || [0, 0, 0]; c[0]++; if (best.amt < mx * 0.97) c[1]++; if (price > p.ask * 1.02) c[2]++; }   // stats: choices with 2+ offers, took less money, paid above ask
     if (best.fl && !lastCall) price = Math.max(price, best.amt);   // v33d: a floor team pays its bid, on a short deal
-    signContract(L, p, best.tid, price, best.fl && price > (p.mval || 0) * 1.2 ? (p.age >= 28 ? 1 : Math.min(2, yrsFor(p, price))) : Math.min(4, yrsFor(p, price)), 'signing', null, { rl: best.role });
+    signContract(L, p, best.tid, price, best.fl && price > (p.mval || 0) * 1.2 ? (p.age >= 28 ? 1 : Math.min(2, yrsFor(p, price))) : capBetYrs(L, L.teams[best.tid], p, Math.min(4, yrsFor(p, price)), capSeason(L), 4), 'signing', null, { rl: best.role });
     if (best.fl && price > (p.mval || 0) * 1.3) p.tx.push({ s: L.season, t: `Paid above his value: ${L.teams[best.tid].abbr} were under the payroll floor` });
     if (multi) try { faDecision(L, p, best, offers); faStole(L, p, best.tid, offers); } catch (e) { }   // v26.6 R2: why he picked them; F1 grudge
     { const wp = wetPay(p); if (Math.abs(wp - 1) >= 0.02) p.tx.push({ s: L.season, t: `Work ethic priced in (${wp > 1 ? '+' : ''}${Math.round((wp - 1) * 100)}%)` }); }   // v24.4
@@ -6995,6 +6996,22 @@ function capProj(L, s, k = 'cap') {
   let v = E.h[last][k] * Math.pow(1 + md.exp, n);
   if (E.mode !== 'off' && L.season >= tv.ann && s >= tv.s && tv.s > last) v *= 1 + Math.min(0.6 * tv.size, (tv.spree ? 0.36 : 0.06) + 0.06 * (s - tv.s));
   return r1(v);
+}
+// G8 3: a long flat deal loses cap share as the cap grows, so he asks more per year (he and the team split the gain: PSH.k, agent style psh)
+const PSH = { k: 0.5 };
+function capTermK(L, yrs, s0, k = PSH.k) {
+  if (!ECON.on || yrs < 2) return 1;
+  const c0 = capProj(L, s0); let a = 0, w = 0;
+  for (let i = 0; i < yrs; i++) { const wi = Math.pow(0.85, i); a += wi * c0 / capProj(L, s0 + i); w += wi; }
+  return 1 + k * (w / a - 1);
+}
+// G8 4: AI deal length around the cap. Star / win-now GMs lock a young 70+ player through an announced TV step; old players sign shorter when growth stalls
+function capBetYrs(L, t, p, yrs, s0 = capSeason(L), lim = 5) {
+  const E = L.econ; if (!ECON.on || !E || !E.tv) return yrs;
+  const tv = E.tv, ty = gmType(L, t); let y = yrs;
+  if (p.age <= 28 && p.ovr >= 70 && L.season >= tv.ann && tv.s > s0 && tv.s <= s0 + yrs && (ty === 'star' || ty === 'winnow')) y++;
+  else if (p.age >= 31 && capProj(L, s0 + 1) / capProj(L, s0) < 1.02) y--;
+  return clamp(y, 1, lim);
 }
 // Settings / new league: growth mode ('real', 'slow', 'off'); changes future rolls only (an unannounced TV deal is redrawn)
 function econMode(L, m) { if (!L.econ || !ECON.mode[m]) return; L.econ.mode = m; if (L.season < L.econ.tv.ann) L.econ.tv = tvMake(L, L.econ.tv.s); if (L.day === 0 && !L.history.length) { delete L.econ.h[L.season + 1]; capRoll(L); } }   // new league: next season too

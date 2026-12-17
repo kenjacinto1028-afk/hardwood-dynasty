@@ -8,6 +8,14 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | F2 | **Live game feel** | More play types, hot/cold streaks, clutch moments, timeout + substitution screen, better commentary and court scenes (`engine.js`, `court.js`, live game UI). | Opus engine, Sonnet UI, Haiku text |
 | F3 | **Load speed + phone check** | JS is ~4.7 MB. Measure startup and sim time on a phone. Lazy-load big data (history, NBA data, career modes), trim, cache. NBA mode sim ~95 s/season: profile. | Opus profiling + plan, Sonnet fixes |
 | F4 | **Cleanup** | Delete `archive/`. Shrink README: keep short current docs, move the old change log to one `CHANGELOG.md`. Keep README in sync after each feature. | Haiku |
+| G1 | **Real back-and-forth contract talks** | Agent counters instead of naming an exact price, may bluff about other offers, sets a deadline, can walk away. Loyal players give their own team a discount. Improves the Negotiate popup (`negotiate`, `negoDlg`). | Opus design, Sonnet build |
+| G2 | **More agents + agents remember you** | Many more agencies, like real life (big agencies plus lots of small ones and solo agents). Each agent keeps a relationship with you: lowballs, broken promises or trading a client after a promise make him cold; good treatment gets first calls and small discounts. Improves agent types (`AGENT_KIND`, `newAgent`). | Opus, Sonnet |
+| G3 | **Trade talks that haggle** | AI GMs counter ("add a 2nd and it's done") and hang up after repeated lowballs. Haggling style comes from the F1 GM type. Needs F1. | Opus |
+| G4 | **Coach has a say** | Coach reacts to your moves, keeps a trust level with you; if ignored: less effort, press leaks, asks to leave. Improves coach fit / philosophy. | Opus, Sonnet |
+| G5 | **Quiet vs public shopping** | Shop a player quietly or loudly: loud finds more buyers but the leak hurts his mood and price. Improves the Shop button + rumors. | Sonnet |
+| G6 | **New players need time to gel (chemistry)** | New arrivals play a bit below their rating for a few weeks; mentors speed it up, big egos slow it. Builds on team / lineup chemistry. With or after F2. | Opus engine, Sonnet |
+| G7 | **More contract tools** | Trade exception (salary credit) when you trade salary away; rising or falling pay structures. Improves contracts + trades. | Sonnet, Haiku review |
+| G8 | **Salary cap that moves** | Cap and tax line rise with league money, sometimes jump (spending sprees). Long deals become smart bets or traps. Big balance change. | Opus |
 
 ## Steps (Opus, Dec 17)
 **F4 Cleanup:** F4.1 delete `archive/` (Haiku) · F4.2 change log → `CHANGELOG.md` (Haiku) · F4.3 short README (Haiku) · F4.4 quick tests + bump `sw.js` (Sonnet)
@@ -18,6 +26,10 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 
 **F2 Live game:** F2.1 design (Opus) · F2.2 streaks + clutch engine (Opus) · F2.3 new play types (Sonnet) · F2.4 timeout / sub screen (Sonnet) · F2.5 court scenes (Sonnet) · F2.6 commentary (Haiku) · F2.7 stat check + speed re-check vs F3 (Sonnet → Opus review)
 
+**G1 + G2 Talks + agents:** G.1 design doc for talks + agent memory (Opus) · G.2 more agencies + old-save upgrade (Sonnet) · G.3 agent relationship score + effects (Sonnet) · G.4 counter / bluff / deadline / walk-away in `negotiate` (Opus) · G.5 popup UI (Sonnet) · G.6 text (Haiku) · G.7 10-season FA balance test (Sonnet → Opus review)
+
+**G3-G8:** each starts with an Opus design step, split into steps then. G3 after F1; G6 with or after F2; G8 needs a 10-20 season test.
+
 Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`.
 
 ## Order
@@ -25,6 +37,13 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 2. F3 (measure first, so later features don't make it worse)
 3. F1 (biggest change, test with 10-20 season sims)
 4. F2
+5. G1 + G2 (no F1 need, can start early)
+6. G3 (after F1)
+7. G5
+8. G4
+9. G6 (with or after F2)
+10. G7
+11. G8 (last, after a 10-20 season test)
 
 ## Rules
 - Each feature: Opus writes plan + `TASK_STATE.md` steps, Sonnet builds one step at a time, Haiku reviews.

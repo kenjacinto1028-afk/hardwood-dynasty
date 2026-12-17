@@ -34,3 +34,14 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## F2 Live game (later)
 - [ ] F2.1-F2.7 (see roadmap)
+
+## G1 + G2 Talks + agents (after F1, or earlier)
+- [ ] G.1-G.7 (see roadmap)
+
+## G3-G8 GM realism (later, order in roadmap)
+- [ ] G3 Trade talks that haggle (after F1)
+- [ ] G5 Quiet vs public shopping
+- [ ] G4 Coach has a say
+- [ ] G6 New players need time to gel (with or after F2)
+- [ ] G7 More contract tools
+- [ ] G8 Salary cap that moves

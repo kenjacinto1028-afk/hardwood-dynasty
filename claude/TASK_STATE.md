@@ -31,7 +31,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## F1 GM AI (current; design `claude/f1-gm-ai.md`)
 - [x] F1.1 (Opus) Design: GM types, grudges, status by type, player/coach fit, contract-year boost; H1 hidden-ratings mode added to roadmap.
-- [ ] F1.2 (Opus) GM type + grudge trait on `t.fo` (old saves lazily), contract-year roll + engine boost.
+- [x] F1.2 (Opus) GM type + grudge trait on `t.fo` (old saves lazily), contract-year roll + engine boost.
+  - Done: `GM_TYPE`, `gmTypeFill`, `gmType`, `cyRoll`, `cyOn` (league.js); engine form boost; check `tools/f1-check.js` (~26% of eligible get the boost).
 - [ ] F1.3 (Opus) Status by GM type (`blendStatus`, `computeModes`).
 - [ ] F1.4 (Opus) Team grudges (sources, fade) + trades by type and grudge.
 - [ ] F1.5 (Sonnet) Free agency + coach hire by GM type.

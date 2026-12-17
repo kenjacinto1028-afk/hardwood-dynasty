@@ -1554,6 +1554,8 @@ function buildSide(league, tid, isHome, playoff) {
     if (p.morale != null) { const m = (p.morale - 60) / 40 * 1.2; g.form[p.id].o += m; g.form[p.id].d += m; }
     // v25.9: motor: effort shows on defense and the glass (about ±1.2 rating points on D, ±0.4 on O at 30 points from average); high motor also shakes off back-to-backs a bit
     if (p.tr) { const m = trc(p, 'mot'); g.form[p.id].d += 1.2 * m; g.form[p.id].o += 0.4 * m; }
+    // F1: contract year: playing for a new deal (league.js cyRoll)
+    if (p.cyb && p.cyb.s === league.season && !p.ext) { g.form[p.id].o += p.cyb.v; g.form[p.id].d += p.cyb.v * 0.6; }
     // v24.6: second night of a back-to-back: tired legs (a little worse at both ends, a little more injury risk)
     if (!playoff && p.lastDay === league.day - 1) { const k = ((p.lastMin || 0) >= 32 ? 1.2 : 1) * clamp(1 - 0.15 * trc(p, 'mot'), 0.8, 1.2); g.form[p.id].o -= ENG.b2bO * k; g.form[p.id].d -= ENG.b2bD * k; (g.tired = g.tired || new Set()).add(p.id); }
     // v24.7: playing hurt: worse at both ends, more so the more it hurts

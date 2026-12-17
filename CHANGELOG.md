@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Cleanup (Dec 17 2026)
+
+- Deleted the old `archive/` folder (21 MB of old notes, runs and patches; nothing in the game loaded it).
+- Moved the version-by-version notes from `README.md` into this file (newest first). README is now one short page.
+- Added `claude/roadmap.md` and `claude/TASK_STATE.md`; the old task list is in `claude/nba/TASK_STATE.md`.
+- Cache `pbl-app-v29` in `sw.js`.
+- Quick tests: `t27` 69/71, `t266` 23/24, `t265` 27/27, `m265` 7/7. The 3 failures are the same on main before this cleanup (star decline year 1, Tatum advanced stats, R5 star ask-out).
+
 ## Phase C (Opus, Nov 18 2026): desktop app
 - `desktop/`: Tauri 2 app (`src-tauri/src/lib.rs` save-file commands, `tauri.conf.json`, `copy-web.js` puts the game in `desktop/dist`). Installers: GitHub Actions `.github/workflows/desktop.yml`. Guide: DESKTOP.md.
 - `src/desk.js` (loaded first; null in a browser): mirrors each save to a file, restores newer files on start, routes exports to files. Hooks in app.js `saveNow`, `load`, slot delete, Saves popup.

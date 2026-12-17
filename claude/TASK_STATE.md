@@ -13,7 +13,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
   - Done: 111 version sections + old "Updating" notes moved to `CHANGELOG.md`, sorted newest first; README.md now 30 lines.
 - [x] F4.3 (Haiku) Rewrite `README.md` short (~1 page): what the game is, how to run it, modes, where tests are, link to `CHANGELOG.md`. Only current facts.
   - Done: README.md rewritten (~55 lines): game, leagues + 5 modes, how to run, code map, tests, plan links.
-- [ ] F4.4 (Sonnet) Run quick tests (per `TESTING.md`, e.g. `node tools/t27.js`, `t266.js`, `t265.js`, `m265.js`). Bump the cache version in `sw.js`. Add a "Cleanup" entry to `CHANGELOG.md`. Note results here.
+- [x] F4.4 (Sonnet) Run quick tests (per `TESTING.md`, e.g. `node tools/t27.js`, `t266.js`, `t265.js`, `m265.js`). Bump the cache version in `sw.js`. Add a "Cleanup" entry to `CHANGELOG.md`. Note results here.
+  - Done: t27 69/71, t266 23/24, t265 27/27, m265 7/7 (3 fails also on main: t27 star decline yr1 + Tatum advanced, t266 R5 ask-out). sw.js cache v29; CHANGELOG Cleanup entry.
 
 ## F3 Speed (next; Opus writes detailed steps when F4 is done)
 - [ ] F3.1 measure · F3.2 profile · F3.3 lazy-load · F3.4 sim fixes · F3.5 cache + phone test

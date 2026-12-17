@@ -85,6 +85,7 @@ const FLAVOR = {
   // ===== v26.5 (Opus wrote variant 1; Haiku adds 3+ per key, same {vars}). Posts are short social-media lines; quotes have no quote marks (the UI adds them). =====
   // status news (league.js statusNews). {team} {abbr} {status} {was}
   'st.oldstar': ['{team} go for it while their veteran star still has it', 'No rebuild yet: the {team} build around their aging star'],   // v27 L3
+  'st.wheeler': ['No tank for the {team}: their GM would rather keep dealing', 'The {team} GM refuses to bottom out and will keep buying and selling', 'The {team} retool on the fly instead of tanking. Expect calls all season'],   // F1
   'fd.icon.fan.upset': ['They traded {name}. I do not know this team anymore.', '{name} was {city}. Trading him feels wrong.'],   // v27 L2
   'fd.icon.beat.calm': ['The {team} have traded franchise icon {name}. It is the end of an era.', 'A franchise icon is gone: the {team} moved {name}.'],
   'st.rising': ['The {team} are winning with a young roster, and the playoffs are the goal now.', 'The {team} are ahead of the curve, a playoff team built on young legs.', 'The {team} are in the race sooner than planned, and the young players are leading it.', 'The {team} are ahead of schedule: they are in the playoff race but staying young'],

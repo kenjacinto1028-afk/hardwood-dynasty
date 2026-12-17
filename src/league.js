@@ -953,6 +953,7 @@ function computeModes(L, label) {
       if (os) { const cast = ps.slice(1, 8), ca = cast.reduce((a, p) => a + p.ovr, 0) / Math.max(1, cast.length), weak = ca < (L.lgOvr || 60) - 1;
         if (m === 'tank' && t.tankedS === L.season - 1) { m = 'hopeful'; whyMap[tid] = 'oldstar'; }
         else if (weak && (m === 'rebuild' || m === 'retool' || (m === 'tank' && b <= 3)) && !(t.plan && t.plan.k === 'tank' && t.plan.until >= L.season && b >= 4)) { m = b <= 2 ? 'push' : 'hopeful'; whyMap[tid] = 'oldstar'; if (t.plan) t.plan = null; } } }
+    if (m === 'tank' && t.id !== L.user && gmType(L, t) === 'wheeler') { m = 'retool'; if (prev !== 'retool') whyMap[tid] = 'wheeler'; if (t.plan) t.plan = null; }   // F1: a wheeler-dealer never tanks
     if (m === 'tank' && t.owner && t.owner.trust != null && t.owner.trust < 25) m = 'rebuild';   // an owner on the edge won't sit through a tank
     if (m === 'tank' && t.market === 3 && t.tankedS === L.season - 1) m = 'rebuild';                                // big markets tank one season at most
     if (m === 'tank' && (t.lowRun || 0) >= 3 && t.id !== L.user) m = 'rebuild';   // v26.5 review: no tanking in a 4th straight low season
@@ -7860,6 +7861,8 @@ function blendStatus(L, t, c) {
   const amb = (fo.amb - 50) / 50, pat = (fo.pat - 50) / 50, mul = (k, x) => { if (w[k] != null) w[k] *= Math.max(0.1, x); };
   mul('hopeful', 1 + 0.5 * amb - 0.4 * pat); mul('push', 1 + 0.5 * amb); mul('rising', 1 + 0.3 * amb); mul('rebuild', 1 + 0.5 * pat - 0.3 * amb); mul('tank', 1 + 0.4 * pat - 0.4 * amb);
   if (fo.style === 'picks') { mul('rebuild', 1.25); mul('tank', 1.15); } else if (fo.style === 'win') { mul('hopeful', 1.3); mul('rising', 1.15); mul('tank', 0.7); }
+  if (fo.type === 'wheeler') { mul('tank', 0.15); mul('rebuild', 0.5); mul('hopeful', 1.5); mul('push', 1.3); if (kind !== 'R') w.retool = 30; }   // F1: stays in the middle and keeps dealing
+  else if (fo.type === 'star') { mul('tank', 0.6); mul('push', 1.3); mul('hopeful', 1.15); }
   const tr = t.owner && t.owner.trust != null ? t.owner.trust : 60;
   if (tr < 35) { mul('tank', 0.4); mul('rebuild', 0.8); mul('hopeful', 1.3); } else if (tr >= 70) { mul('rebuild', 1.15); mul('tank', 1.1); }
   if (fat) { delete w.tank; mul('hopeful', 1.6); mul('rising', 1.3); mul('rebuild', 0.7); }   // rebuild fatigue

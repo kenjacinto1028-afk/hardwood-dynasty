@@ -242,7 +242,7 @@
   }
   function stopHtml() {
     const L = window.PBL && window.PBL.L; if (!L || L.user == null) return '';
-    return `<h3 style="margin-top:14px">Stop the sim for…</h3><p class="muted" style="font-size:12px;margin:0 0 6px">Checked = the sim stops and asks you. Unchecked = it keeps going (things wait for you on their page). Your roster being over 15 players always stops it.</p>${STOPS.map(([k, t, d, get]) => { let on = true; try { on = get(L); } catch (e) { } return `<label class="fx-ck"><input type="checkbox" data-stop="${k}" ${on ? 'checked' : ''}><span><strong>${t}</strong><br><span class="muted" style="font-size:12px">${d}</span></span></label>`; }).join('')}`;
+    return `<h3 style="margin-top:14px">Stop the sim for…</h3><p class="muted" style="font-size:12px;margin:0 0 6px">Checked = the sim stops and asks you. Unchecked = it keeps going (things wait for you on their page). Your roster being over 15 players always stops it.</p>${STOPS.map(([k, t, d, get]) => { let on = true; try { on = get(L); } catch (e) { } return `<label class="fx-ck"><input type="checkbox" data-stop="${k}" ${on ? 'checked' : ''}><span><strong>${t}</strong><br><span class="muted" style="font-size:12px">${d}</span></span></label>`; }).join('')}${L.teams && L.teams[L.user] ? `<label class="fx-ck"><input type="checkbox" data-cgpause="1" ${L.teams[L.user].cgPause ? 'checked' : ''}><span><strong>Pause at quarter breaks and clutch time</strong><br><span class="muted" style="font-size:12px">Live games you coach: the game stops and opens the huddle (F2)</span></span></label>` : ''}`;
   }
   function openSettings() {
     let m = document.getElementById('fx-modal');

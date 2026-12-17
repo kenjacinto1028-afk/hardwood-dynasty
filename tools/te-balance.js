@@ -21,7 +21,7 @@ for (let s = 0; s < N; s++) {
  startOffseason(L);runLottery(L);startDraft(L);g=0;while(L.phase==='off-draft'&&g++<200)aiDraftPick(L);if(L.phase==='off-resign')startFA(L);g=0;while(L.phase==='off-fa'&&g++<60)faDay(L);processPending(L);
  }catch(e){err=1;tag=String(e&&e.stack||e).slice(0,300);}
  const tr=L.trades.filter(r=>r.s===startS);
- const reg=tr.filter(r=>r.ph==='regular'),late=reg.filter(r=>r.day!=null&&r.day>=dl-14).length,dday=reg.filter(r=>r.day!=null&&r.day>=dl).length;
+ const reg=tr.filter(r=>r.ph==='regular'),late=reg.filter(r=>r.day!=null&&r.day>=dl-14).length,dday=reg.filter(r=>r.day!=null&&r.day>=dl-1).length;
  const cnt={};for(const t of L.teams)cnt[t.id]=0;for(const r of tr){cnt[r.a]++;cnt[r.b]++;}
  const zero=L.teams.filter(t=>!cnt[t.id]).length;
  const stars=tr.filter(r=>Math.max(0,...Object.values(r.ov||{}))>=80).length;

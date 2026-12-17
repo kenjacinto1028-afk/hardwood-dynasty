@@ -3532,7 +3532,7 @@ function trReasonKind(t) {
   if (/asked out|losing streak|owner|may lose|walks|out and need|pressing/i.test(x)) return 'pressure';
   if (/tax line|payroll|cap space|salary|shed|cutting costs|floor/i.test(x)) return 'cap';
   if (/rebuild|timeline|draft|young|upside|room to grow|picks|cash in|on the rise/i.test(x)) return 'rebuild';
-  return 'need';
+  return /need|want|lost|thin|depth|fit|starter|shortage|injur/i.test(x) ? 'need' : '';
 }
 const rsnChip = t => { const k = trReasonKind(t); return k ? `<span class="pill rsn rsn-${k}">${esc((RSN_KINDS.find(x => x[0] === k) || [0, k])[1])}</span>` : ''; };
 const rsnLines = t => Object.keys(t.rsn || {}).map(id => `<div class="rsnline"><span class="rsn-dot"></span>${esc(t.rsn[id])}</div>`).join('');
@@ -3543,13 +3543,13 @@ function gmBox(m) {
   const lab = m.hung ? 'Hung up' : pct == null ? '' : pct > 60 ? 'Patient' : pct > 25 ? 'Getting annoyed' : 'About to hang up', col = m.hung || (pct != null && pct <= 25) ? 'var(--loss)' : pct != null && pct <= 60 ? 'var(--warn)' : 'var(--win)';
   const mk = m.market ? `<div class="rsnline">${m.market.bidders.map(t => tlabel(t, true)).join(' ') || ''} <span class="muted">${m.market.n} bidding · best offer ~${m.market.topV}, ask ~${m.market.ask}</span></div>` : '';
   const meter = tk ? `<div class="patrow"><span class="muted">${esc(AI.abbr)} GM patience</span><span class="patmeter" title="Lowballs and repeated offers use it up. At zero he hangs up for a week (3 days in free agency)."><i style="width:${m.hung ? 0 : pct}%;background:${col}"></i></span><strong style="color:${col}">${lab}${m.hung ? ` · ${tk.hang} day${tk.hang > 1 ? 's' : ''} left` : ''}</strong></div>` : '';
-  const ctr = m.counter ? `<div class="gmctr"><div><strong>His counter</strong> <span class="muted">(${esc(m.counter.kind)})</span></div><div class="muted" style="font-size:13px">You give ${esc(describe(L, m.counter.give))} · you get ${esc(describe(L, m.counter.get))}</div><button class="primary sm" id="acceptctr" style="margin-top:6px">Accept counter</button></div>` : '';
+  const ctr = m.counter ? `<div class="gmctr"><div><strong>His counter</strong> <span class="muted">(${esc({ add: 'He adds a piece', remove: 'He takes a piece back', protect: 'He wants protection' }[m.counter.kind] || 'A small change')})</span></div><div class="muted" style="font-size:13px">You give ${esc(describe(L, m.counter.give))} · you get ${esc(describe(L, m.counter.get))}</div><button class="primary sm" id="acceptctr" style="margin-top:6px">Accept counter</button></div>` : '';
   return `<div class="msg gmbox ${m.ok ? 'ok' : 'no'}"><div class="gmline">${esc(m.msg)}</div>${m.why && !m.hung && m.ok === false ? `<div class="muted gmwhy">${esc(m.why)}</div>` : ''}${mk}${meter}${m.lowball ? '<div class="pill neg" style="margin-top:6px">Lowball: he took it personally</div>' : ''}${ctr}${m.ok && !m.done && !/completed|^Undone/.test(m.msg) ? ' <button class="primary sm" id="tconfirm">Complete trade</button>' : !m.counter && m.suggest ? ` <button class="sm" id="tsuggest">Add ${esc(m.suggest.name)}</button>` : ''}</div>`;
 }
 function marketNote() {
   if (!TE.on || !ui.tGet.players.length) return '';
-  const ms = ui.tGet.players.map(id => marketFor(L, id)).filter(Boolean); if (!ms.length) return '';
-  return ms.map(m => `<div class="msg mktnote"><strong>${esc(L.players[ui.tGet.players.find(id => marketFor(L, id))].name)}</strong> is on the market: ${m.n ? `${m.n} team${m.n > 1 ? 's are' : ' is'} bidding (${m.bidders.map(t => esc(L.teams[t].abbr)).join(', ')}), so you need to beat about <strong>${Math.max(m.ask, r1(m.topV * 1.02))}</strong> in trade value.` : `no bids yet. The ask is about <strong>${m.ask}</strong> in trade value.`} Closes in ${Math.max(0, m.closes - teStamp(L))} day${m.closes - teStamp(L) === 1 ? '' : 's'}.</div>`).join('');
+  const ms = ui.tGet.players.map(id => [id, marketFor(L, id)]).filter(x => x[1]); if (!ms.length) return '';
+  return ms.map(([pid, m]) => `<div class="msg mktnote"><strong>${esc(L.players[pid].name)}</strong> is on the market: ${m.n ? `${m.n} team${m.n > 1 ? 's are' : ' is'} bidding (${m.bidders.map(t => esc(L.teams[t].abbr)).join(', ')}), so you need to beat about <strong>${Math.max(m.ask, r1(m.topV * 1.02))}</strong> in trade value.` : `no bids yet. The ask is about <strong>${m.ask}</strong> in trade value.`} Closes in ${Math.max(0, m.closes - teStamp(L))} day${m.closes - teStamp(L) === 1 ? '' : 's'}.</div>`).join('');
 }
 function offerCard(o) {
   const why = o.why ? o.why.replace(o.ask || '\u0000', '').trim() : '';
@@ -3576,9 +3576,9 @@ function lookingPanel(t) {
   const e = t.te, heat = e.heat < 0.4 ? ['Calm', 'pos'] : e.heat < 0.9 ? ['Active', 'mode-hopeful'] : ['Desperate', 'inj'];
   const wants = e.wants.map(w => `<div class="check"><span class="grow">${esc(t.abbr + ' ' + w.why)}</span><span class="muted" title="How badly they want it">${'●'.repeat(Math.max(1, Math.round(w.w * 3)))}</span></div>`).join('') || '<p class="muted">Nothing in particular.</p>';
   const sells = e.sells.map(s => { const p = L.players[s.pid]; return p ? `<div class="check"><span class="grow">${plink(p)} <span class="muted">${posLabel(p)} · ${ovrTxt(p)}</span><div class="muted" style="font-size:12px">${esc(t.abbr + ' ' + s.why)}</div></span>${L.user != null ? `<button class="sm" data-tradefor="${p.id}">Trade for</button>` : ''}</div>` : ''; }).join('') || '<p class="muted">Nobody is on the block.</p>';
-  const rel = Object.entries(L.gmRel || {}).filter(([k]) => k.split('|').map(Number).includes(t.id)).map(([k, v]) => ({ o: k.split('|').map(Number).find(x => x !== t.id), n: v.n })).sort((a, b) => b.n - a.n).slice(0, 3);
+  const rel = Object.entries(L.gmRel || {}).filter(([k]) => k.split('|').map(Number).includes(t.id)).map(([k, v]) => ({ o: k.split('|').map(Number).find(x => x !== t.id), n: v.n })).filter(r => Math.round(r.n) >= 1).sort((a, b) => b.n - a.n).slice(0, 3);
   return `<div class="panel"><h3>Trade mood</h3><div class="row" style="margin-bottom:6px"><span class="pill ${heat[1]}" title="How often this front office picks up the phone">${heat[0]}</span>${e.press.map(x => `<span class="pill neg">${esc(x)}</span>`).join('')}${e.press.length ? '' : '<span class="muted" style="font-size:12px">No pressure</span>'}</div>
-  <h3 style="margin-top:10px">Looking for</h3>${wants}<h3 style="margin-top:10px">Willing to move</h3>${sells}<h3 style="margin-top:10px">Trade partners</h3>${rel.length ? rel.map(r => `<div class="check"><span class="grow">${tlabel(r.o, true)}</span><span class="muted">${Math.round(r.n * 10) / 10} recent deal${r.n > 1.5 ? 's' : ''}</span></div>`).join('') : '<p class="muted">No recent deals with other teams.</p>'}</div>`;
+  <h3 style="margin-top:10px">Looking for</h3>${wants}<h3 style="margin-top:10px">Willing to move</h3>${sells}<h3 style="margin-top:10px">Trade partners</h3>${rel.length ? rel.map(r => `<div class="check"><span class="grow">${tlabel(r.o, true)}</span><span class="muted">${Math.round(r.n)} recent deal${Math.round(r.n) === 1 ? '' : 's'}</span></div>`).join('') : '<p class="muted">No recent deals with other teams.</p>'}</div>`;
 }
 function vTrades() {
   const open = inTradeWindow(L);

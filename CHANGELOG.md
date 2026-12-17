@@ -2,6 +2,18 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G3 + G9 New trade engine (Dec 17 2026)
+
+- No trade quota anymore. Each AI team has a plan: a wish list (what it needs) and a for-sale list, and trades come from matches. Pressure makes teams eager (injury to a key player, losing streak, owner hot seat, a player asking out, tax bill, star about to walk); calm teams sit still. Busy times: trade window opening, deadline rush, start of free agency.
+- A player's value depends on the team: coach system fit, the GM's taste, how badly the team needs that type, past history with the team, and how much the team cares about money (contracts judged by share of the moving cap).
+- Both teams' plans must improve (win now, future or money), and no trade sends nothing back: every team gets a player or a pick it wants.
+- Every AI trade says why ("BAG are rebuilding and moved X, who doesn't fit their timeline"), in news, Completed trades (Why column + filter) and offers.
+- Trade market: notable players on the block draw bidders, the price rises with each bidder, and the best bid wins (bidding wars, rumors). New Market tab.
+- Haggling: AI GMs counter ("Add your 2029 2nd and we have a deal"), lose patience with lowballs, and hang up for a week. One click to accept a counter.
+- AI GMs call you with a reason ("We need a 3-and-D wing. Is X available?") or to sell you a player who fills your need.
+- GM relationships: teams that traded before trade more. Leverage: an expiring player you traded for asks you 5% more.
+- Check: 20 seasons NBA 30 + PBL 16, seed 21 (`tools/te-balance.js`, results in `tools/runs32/te-final-*.txt`). Old engine kept behind `TE.on` (f3-same fingerprint unchanged with it off). `browser-te.js` pass. Cache `pbl-app-v35`.
+
 ## G8 Moving cap (Dec 17 2026)
 
 - The salary cap now grows year by year with league money (about 6-7% a year like the real NBA, never more than 10% in one season, flat years now and then, and TV deals that add a few seasons near that 10% limit). Everything priced in dollars moves with it: tax lines, rookie scale, trade limits, ticket and sponsor money, staff pay, owner limits. On by default; Settings has Growth mode (real, slow, fixed) and a "today's dollars" toggle.

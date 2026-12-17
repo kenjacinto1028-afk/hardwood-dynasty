@@ -120,11 +120,13 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] TE.5 (Sonnet) Haggling in `evaluateUserTrade` (patience, lowball, counters, hang-up) + AI calls you with a reason (TE6). DONE: L.ttk talks in evaluateUserTrade (patience by GM type, lowball -30 / miss -10 / repeat -15, hang-up 1 week or 3 FA days, weekly reset; res.talk, res.why, res.counter={give,get,txt,kind} add/remove/protect by GM type, wheeler+steady meet 30% of the gap via ttk.cnt.slack; old ok/msg/suggest kept); teOffers replaces the flat AI-call chance (offers from teams whose wants match your players, o.ask text, heat x teCal); tools/te-talk.js scripted transcript. ~17 offers/season; fingerprint unchanged.
 - [x] TE.6 (Sonnet) Leverage asks (traded-for expiring player asks more, user + AI). DONE: leverage: teLev/levOf (p.exT this season or last summer, still on team, <=1 yr left) -> ask +5% (also on quotes and without agents), gap +0.02, talk.lev line (4 wordings, engine.js) in talk state (talk.lev) and quote.lev; AI re-sign keep price +5% and want +0.06; te-talk shows 33.5 -> 35.2 (+5.1%). Fingerprint unchanged, t27 70/71.
 - [x] TE.7 (Sonnet -> Haiku text) UI: reasons in news / trade log / offers, market panel, counter button, GM patience, trade partners; text variants; browser check. DONE: GM-speech reasons, Why column + filter, offers w/ bidding-war groups, Market tab, GM box + patience + Accept counter, team Looking-for/Willing-to-move, leverage line, help; shop offers; browser-te.js passes at 1280/390.
-- [ ] TE.8 (Sonnet -> Opus tune) 20-season balance test `tools/te-balance.js` (NBA + PBL16), tune `TE.rate` etc. to targets in design section 13.
-- [ ] TE.9 (Haiku review) Quick tests, cache bump, CHANGELOG, PROGRESS, notes for Kenneth, PR.
+- [x] TE.8 (Sonnet -> Opus tune) 20-season balance test `tools/te-balance.js` (NBA + PBL16), tune `TE.rate` etc. to targets in design section 13.
+  - Done: tools/te-balance.js; results + tuning in design section 14 (NBA 51 trades/season, PBL 34, 0 trades for nothing, 100% with reasons). Haiku review: 15 fixes (b25375f).
+- [x] TE.9 (Haiku review) Quick tests, cache bump, CHANGELOG, PROGRESS, notes for Kenneth, PR.
+  - Done: browser-te pass, t27 70/71, f3-same TE-off identical, sw v35, CHANGELOG, PROGRESS, PR opened.
 
 ## G3-G9 GM realism (later, order in roadmap)
-- [ ] G3 + G9 New trade engine: see section below
+- [x] G3 + G9 New trade engine: see section below
 - [ ] G5 Quiet vs public shopping
 - [ ] G4 Coach has a say
 - [ ] G6 New players need time to gel (with or after F2)

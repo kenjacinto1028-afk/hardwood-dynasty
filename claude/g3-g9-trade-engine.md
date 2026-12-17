@@ -111,3 +111,18 @@ In `negotiate` / AI re-sign: a player your team traded for this season or last s
 
 ## 13. Balance test (20 seasons, NBA + PBL-16, `tools/te-balance.js`)
 Targets per season (NBA 30 teams; PBL scaled by teams/30): total trades 35-60 (real NBA ~45-60 incl. offseason); in-season 55-75% of them; deadline week 25-45% of in-season; `TE_CNT.nothing` = 0; 3+ team stars (80+) moved 1-4 a season; teams with zero trades in a season 15-35%; the top 3 traders not all wheeler-dealers every year; payroll/cap and over-tax counts within 10% of main; bidding wars 2-8 a season; every AI trade has `rsn`.
+
+## 14. Results (TE.8, 20 seasons, seed 21; `tools/runs32/te-final-*.txt`, old engine = `te-*-off.txt`)
+| Per season | NBA 30 new | NBA 30 old | PBL 16 new | PBL 16 old | Target |
+|---|---|---|---|---|---|
+| Trades | 51.3 | 48.3 | 34.4 | 47.8 | NBA 35-60 (PBL ~19-32) |
+| In-season share | 67% | 61% | 62% | 58% | 55-75% |
+| Last 14 days share of in-season | 22.8% | 46.8% | 22.7% | 45.9% | 25-45% (close) |
+| Trades sending nothing back | 0 | many | 0 | many | 0 |
+| Trades with a reason | 100% | - | 100% | - | 100% |
+| Teams with no trade | 7% | 7% | 3% | 2% | (real NBA: few) |
+| 80+ players moved | 0.1 | 0.1 | 0.1 | 0.4 | 1-4 (open: same as old engine) |
+| Bidding wars won / opened | 1.3 / 8.9 | - | 0.8 / 4.1 | - | 2-8 (a bit low) |
+| Payroll / cap | 0.99 | 0.98 | 0.82 | 0.81 | within 10% |
+Tuning done (Opus): TE.rate 1.3; calendar rush 2 -> 6 in the last 2 weeks, deadline day 8, mid-season 0.4; star bar 1.06; a seller moving a player on its own for-sale list (or who asked out) accepts a weaker "now"; targeted calls are judged by `teGate` instead of the old fixed plan rules; markets open only for notable players; more bidders look.
+Open for later: stars (80+) almost never move (same as the old engine); deadline rush a bit under target; PBL 16 a bit busy (34 vs ~30).

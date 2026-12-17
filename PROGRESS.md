@@ -1,5 +1,11 @@
 # PBL progress
 
+## New trade engine, G3 + G9 (Opus design + tuning, Sonnet build, Haiku review, Dec 17 2026)
+- [x] Team plans (wish / for-sale lists), pressure, trade calendar, team-based player value, GM relationships.
+- [x] Organic trade loop (no quota), both plans must improve, no trades for nothing, a reason on every AI trade.
+- [x] Trade market + bidding wars, haggling with patience and counters, AI calls you with a reason, leverage asks.
+- [x] UI: Market tab, Why column + filter, GM response box, team page "Looking for / Willing to move / Trade partners".
+- [x] 20-season balance test + tuning; Haiku review fixes. Cache v35. Installer not touched.
 ## Moving salary cap, G8 (Dec 17 2026)
 - [x] Cap grows with league money and TV deals; rules, team money and contracts scale with it; players value deals as a share of the cap and may bet on a TV jump with a short deal. UI: cap history, finance lines, planning, settings. On by default. Cache v34. Installer not touched.
 ## Major trades filter + navigation polish (Opus design, Sonnet build, Dec 17 2026)

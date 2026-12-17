@@ -238,6 +238,9 @@
     return `<h3 style="margin-top:14px">Game</h3><div class="fx-row"><span>Difficulty</span><span class="seg">${b('easy')}${b('normal')}${b('hard')}</span></div>
     <p class="muted" style="font-size:12px;margin:0 0 6px">${{ easy: 'Easy: AI teams take fair trades and your owner is patient.', normal: 'Normal: the game as designed.', hard: 'Hard: AI teams want a clear win in trades and your owner loses patience fast.' }[d]} Saved with this league; change it any time.</p>
     <div class="fx-row"><span>Playtime</span><span><strong>${window.PBL.fmtPlay(L.playMs)}</strong> this league · <strong id="fx-ptot">…</strong> all leagues</span></div>
+    ${L.econ ? `<div class="fx-row"><span>Salary cap growth</span><span class="seg">${['real', 'slow', 'off'].map(k => `<button class="sm ${(L.econ.mode || 'real') === k ? 'primary' : ''}" data-fxecon="${k}">${{ real: 'Realistic', slow: 'Slow', off: 'Off' }[k]}</button>`).join('')}</span></div>
+    <p class="muted" style="font-size:12px;margin:0 0 6px">The cap, tax line and salaries grow with league money; TV deals can make it jump. Changes future seasons only.</p>
+    <label class="fx-ck"><input type="checkbox" id="fx-mt" ${L.moneyT ? 'checked' : ''}> <span>Show past money in today's dollars<br><span class="muted" style="font-size:12px">Finance history and contract history. Current numbers always show as they are.</span></span></label>` : ''}
     <div class="row" style="gap:8px"><button class="sm" id="fx-tour">Take the tour</button><span class="muted" style="font-size:12px">A quick guide to the main buttons.</span></div>`;
   }
   function stopHtml() {
@@ -264,6 +267,8 @@
       m.querySelectorAll('[data-fxc]').forEach(c => c.onchange = () => { S[c.dataset.fxc] = c.checked; saveS(); });
       m.querySelectorAll('[data-fxs]').forEach(b => b.onclick = () => { S.speed = b.dataset.fxs; saveS(); draw(); });
       m.querySelectorAll('[data-fxt]').forEach(b => b.onclick = () => sfx(b.dataset.fxt));
+      m.querySelectorAll('[data-fxecon]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; econMode(L, b.dataset.fxecon); try { window.PBL.save(); } catch (e) { } draw(); });
+      { const c = m.querySelector('#fx-mt'); if (c) c.onchange = () => { const L = window.PBL.L; if (L) { L.moneyT = c.checked; try { window.PBL.save(); window.PBL.render(); } catch (e) { } } }; }
       m.querySelectorAll('[data-fxdiff]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; L.diff = b.dataset.fxdiff; try { window.PBL.save(); } catch (e) { } draw(); });
       const pt = m.querySelector('#fx-ptot'); if (pt && window.PBL.playTotal) window.PBL.playTotal().then(v => { pt.textContent = window.PBL.fmtPlay(v); }).catch(() => { });
       const tb = m.querySelector('#fx-tour'); if (tb) tb.onclick = () => { close(); if (window.PB) PB.tour(true); };

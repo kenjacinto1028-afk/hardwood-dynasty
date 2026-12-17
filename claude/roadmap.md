@@ -11,10 +11,11 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | G1 | **Real back-and-forth contract talks** | Agent counters instead of naming an exact price, may bluff about other offers, sets a deadline, can walk away. Loyal players give their own team a discount. Improves the Negotiate popup (`negotiate`, `negoDlg`). | Opus design, Sonnet build |
 | G2 | **More agents + agents remember you** | Many more agencies, like real life (big agencies plus lots of small ones and solo agents). Each agent keeps a relationship with you: lowballs, broken promises or trading a client after a promise make him cold; good treatment gets first calls and small discounts. Improves agent types (`AGENT_KIND`, `newAgent`). | Opus, Sonnet |
 | G3 | **Trade talks that haggle** | AI GMs counter ("add a 2nd and it's done") and hang up after repeated lowballs. Haggling style comes from the F1 GM type. Needs F1. | Opus |
-| G4 | **Coach has a say** | Coach reacts to your moves, keeps a trust level with you; if ignored: less effort, press leaks, asks to leave. Improves coach fit / philosophy. | Opus, Sonnet |
+| G4 | **Coach has a say** | Coach reacts to your moves, keeps a trust level with you; if ignored: less effort, press leaks, asks to leave. Improves coach fit / philosophy. Also (Kenneth, Dec 17): the AI coach weighs in on the AI team's buy / sell plan with its GM. | Opus, Sonnet |
 | G5 | **Quiet vs public shopping** | Shop a player quietly or loudly: loud finds more buyers but the leak hurts his mood and price. Improves the Shop button + rumors. | Sonnet |
 | G6 | **New players need time to gel (chemistry)** | New arrivals play a bit below their rating for a few weeks; mentors speed it up, big egos slow it. Builds on team / lineup chemistry. With or after F2. | Opus engine, Sonnet |
-| G7 | **More contract tools** | Trade exception (salary credit) when you trade salary away; rising or falling pay structures. Improves contracts + trades. | Sonnet, Haiku review |
+| G7 | **More contract tools** | (Economy, Kenneth Dec 17: decide whether a big contract-year season raises the next contract. Today market value uses ratings only; just win-now GMs and star chasers add ~5%.) Trade exception (salary credit) when you trade salary away; rising or falling pay structures. Improves contracts + trades. | Sonnet, Haiku review |
+| H1 | **Blurry ratings mode** (not built) | Optional new-league setting: the ratings you see are estimates, not the truth. Each shown rating = true rating + an error that shrinks with your scout's skill and with how long the player has been watched, and drifts toward his recent stats (a 20 / 10 season pushes his read up, even if it was a one-off career year). True ratings stay hidden; you learn them only from games. AI GMs also judge from their own reads, so they can overpay too. Builds on the rookie scouting fog (`hiddenFor`, `ovrRead`). | Opus design, Sonnet UI |
 | G8 | **Salary cap that moves** | Cap and tax line rise with league money, sometimes jump (spending sprees). Long deals become smart bets or traps. Big balance change. | Opus |
 
 ## Steps (Opus, Dec 17)
@@ -22,7 +23,7 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 
 **F3 Speed:** F3.1 measure sizes, startup, season sim time (Sonnet) · F3.2 profile NBA sim (Opus) · F3.3 lazy-load history / NBA data / careers (Sonnet) · F3.4 sim speed fixes (Sonnet → Opus review) · F3.5 cache + phone test (Sonnet → Haiku review). Targets: open < 3 s on phone, season sim < 30 s.
 
-**F1 GM AI:** F1.1 design doc (Opus) · F1.2 save fields + old-save upgrade (Opus) · F1.3 status re-check at deadline + offseason (Opus) · F1.4 trades use GM type + grudges (Opus) · F1.5 free agency same logic (Sonnet) · F1.6 GM card + status page (Sonnet) · F1.7 GM quotes + news (Haiku) · F1.8 10-20 season balance test (Sonnet → Opus review)
+**F1 GM AI:** design in `claude/f1-gm-ai.md`. Steps in `claude/TASK_STATE.md`.
 
 **F2 Live game:** F2.1 design (Opus) · F2.2 streaks + clutch engine (Opus) · F2.3 new play types (Sonnet) · F2.4 timeout / sub screen (Sonnet) · F2.5 court scenes (Sonnet) · F2.6 commentary (Haiku) · F2.7 stat check + speed re-check vs F3 (Sonnet → Opus review)
 
@@ -44,6 +45,7 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 9. G6 (with or after F2)
 10. G7
 11. G8 (last, after a 10-20 season test)
+12. H1 (any time; UI-heavy, low risk)
 
 ## Rules
 - Each feature: Opus writes plan + `TASK_STATE.md` steps, Sonnet builds one step at a time, Haiku reviews.

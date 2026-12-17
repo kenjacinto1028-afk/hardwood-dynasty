@@ -85,6 +85,13 @@ const FLAVOR = {
   // ===== v26.5 (Opus wrote variant 1; Haiku adds 3+ per key, same {vars}). Posts are short social-media lines; quotes have no quote marks (the UI adds them). =====
   // status news (league.js statusNews). {team} {abbr} {status} {was}
   'st.oldstar': ['{team} go for it while their veteran star still has it', 'No rebuild yet: the {team} build around their aging star'],   // v27 L3
+  'gr.noTalk': ['The {team} GM is done dealing with you this season after the {name} move', '{abbr} will not take your trade calls for the rest of the season', 'The {team} front office has stopped answering your calls over the {name} move'],
+  'gr.trade': ['The {team} feel burned by the {name} trade with {other} and won\'t forget it', '{abbr} front office still stings over the {name} deal with {other}'],
+  'gr.trade.you': ['The {team} feel you fleeced them in the {name} trade. Expect a tougher price from them', 'The {abbr} front office has not forgotten the {name} trade with you'],
+  'gr.fa': ['The {team} are bitter that {other} took {name} from them in free agency', '{abbr} have not forgiven {other} for luring {name} away'],
+  'gr.fa.you': ['The {team} are bitter that you took {name} from them in free agency', '{abbr} have not forgiven you for luring {name} away'],
+  'cy.news': ['{name} ({abbr}) is playing for his next contract, and it shows', 'Contract year: {name} ({abbr}) is playing above himself with free agency ahead', '{name} ({abbr}) has an extra gear this season. A new deal is on the line'],
+  'st.wheeler': ['No tank for the {team}: their GM would rather keep dealing', 'The {team} GM refuses to bottom out and will keep buying and selling', 'The {team} retool on the fly instead of tanking. Expect calls all season'],   // F1
   'fd.icon.fan.upset': ['They traded {name}. I do not know this team anymore.', '{name} was {city}. Trading him feels wrong.'],   // v27 L2
   'fd.icon.beat.calm': ['The {team} have traded franchise icon {name}. It is the end of an era.', 'A franchise icon is gone: the {team} moved {name}.'],
   'st.rising': ['The {team} are winning with a young roster, and the playoffs are the goal now.', 'The {team} are ahead of the curve, a playoff team built on young legs.', 'The {team} are in the race sooner than planned, and the young players are leading it.', 'The {team} are ahead of schedule: they are in the playoff race but staying young'],
@@ -1554,6 +1561,8 @@ function buildSide(league, tid, isHome, playoff) {
     if (p.morale != null) { const m = (p.morale - 60) / 40 * 1.2; g.form[p.id].o += m; g.form[p.id].d += m; }
     // v25.9: motor: effort shows on defense and the glass (about ±1.2 rating points on D, ±0.4 on O at 30 points from average); high motor also shakes off back-to-backs a bit
     if (p.tr) { const m = trc(p, 'mot'); g.form[p.id].d += 1.2 * m; g.form[p.id].o += 0.4 * m; }
+    // F1: contract year: playing for a new deal (league.js cyRoll)
+    if (p.cyb && p.cyb.s === league.season && !p.ext) { g.form[p.id].o += p.cyb.v; g.form[p.id].d += p.cyb.v * 0.6; }
     // v24.6: second night of a back-to-back: tired legs (a little worse at both ends, a little more injury risk)
     if (!playoff && p.lastDay === league.day - 1) { const k = ((p.lastMin || 0) >= 32 ? 1.2 : 1) * clamp(1 - 0.15 * trc(p, 'mot'), 0.8, 1.2); g.form[p.id].o -= ENG.b2bO * k; g.form[p.id].d -= ENG.b2bD * k; (g.tired = g.tired || new Set()).add(p.id); }
     // v24.7: playing hurt: worse at both ends, more so the more it hurts

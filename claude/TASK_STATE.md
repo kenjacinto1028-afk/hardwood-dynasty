@@ -29,8 +29,22 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] F3.5 (Sonnet -> Haiku review) Bump `sw.js` cache, re-run F3.1 measures ("After" table), phone-size browser check (start, new NBA league, sim a week, open each mode). CHANGELOG entry.
   - Done: sw.js v30; After table in `claude/f3-speed.md`; `tools/browser-f3.js` all pass (index + single file); CHANGELOG + TESTING.md notes.
 
-## F1 GM AI (later)
-- [ ] F1.1-F1.8 (see roadmap)
+## F1 GM AI (done Dec 17; PR open; design `claude/f1-gm-ai.md`)
+- [x] F1.1 (Opus) Design: GM types, grudges, status by type, player/coach fit, contract-year boost; H1 hidden-ratings mode added to roadmap.
+- [x] F1.2 (Opus) GM type + grudge trait on `t.fo` (old saves lazily), contract-year roll + engine boost.
+  - Done: `GM_TYPE`, `gmTypeFill`, `gmType`, `cyRoll`, `cyOn` (league.js); engine form boost; check `tools/f1-check.js` (~26% of eligible get the boost).
+- [x] F1.3 (Opus) Status by GM type (`blendStatus`, `computeModes`).
+  - Done: wheeler-dealers never tank (retool instead, news `st.wheeler`), rarely rebuild; star chasers tank less, push more. 4-season PBL: 0 wheeler tanks.
+- [x] F1.4 (Opus) Team grudges (sources, fade) + trades by type and grudge.
+  - Done: `addTeamGrudge`, `teamGrudgeSeason` (trade regret a season later, fade), `faStole`; `dealView` + `aiTradeAttempt0` read grudges and GM type; news keys `gr.*` (engine.js). Trade records keep `ov`.
+- [x] F1.5 (Sonnet) Free agency + coach hire by GM type.
+  - Done: `gmFaMult` (star chasers +8% on 76+, win-now +5% on vets, rebuilders +5% young / -8% 30+, contract-year +5% for win-now / star) in `faRound`; `coachPickScore` used by AI coach hires.
+- [x] F1.6 (Sonnet) UI: type chip, GM page, grudges, Front offices table, contract-year tag.
+  - Done (app.js `foChip`, `grudgeRows`, `foTable`, `cyPill`; styles.css): Standings > Front offices (sortable), Grudge vs you pill, grudges on office tab + GM page, Contract year pill. Check `tools/browser-f1.js` ALL PASS (1300 + 390).
+- [x] F1.7 (Haiku) News / quotes text.
+  - Done: `st.wheeler`, `gr.*`, `cy.news` (engine.js), `cyNews` weekly; How it works section "GM personalities and grudges". Text lint PASS.
+- [x] F1.8 (Sonnet -> Opus review) 10-season balance test, speed re-check, cache bump, CHANGELOG, notes for Kenneth.
+  - Done: results in CHANGELOG + `claude/f1-notes.md`; sw.js v31. F1 done; F2 waits for Kenneth's notes review.
 
 ## F2 Live game (later)
 - [ ] F2.1-F2.7 (see roadmap)

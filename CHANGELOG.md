@@ -2,6 +2,15 @@
 
 Old version notes, newest first (moved from README.md).
 
+## GM personalities (F1, Dec 17 2026)
+
+- Every AI GM has a type: Rebuilder, Win-now, Wheeler-dealer, Star chaser or Balanced. It shapes the team's outlook, trades, free-agent bids and coach hires. Wheeler-dealers never tank.
+- Team grudges: a trade that looks bad a season later, or a free agent lost to a rival, makes a GM ask up to ~15% more from that team (you included) and call less. A grudge-holder GM who feels badly fleeced by you refuses all trades with you for the rest of that season. "Holds grudges" / "Forgiving" trait.
+- Contract year: ~27% of players in the last year of a deal play above their ratings (+1 to +3.5); win-now GMs and star chasers may overpay for it.
+- UI: Standings > Front offices table (sortable), GM type chip, "Grudge vs you", grudges on the Front office tab and GM page, Contract year pill. How it works section.
+- 10 seasons, 16-team PBL, seeds 21 + 22: trades -2 to -4%, payroll same, tanking within the 20% cap, 0 wheeler-dealer tanks, 0-7 grudges a season. NBA season 43.5 s.
+- Tests: `tools/f1-check.js`, `tools/browser-f1.js` ALL PASS; `t27` same 2 old fails, `t266` 24/24, `t265` 27/27, `m265` 7/7. Cache `pbl-app-v31`.
+
 ## Speed (Dec 17 2026)
 
 - NBA season sim 122 s -> 54 s (16-team PBL 25 -> 20 s). Same seed gives exactly the same season as before (`tools/f3-same.js`).

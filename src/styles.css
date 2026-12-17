@@ -415,6 +415,8 @@ td.l > .injx:first-child { margin-left: 0; }
 .pill.hot-seat { background: color-mix(in srgb, #d98a00 22%, transparent); color: #9a5b00; cursor: help; }
 .pill.hot-seat.hot-hi { background: color-mix(in srgb, var(--loss) 22%, transparent); color: var(--loss); }
 .pill.new-gm { background: var(--surface-2); border: 1px solid var(--line); cursor: help; }
+.pill.fo-grudge { background: color-mix(in srgb, var(--loss) 16%, transparent); color: var(--loss); cursor: help; }   /* F1 */
+#fodet > summary { cursor: pointer; list-style: revert; }
 .fan-bar { position: relative; display: block; height: 8px; background: var(--surface-2); border: 1px solid var(--line); border-radius: 4px; overflow: hidden; }
 .fan-bar::after { content: ''; position: absolute; left: 50%; top: 0; bottom: 0; width: 1px; background: var(--muted); }
 .fan-bar > i { position: absolute; top: 0; bottom: 0; }

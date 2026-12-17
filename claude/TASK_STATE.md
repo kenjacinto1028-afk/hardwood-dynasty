@@ -59,7 +59,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: court.js scenes for slip / flare / drag, alley-oop lob arc, hot / cold rings + tired fade (app.js lends courtStatus), CLUTCH banner + pulsing border, crowd shake, caller-team huddle; browser-f2 check added.
 - [x] F2.6 (Haiku) Commentary text + lint.
   - Done: pbp.hot/cold/crowd/clutch expanded to 5 variants each, added pbp.tired (5 variants, {name}); slip/flare/drag play names already read correctly; node --check and lint-v30-text.js pass.
-- [ ] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG, `claude/f2-notes.md`.
+- [x] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG. Done: numbers in `claude/f2-live-game.md` ## Results (F2.7); Opus to review. (`claude/f2-notes.md` not written.)
 
 ## G1 + G2 Talks + agents (after F1, or earlier)
 - [ ] G.1-G.7 (see roadmap)

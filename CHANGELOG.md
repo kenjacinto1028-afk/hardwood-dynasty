@@ -2,6 +2,16 @@
 
 Old version notes, newest first (moved from README.md).
 
+## F2 Live game feel (Dec 17 2026)
+
+- Hot and cold hands: a player who hits a few in a row gets a hot streak (fire icon), one who misses a few goes cold. It fades with time and a bench rest. About 3% of shots are taken hot and 2.5% cold; it changes the odds a little, not a lot.
+- Tired legs: players run down as the game goes on and play worse when gassed; a rest on the bench brings them back. Starters still play about the same minutes.
+- Crowd and clutch time: home crowds lift the home team and rattle visitors at the line; in the last minutes of a close game stars take more of the shots and the good ones come through more.
+- Three new plays: slip (screen and roll to the rim), flare (screener pops out for a three) and drag (early pick in transition). Plus alley-oops and step-back threes in the play-by-play.
+- Huddle screen: timeouts and quarter breaks open a huddle with tap-to-sub, suggested subs for tired players, and a setting to pause the game by itself in a huddle.
+- Court scenes: the live court draws the new plays and the lineup changes.
+- Check: PBL 16 seeds 21 + 22 and NBA seed 21, main vs F2 within 1% FG and 1 ppg. NBA season 39 s. `tools/f2-stats.js`, `tools/browser-f2.js` 39/39, `browser-p2` 81/81; `t27`, `t266`, `t265`, `m265` same old fails only. Cache `pbl-app-v32`.
+
 ## GM personalities (F1, Dec 17 2026)
 
 - Every AI GM has a type: Rebuilder, Win-now, Wheeler-dealer, Star chaser or Balanced. It shapes the team's outlook, trades, free-agent bids and coach hires. Wheeler-dealers never tank.

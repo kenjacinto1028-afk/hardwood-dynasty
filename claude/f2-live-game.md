@@ -55,3 +55,31 @@ New keys (4-5 variants each, plain words): `pbp.hot`, `pbp.cold`, `pbp.crowd`, `
 - Speed: `node tools/f3-measure.js` season time vs 54 s.
 - Browser: `tools/browser-f2.js` + `tools/browser-p2.js`. Quick tests t27 / t266 / t265 / m265 unchanged.
 - `sw.js` cache bump, CHANGELOG entry, notes for Kenneth in `claude/f2-notes.md`.
+
+## Results (F2.7)
+Engine numbers, one regular season each (`tools/f2-stats.js`). Main = pre-F2 engine.
+
+| Run | FG | 3P | 3PA/FGA | FTA/FGA | ppg | FGA/g | TOV/g | starter mpg | top mpg | top ppg | top-10 usage/g |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| PBL s21 main | .477 | .365 | .377 | .260 | 107.4 | 83.6 | 14.6 | 29.4 | 36.3 | 30.6 | 24.4 |
+| PBL s21 F2 | .478 | .366 | .376 | .253 | 107.5 | 83.9 | 14.3 | 29.2 | 36.6 | 29.4 | 24.4 |
+| PBL s22 main | .472 | .361 | .380 | .260 | 106.3 | 83.5 | 14.4 | 29.3 | 36.0 | 28.0 | 23.8 |
+| PBL s22 F2 | .479 | .364 | .374 | .258 | 107.5 | 83.6 | 14.4 | 29.1 | 35.3 | 31.1 | 23.8 |
+| NBA s21 main | .472 | .365 | .416 | .238 | 108.8 | 85.6 | 14.6 | 29.5 | 36.0 | 32.7 | 26.2 |
+| NBA s21 F2 | .471 | .365 | .417 | .242 | 109.5 | 85.9 | 14.6 | 29.9 | 37.7 | 33.0 | 27.0 |
+
+Not done: clutch FG% (the stats tool has no clutch tally). PBL s22 FG +0.7 pts and ppg +1.2 (s21 is flat), so slightly over the "fine" line; NBA ppg +0.7, top-10 usage +0.8, top mpg +1.7.
+
+Hot hand (shots by shooter state; hot = heat above F2.hot, cold = below F2.cold):
+
+| Run | shots hot | shots cold | FG hot | FG normal | FG cold |
+|---|---|---|---|---|---|
+| PBL s21 | 3.3% | 2.5% | .453 | .462 | .452 |
+| PBL s22 | 3.1% | 2.3% | .450 | .463 | .474 |
+| NBA s21 | 3.2% | 2.7% | .434 | .457 | .457 |
+
+Hot share is under the 4-8% target. FG hot is NOT above normal (-1 to -2 pts), so the hot effect does not show in raw FG%: likely hot shooters take harder shots (usage/step-backs) or the tally buckets by heat before the shot's quality. Needs Opus's look. Tired shots: 0.4-0.5% of shots (505 / 391 PBL, 720 NBA).
+
+Speed (`node tools/f3-measure.js sim`, run alone): NBA 30 season **39.1 s** (regular 28.2, playoffs 1.5, offseason 9.4) vs F3 54 s; PBL 16 season 15.9 s (F3: 20 s). Stats runs alone: NBA regular season 41.6 s with tally on, PBL 23-25 s with 4 runs in parallel.
+
+Tests: t27 69/71, t266 23/24, t265 26/27, m265 6/7 (all the known old fails, same as main); `lint-v30-text` pass; `browser-f2` 39/39; `browser-p2` 81/81. Cache `pbl-app-v32`.

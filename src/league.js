@@ -1337,6 +1337,32 @@ const GM_TYPE = {
   star: { label: 'Star chaser', style: 'win', act: 1.15, why: 'Chases stars in trades and free agency and pays big for them' } };
 function gmTypeFill(fo, u, v) { fo.type = fo.style === 'picks' ? 'builder' : fo.style === 'win' ? (u < 0.5 ? 'winnow' : 'star') : u < 0.62 ? 'steady' : 'wheeler'; fo.grd = Math.round(20 + v * 60); return fo; }
 function gmType(L, t) { return t.id === L.user ? 'user' : foOf(L, t).type; }
+// F1 team grudges: t.grudge[tid] = { v 0-100, s, k: 'trade' | 'fa', n: player name }. A grudge-holder (fo.grd high) adds more and keeps it longer.
+// Effects: asks up to 15% more in deals with that team and calls it less (dealView, aiTradeAttempt0). Works against your team too.
+const GRD = { regret: 5, stole: 14, bite: 0.0025, cap: 0.15, news: 25, drop: 5 };
+const grdK = (L, t) => 0.4 + foOf(L, t).grd / 100 * 1.2;
+const grudgeOf = (L, t, tid) => (t.grudge && t.grudge[tid] && t.grudge[tid].v) || 0;
+const grudgeMult = (L, t, tid) => 1 - Math.min(GRD.cap, grudgeOf(L, t, tid) * GRD.bite);
+function addTeamGrudge(L, t, tid, v, k, n) {
+  if (!t || t.id === L.user || tid === t.id || !L.teams[tid]) return;
+  const G = t.grudge = t.grudge || {}, o = G[tid] = G[tid] || { v: 0 }, was = o.v;
+  o.v = Math.min(100, Math.round(o.v + v * grdK(L, t))); o.s = L.season; o.k = k; o.n = n;
+  if (was < GRD.news && o.v >= GRD.news) logNews(L, flL(L, 'gr.' + k + (tid === L.user ? '.you' : ''), { team: `${t.city} ${t.name}`, abbr: t.abbr, other: L.teams[tid].abbr, name: n }), t.id, 'league');
+}
+// each summer: grudges fade (holders keep 85%, forgiving GMs 35%), then trades from a season ago are judged on how the players turned out
+function teamGrudgeSeason(L) {
+  for (const t of L.teams) if (t.grudge) { const k = 0.35 + 0.5 * foOf(L, t).grd / 100; for (const id in t.grudge) { const o = t.grudge[id]; o.v = Math.round(o.v * k); if (o.v < GRD.drop) delete t.grudge[id]; } }
+  const dOvr = (r, id) => { const p = L.players[id], o = r.ov[id]; return p && o != null ? (p.retired ? -5 : p.ovr - o) : 0; };
+  for (const r of L.trades || []) {
+    if (r.s !== L.season - 1 || !r.ov) continue;
+    for (const [me, op, sent, got] of [[r.a, r.b, r.bIn.players, r.aIn.players], [r.b, r.a, r.aIn.players, r.bIn.players]]) {
+      const regret = sent.reduce((a, id) => a + Math.max(0, dOvr(r, id)), 0) - got.reduce((a, id) => a + Math.max(0, dOvr(r, id)), 0);
+      if (regret < GRD.regret) continue;
+      const best = sent.slice().sort((x, y) => dOvr(r, y) - dOvr(r, x))[0];
+      addTeamGrudge(L, L.teams[me], op, Math.min(40, 6 + (regret - GRD.regret) * 4), 'trade', L.players[best] ? L.players[best].name : '');
+    }
+  }
+}
 function foPickMult(L, t) { return (FO_STYLE[foOf(L, t).style] || FO_STYLE.neutral).pick; }
 // deal noise: +/-8%, the same for a pair of teams for a week (asking again doesn't change the answer)
 function dealNoise(L, a, b) { const wk = L.phase === 'regular' ? Math.floor((L.day || 0) / 7) : 900 + Math.floor((L.faDay || 0) / 7); const h = flHash('dn|' + L.season + '|' + wk + '|' + Math.min(a, b) + '|' + Math.max(a, b) + '|' + a); return 0.92 + (h % 1601) / 10000; }
@@ -1369,7 +1395,7 @@ function sideValue(L, t, give, giving, sides, opts) {
 // Full view of a 2-team deal for team t (who gets `get` and sends `give` with `other`): gain, loss, and why
 function dealView(L, t, other, get, give, sides, opts) {
   const g = sideValue(L, t, get, false, sides, opts), l = sideValue(L, t, give, true, sides, opts);
-  const nz = opts && opts.plain ? 1 : dealNoise(L, t.id, other);
+  const nz = opts && opts.plain ? 1 : dealNoise(L, t.id, other) * grudgeMult(L, t, other);   // F1: a grudge marks down what they get
   const notes = [...l.notes], st = foOf(L, t).style, plain = opts && opts.plain;
   // v25.8 tune: the front-office note only when it explains the deal (pick lovers getting picks; win-now teams paying picks for players, not while rebuilding)
   if (!plain && st === 'picks' && get.picks.length) notes.push(fl('deal.why.picks', { team: t.abbr }, t.id * 7 + L.season));
@@ -1538,7 +1564,7 @@ function executeTrade(L, tr) {
   for (const id of [...aGive.players, ...bGive.players]) { const p = L.players[id]; p.morale = Math.max(p.morale || 55, 55); p.tradeReq = null; p.lastTrade = L.season * 1000 + (L.phase === 'regular' ? L.day : 900); }
   for (const [ids, from] of [[aGive.players, a], [bGive.players, b]]) for (const id of ids) { const p = L.players[id]; const yrs = p.hist.filter(h => h.tid === from).length; if (yrs >= 4 && p.ovr >= 72 && L.teams[from].hype != null) { hypeBump(L.teams[from], -5); } }
   const rec = { s: L.season, day: L.phase === 'regular' ? L.day : null, ph: L.phase, when: seasonLabel(L), a, b, aGets: describe(L, bGive), bGets: describe(L, aGive), aIn: { players: bGive.players.slice(), picks: bGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))), cash: bGive.cash || 0 }, bIn: { players: aGive.players.slice(), picks: aGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))), cash: aGive.cash || 0 } };
-  rec.why = tr.why || ''; if (tr.yc) rec.yc = tr.yc; rec.grades = grades; rec.top = Math.max(0, ...[...aGive.players, ...bGive.players].map(id => L.players[id].ovr)); rec.kind = /^swap-/.test(String(tr.id)) ? 'swap' : tr.exp ? 'exp' : tr.dump ? 'dump' : tr.clear ? 'clear' : /^buy-/.test(String(tr.id)) ? 'buy' : /^sat|sign-and-trade/i.test(String(tr.id) + rec.why) ? 'sign-and-trade' : (!aGive.players.length && !bGive.players.length) ? 'picks' : 'trade';
+  rec.why = tr.why || ''; if (tr.yc) rec.yc = tr.yc; rec.ov = Object.fromEntries([...aGive.players, ...bGive.players].map(id => [id, L.players[id].ovr]));   // F1: for trade regret next summer rec.grades = grades; rec.top = Math.max(0, ...[...aGive.players, ...bGive.players].map(id => L.players[id].ovr)); rec.kind = /^swap-/.test(String(tr.id)) ? 'swap' : tr.exp ? 'exp' : tr.dump ? 'dump' : tr.clear ? 'clear' : /^buy-/.test(String(tr.id)) ? 'buy' : /^sat|sign-and-trade/i.test(String(tr.id) + rec.why) ? 'sign-and-trade' : (!aGive.players.length && !bGive.players.length) ? 'picks' : 'trade';
   if (tr.exp || tr.dump || tr.clear) rec.wk = tr.exp ? 'expiring' : tr.clear ? 'clear' : 'dump';   // v36e: 'clear' = hard-cap clear room (capClear)   // v32e: reason key for reports
   try { if (mvP) mvTradePost(L, mvP, rec); } catch (err) { }   // v30c #5
   L.trades.unshift(rec); if (L.trades.length > 200) L.trades.length = 200;
@@ -1765,8 +1791,8 @@ function aiTradeAttempt(L, forceB, want) {
 }
 function aiTradeAttempt0(L, forceB, want) {
   const ai = L.teams.filter(t => t.id !== L.user);
-  const wts = ai.map(t => ({ allin: 3.5, contend: 3, push: 2.8, hopeful: 1.8, rising: 1.4, retool: 1.8, rebuild: 1.3, tank: 0.6 }[t.status] || { contend: 3, hopeful: 2, rebuild: 1.3, tank: 0.6 }[t.mode]));
-  const A = wpick(ai, wts);
+  const wts = ai.map(t => ({ allin: 3.5, contend: 3, push: 2.8, hopeful: 1.8, rising: 1.4, retool: 1.8, rebuild: 1.3, tank: 0.6 }[t.status] || { contend: 3, hopeful: 2, rebuild: 1.3, tank: 0.6 }[t.mode]) * GM_TYPE[gmType(L, t)].act);   // F1: wheeler-dealers call more
+  const A = wpick(ai, wts), aStar = gmType(L, A) === 'star';
   const others = forceB != null ? [L.teams[forceB]] : ai.filter(t => t.id !== A.id);
   // candidate targets: sample players from other AI teams, ranked by how much more A values them than their owner
   const cands = [];
@@ -1774,14 +1800,14 @@ function aiTradeAttempt0(L, forceB, want) {
   const blockIds = toUser ? rosterOf(L, L.teams[L.user]).filter(p => p.block).map(p => p.id) : [];
   const onlyBlock = blockIds.length && R() < 0.7;     // shopped players draw most of the calls
   const needsA = teamNeeds(L, A);
-  for (const B of others) { if (R() > pairKeep(L, A, B)) continue; for (const p of rosterOf(L, B)) {   // v24: rivals, top teams and bubble teams avoid each other
+  for (const B of others) { if (R() > pairKeep(L, A, B) * (1 - Math.max(grudgeOf(L, A, B.id), grudgeOf(L, B, A.id)) / 150)) continue; for (const p of rosterOf(L, B)) {   // F1: grudges cut the calls   // v24: rivals, top teams and bubble teams avoid each other
     const ts = tradeStatus(L, p);
     if ((ts && ts.k === 'protect') || (B.id === L.user && onlyBlock && !p.block)) continue;   // protected players are off limits
     if (p.hardship || p.injury > 20 || (p.contract && p.contract.type === 'rookie' && p.age <= 20 && B.mode === 'rebuild' && p.tradeReq !== L.season)) continue;   // a rookie who asked out is movable (My Career)
     const shopped = !!(ts && ts.k === 'block');    // a shopped player is cheaper to get and only needs to be a rotation piece
     // v19: stars rarely move. Mostly from sellers, players who asked out, or the block
-    if (B.id !== L.user && (p.ovr >= 78 || (p.fame || 0) >= 70) && !shopped && p.tradeReq !== L.season && !(B.mode === 'tank' || B.mode === 'rebuild') && R() < (B.id !== L.user && sellLeverage(L, B, p).m <= 0.85 ? 0.4 : 0.7)   /* v25.8 tune: star skip 0.6/0.85 -> 0.4/0.7 */) continue;
-    const va = playerTV(L, A, p, false), vb = playerTV(L, B, p, true) * (shopped ? 0.8 : 1);
+    if (B.id !== L.user && (p.ovr >= 78 || (p.fame || 0) >= 70) && !shopped && p.tradeReq !== L.season && !(B.mode === 'tank' || B.mode === 'rebuild') && R() < (B.id !== L.user && sellLeverage(L, B, p).m <= 0.85 ? 0.4 : 0.7) * (aStar ? 0.6 : 1)   /* v25.8 tune: star skip 0.6/0.85 -> 0.4/0.7 */) continue;
+    const va = playerTV(L, A, p, false) * (aStar && p.ovr >= 78 ? 1.15 : 1), vb = playerTV(L, B, p, true) * (shopped ? 0.8 : 1);   // F1: star chasers pay up for stars
     const fitsA = shopped ? (A.mode === 'contend' || A.mode === 'hopeful' ? p.ovr >= (rotationOf(L, A)[7] || { ovr: 0 }).ovr : p.age <= 27) : A.mode === 'contend' || A.mode === 'hopeful' ? p.ovr >= (rotationOf(L, A)[4] || { ovr: 0 }).ovr - 2 : A.mode === 'rebuild' ? (p.age <= 25 && (p.scout >= 74 || p.ovr >= 72)) : (p.age <= 22 && p.scout >= 72);
     if (!fitsA || va <= vb * 1.05) continue;
     if ((A.mode === 'contend' || A.mode === 'hopeful') && fitCheck(L, A, [], [p.id]).dLine < (shopped ? 0 : 1)) continue;
@@ -1806,7 +1832,7 @@ function aiTradeAttempt0(L, forceB, want) {
   const aGive = { players: [], picks: [] }, bGive = { players: [target.id], picks: [] };
   let got = 0, cost = 0, askVa = 0; const gotArr = [], costArr = [], bonusArr = []; let cashGot = 0, cashCost = 0;
   const lev = B.id !== L.user && want !== 'plyr' ? sellLeverage(L, B, target).m : 1;   // v25.8 S1b: the seller's ask drops when he asked out, has a year left, or is old for a rebuilder
-  let need = c.vb * 1.05 * lev;
+  let need = c.vb * 1.05 * lev * (gmType(L, B) === 'wheeler' ? 0.97 : 1) / grudgeMult(L, B, A.id);   // F1: wheeler-dealers sell a bit cheaper; a grudge raises the price
   if (B.id === L.user && (!want || want === 'mix' || want === 'dump')) { const k = askPick(L, A, B, c.vb * 0.8); if (k) { bGive.picks.push(k.id); need = bundleSum([c.vb, pickTV(L, B, k)]) + c.vb * 0.05; askVa = pickTV(L, A, k); } }   // v24.1
   let pool = assets.filter(as => as.vb > 0.2);
   // v24: steer the package toward the trade type the season is short of (players only, picks only, or both)
@@ -5205,6 +5231,7 @@ function startOffseason(L) {
   closeSeasonFinance(L);
   ownerReview(L);
   gmOffseason(L);   // v27 S2
+  try { teamGrudgeSeason(L); } catch (e) { }   // F1
   ownerSales(L);
   updateDuos(L);
   archiveSeason(L);
@@ -5977,7 +6004,7 @@ function faRound(L, lastCall, minOvr) {
       if (uo && (!best || uSc >= best.sc)) {
         const r = negotiate(L, p.id, uo.amt, uo.yrs, L.user, 'signing', uo.opt, uo.extra || {});
         delete L.faOffers[p.id];
-        if (r.ok) { faEvent(L, p, 'signed', L.user, '', r.accepted); continue; }
+        if (r.ok) { faEvent(L, p, 'signed', L.user, '', r.accepted); faStole(L, p, L.user, offers); continue; }
         if (!r.refused && r.counter) { const c = negotiate(L, p.id, MINSAL, uo.yrs, L.user, 'signing', null, { quote: true }); p.faTalk = { amt: c.quote || r.counter.amt, yrs: c.pref || r.counter.yrs, day: L.faDay }; L.faOffers[p.id] = uo; faEvent(L, p, 'talk', L.user, 'your offer is a bit short', p.faTalk); continue; }
         faEvent(L, p, 'lost', best ? best.tid : null, /can't fit|hard cap/.test(r.msg || '') ? 'you no longer had the cap room' : /15 players/.test(r.msg || '') ? 'your roster was full' : (r.msg || '')); if (!best) continue;
       } else if (uo && best) {
@@ -6005,12 +6032,14 @@ function faRound(L, lastCall, minOvr) {
     if (best.fl && !lastCall) price = Math.max(price, best.amt);   // v33d: a floor team pays its bid, on a short deal
     signContract(L, p, best.tid, price, best.fl && price > (p.mval || 0) * 1.2 ? (p.age >= 28 ? 1 : Math.min(2, yrsFor(p, price))) : Math.min(4, yrsFor(p, price)), 'signing', null, { rl: best.role });
     if (best.fl && price > (p.mval || 0) * 1.3) p.tx.push({ s: L.season, t: `Paid above his value: ${L.teams[best.tid].abbr} were under the payroll floor` });
-    if (multi) try { faDecision(L, p, best, offers); } catch (e) { }   // v26.6 R2: why he picked them
+    if (multi) try { faDecision(L, p, best, offers); faStole(L, p, best.tid, offers); } catch (e) { }   // v26.6 R2: why he picked them; F1 grudge
     { const wp = wetPay(p); if (Math.abs(wp - 1) >= 0.02) p.tx.push({ s: L.season, t: `Work ethic priced in (${wp > 1 ? '+' : ''}${Math.round((wp - 1) * 100)}%)` }); }   // v24.4
     if (multi && best.amt > p.ask * 1.02 && p.ovr >= 65 && offers.length >= 2) faEvent(L, p, 'note', best.tid, '');
     signedToday[best.tid] = (signedToday[best.tid] || 0) + 1;
   }
 }
+// F1: his old team bid to keep a 70+ player and he signed elsewhere: the old team's GM holds it against the new team
+function faStole(L, p, tid, offers) { const o = p.lastTeam; if (o != null && o !== tid && p.ovr >= 70 && offers.some(x => x.tid === o && x.amt > MINSAL)) addTeamGrudge(L, L.teams[o], tid, GRD.stole, 'fa', p.name); }
 // v18: restricted free agency (players coming off rookie deals): offer sheets and a 2-day match
 function isRFA(L, p) { return !!(p.rfa && p.rfa.s === L.season && L.teams[p.rfa.tid]); }
 function resolveSheet(L, p, lastCall) {

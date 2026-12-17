@@ -5899,6 +5899,41 @@ function signConcerns(L, p, t, type, extra) {
   if (loyal) out.notes.push(fl('neg.loyal', {}, p.id * 7 + L.season));
   return out;
 }
+// G.4: talks with your team (p.tk, one per window season|type): he counters above his hidden floor (need), comes down as you come up,
+// loses patience with low offers and can walk; in-season deadlines; once per talk he may claim (or bluff) a rival offer you can call
+const TK = { gap: { tough: 0.10, fair: 0.07, loyal: 0.04 }, bl: { tough: 0.35, fair: 0.15, loyal: 0.05 } };
+const tkWin = (L, type) => L.season + '|' + (type === 'signing' && L.phase === 'off-fa' ? 'fa' : type);
+const tkOwn = (p, tid, type) => (p.pers === 'Loyal' || trv(p, 'loy') >= 66) && (type !== 'signing' || p.lastTeam === tid);
+const tkYrs = (p, tid) => Math.min(5, new Set((p.hist || []).filter(h => h.tid === tid).map(h => h.s)).size);   // seasons with the team
+// acquired by trade this season or last summer (p.lastTrade = season*1000 + day, 900 = offseason)
+const tkLev = (L, p, tid, type) => (type === 're-sign' || type === 'extension') && p.team === tid && p.lastTrade != null && (Math.floor(p.lastTrade / 1000) === L.season || (Math.floor(p.lastTrade / 1000) === L.season - 1 && p.lastTrade % 1000 === 900));
+function tkOf(L, p, tid, type) {
+  const k = tkWin(L, type), o = p.tk;
+  if (o && o.k === k && !(typeof o.walk === 'number' && L.day >= o.walk)) return o;
+  const a = agentOf(L, p), st = a ? a.style : 'fair', rl = agRelLabel(a), su = (p.suitors || 0) >= 3, own = tkOwn(p, tid, type);
+  const gap = (TK.gap[st] || 0.07) + (a && a.kind === 'power' ? 0.02 : a && a.kind === 'solo' ? -0.01 : 0) + (agRel(a) >= 60 ? -0.03 : agRel(a) < 25 ? 0.03 : 0) + (su ? 0.02 : 0) + (tkLev(L, p, tid, type) ? 0.02 : 0);
+  const pat = clamp(60 + (st === 'tough' ? -10 : st === 'loyal' ? 10 : 0) + (agKind(a).pat || 0) + ({ Close: 20, Warm: 10, Cool: -10, Cold: -15 }[rl] || 0) + (own ? 15 : 0) - (su ? 10 : 0), 20, 100);
+  return p.tk = { k, ty: type, r: 0, pat, gap: p.ask <= MINSAL + 1e-6 ? 0 : Math.max(0, gap), ddl: null, bl: null, bc: 0, lb: 0, walk: null, c: null, log: [] };
+}
+const tkView = (tk, c, y, a) => ({ counter: c, yrs: y, pat: Math.max(0, Math.round(tk.pat)), ddl: tk.ddl, bl: tk.bl, walked: !!tk.walk, back: typeof tk.walk === 'number' ? tk.walk : null, log: tk.log, rel: agRelLabel(a), r: tk.r });
+function tkWalkMsg(L, p, tk) { const a = agentOf(L, p), w = tk.ty === 'extension' ? 'no extension this season' : tk.ty === 're-sign' ? 'he won\'t re-sign and will test free agency' : typeof tk.walk === 'number' ? `try again on day ${tk.walk}` : 'he is done with you this summer'; return `${a ? a.name : 'His agent'} has ended talks with you: ${w}.`; }
+function tkWalk(L, p, tk) { tk.walk = L.phase === 'regular' && tk.ty === 'signing' ? L.day + 14 : true; tk.bl = null; agBump(L, agentOf(L, p), 'walked', -6, p.id); return tkWalkMsg(L, p, tk); }
+// summer FA: has he walked away from you (submitFAOffer refuses)
+function tkGone(L, p, type) { const tk = p.tk; return tk && tk.walk && tk.k === tkWin(L, type) && !(typeof tk.walk === 'number' && L.day >= tk.walk) ? tkWalkMsg(L, p, tk) : null; }
+// the rival offer his agent can point to: summer FA bids, or what his market value would fetch on a re-sign / extension
+function tkRival(L, p, type) { const b = (L.faBids || {})[p.id]; if (tkWin(L, type).endsWith('|fa')) return b && b.bA > MINSAL && b.day === L.faDay ? { amt: b.bA, tid: b.bT } : null; return type === 're-sign' || type === 'extension' ? { amt: (p.mval || 0) * demPay(p), tid: null } : null; }
+function talkState(L, p, type, yrs) { if (p.ask == null) setAsk(L, p); if (p.prefY == null) p.prefY = yrsFor(p, p.ask); const r = negotiate(L, p.id, MINSAL, yrs || (type === 'signing' ? Math.min(4, p.prefY) : p.prefY), L.user, type, null, { peek: true }); return r && r.talk || null; }
+function callBluff(L, pid) {
+  const p = L.players[pid], tk = p && p.tk, bl = tk && tk.bl;
+  if (!bl || tk.walk) return { ok: false, msg: 'There is no rival offer to call.' };
+  const a = agentOf(L, p), an = a ? a.name : 'His agent'; tk.bl = null; let msg;
+  if (!bl.real) { tk.gap = 0; tk.pat -= 10; agBump(L, a, 'bluff', -2, pid); msg = `You called it: there was no such offer. ${an} comes down to his real number.`; }
+  else { tk.pat -= 25; const MX = r1(maxForTeam(L, p, L.user)); if (p.ask < MX) { p.ask = Math.min(MX, r1(p.ask * 1.03)); capAsk(L, p); } agBump(L, a, 'bluffWrong', -3, pid); msg = `The offer was real. ${an} is annoyed and his price went up.`; }
+  if (tk.pat <= 0) return { ok: true, real: bl.real, walked: true, msg: msg + ' ' + tkWalk(L, p, tk), talk: tkView(tk, null, null, a) };
+  const v = talkState(L, p, tk.ty, p.faTalk && p.faTalk.yrs);
+  if (p.faTalk && v && v.counter) p.faTalk.amt = v.counter;
+  return { ok: true, real: bl.real, msg, talk: v };
+}
 function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   const p = L.players[pid], t = L.teams[tid];
   amt = r1(amt); yrs = clamp(Math.round(yrs), 1, 5); opt = yrs >= 2 ? (opt || null) : null;
@@ -5913,6 +5948,8 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   const cc = signConcerns(L, p, t, type, extra);
   if (cc.refuse) return { ok: false, refused: true, msg: cc.refuse };
   if (!(extra && extra.quote)) { const rf = agRefuse(L, p, tid); if (rf) return rf; }
+  const tk = agOn(L, tid) && !(extra && extra.quote) ? tkOf(L, p, tid, type) : null, own = tk && tkOwn(p, tid, type);   // G.4: your talks
+  if (tk && tk.walk) return { ok: false, refused: true, walked: true, msg: tkWalkMsg(L, p, tk), talk: tkView(tk, null, null, agentOf(L, p)) };
 
   // the ask, adjusted for years, options, team appeal and his concerns, but never above the max he can legally get
   const ag = agentOf(L, p), st = ag ? AGENT_STYLE[ag.style] : AGENT_STYLE.fair;
@@ -5922,14 +5959,16 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   // v26.1: a list of incentives (total up to 25% of salary), each worth its amount × how likely he thinks it is
   if (extra.incs) { let left = r1(amt * 0.25); extra.incs = extra.incs.filter(x => INC_KINDS.includes(x.k)).map(x => { const a = clamp(r1(+x.amt || 0), 0, left); left = r1(left - a); return { k: x.k, amt: a }; }).filter(x => x.amt > 0); }
   const incVal = extra.incs && extra.incs.length ? extra.incs.reduce((a, x) => a + x.amt * incLikely2(L, p, t, x.k), 0) : inc ? inc * incLikely(L, p, t, extra.incK || 'gp') : 0;
-  const termMult = st.need * (agOn(L, tid) ? AG_ASK[agRelLabel(ag)] : 1) * ((type === 're-sign' || type === 'extension') && st.own ? st.own : 1) * (extra.ntc ? 0.95 : 1) * clauseMult(L, p, t, yrs, extra) * (type === 'extension' && p.contract && p.contract.type === 'rookie' ? 0.92 * (ag && ag.kind === 'youth' ? AGENT_KIND.youth.ext : 1) : 1);
+  const termMult = st.need * (agOn(L, tid) ? AG_ASK[agRelLabel(ag)] : 1) * ((type === 're-sign' || type === 'extension') && st.own ? st.own : 1) * (extra.ntc ? 0.95 : 1) * clauseMult(L, p, t, yrs, extra) * (type === 'extension' && p.contract && p.contract.type === 'rookie' ? 0.92 * (ag && ag.kind === 'youth' ? AGENT_KIND.youth.ext : 1) : 1)
+    * (own ? 1 - 0.01 * tkYrs(p, tid) : 1) * (tk && tkLev(L, p, tid, type) ? 1.05 : 1);   // G.4: loyal tenure discount, trade leverage
   const needAt = (y, o) => termMult * Math.min(MX, Math.max(trv(p, 'mon') >= 70 ? p.ask : 0, p.ask * (1 + 0.04 * Math.abs(y - pref)) * (o === 'PO' ? 0.95 : o === 'TO' ? 1.05 : 1) * cc.prem * (o === 'TO' ? 1 + 0.1 * Math.min(1, twp(p, 'mon')) : 1) / negAppeal(p, t, type, L)));
   const race = type === 'extension' ? awardRace(L, p) : null;
   if (race && !cc.notes.some(n => /Betting/.test(n))) cc.notes.push(`Betting on himself (${race}): only extends at the max (${money(maxFor(p))})`);
   const lcN = lowAskCap(L, p), lcMax = lcN ? (lcN.hard ? lcN.cap : Math.max(lcN.cap, p.ask || 0) * 1.1) : Infinity;   // v32e: a low-rated player's quote stays near his ramp whatever the premiums
   const needR = (y, o) => Math.min(MX, lcMax, race ? Math.max(needAt(y, o), maxFor(p)) : needAt(y, o));   // v28.7 X: never asks above the legal max (clauses/agent multipliers used to push it over, so even the max was refused)
   if (extra.quote) return { quote: Math.min(MX, Math.ceil(needR(pref, null) * 10 - 1e-6) / 10), pref, notes: cc.notes };
-  const need = needR(yrs, opt);
+  const need = needR(yrs, opt), up = x => Math.min(MX, Math.ceil(x * 10 - 1e-6) / 10);
+  if (extra.peek) return tk ? { talk: tkView(tk, up(need * (1 + tk.gap)), yrs, ag) } : {};
   const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= 10;
   if (type === 'extension') { if (payroll(L, t, L.season + 1) + contractHit(amt, hg) > APRON + 1e-6 || !futFits(L, t, contractHit(amt, hg))) return { ok: false, msg: `That would put next season's payroll over the ${money(APRON)} hard cap.` }; }
   else if (!canFit(L, t, amt, hg, type)) return { ok: false, msg: type === 're-sign' ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : V244.b2 && !MLE_REAL ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : `${t.abbr} can't fit that (payroll ${money(payroll(L, t))}${hg ? ', counting 90%' : ''}). Over the ${money(CAP)} cap you can only sign free agents with the mid-level exception (up to ${money(MLE)}, once a season, only while under the ${money(TAXLINE)} tax line${mleOpen(L, t) ? '' : '; already used this season'}) or at the minimum.` };
@@ -5945,16 +5984,36 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
     if (type === 'extension') { p.ext = { amt, yrs: yy, hg, opt: oo, x: ex }; p.ask = null; p.tx.push({ s: L.season, t: `Signed an extension with ${t.abbr}: ${yy} yr, ${money(amt)}/yr from next season` }); logNews(L, `${t.abbr} extended ${p.name}: ${yy} yr, ${money(amt)}/yr`, tid, 'tx'); }
     else { signContract(L, p, tid, amt, yy, type, oo, ex); if (type === 're-sign') L.resign = L.resign.filter(id => id !== pid); if (promise) acceptOwnerGoal(L); }
     if (agOn(L, tid)) { agSigned(L, p, tid, type); if (type === 'extension') agBump(L, ag, 'extension', 3, pid); }
+    if (tk) { const hag = tk.r > 0 && amt < tk.c - 1e-6; agBump(L, ag, hag ? 'haggled' : 'signed', hag ? 1 : 3, pid); p.tk = null; }
     return { ok: true, promised: promise, accepted: { pid, tid, amt, yrs: yy, opt: oo, type }, msg: `${p.name} agreed: ${yy} yr, ${money(amt)}/yr${oo ? ' with a ' + (oo === 'PO' ? 'player' : 'team') + ' option' : ''}.` };
   }
   // v15: a lowball offer (under 85% of what he needs) annoys him a little: +3%, at most twice per negotiation window
   if (race) p.bet = { s: L.season, race };
   let insulted = false;
   if (amt + incVal < 0.85 * need && (p.insult || 0) < 2 && p.ask < MX - 1e-6) { p.insult = (p.insult || 0) + 1; p.ask = Math.min(MX, r1(p.ask * 1.03)); capAsk(L, p); insulted = true; }
+  if (tk) return tkCounter(L, p, tk, { amt, yrs, opt, incVal, need, needR, up, pref, MX, own, insulted, notes: cc.notes, ag, type });
   // counter: exactly what he'd accept, rounded up so offering it always works
-  const up = x => Math.min(MX, Math.ceil(x * 10 - 1e-6) / 10);
   const wantY = up(needR(yrs, opt) - incVal), wantP = up(needR(pref, null));   // v28.7 X: counter includes the award-race rule, so offering it is accepted
   return { ok: false, msg: `${p.name} wants ${money(wantY)}/yr for ${yrs} year${yrs > 1 ? 's' : ''}${opt ? ' with that option' : ''}${yrs !== pref ? `, or ${money(wantP)}/yr for ${pref} year${pref > 1 ? 's' : ''} (his preference)` : ''}.${insulted ? ' That offer was well short, so his price went up a little.' : ''}${wantY >= MX - 1e-6 ? ' That is the most he can be paid.' : ''}${cc.notes.length ? ' ' + cc.notes.join('; ') + '.' : ''}`, counter: { amt: wantP, yrs: pref } };
+}
+// G.4: an offer under his floor in your talks: patience, gap, deadline, walk-away, bluff, then his counter
+function tkCounter(L, p, tk, o) {
+  const { amt, yrs, opt, incVal, need, up, MX, ag } = o, ratio = (amt + incVal) / need, su = (p.suitors || 0) >= 3, last = tk.log[tk.log.length - 1];
+  if (typeof tk.ddl === 'number' && L.phase === 'regular' && L.day > tk.ddl) { tk.pat -= 15; tk.gap += 0.03; tk.ddl = null; if (tk.pat < 40) return { ok: false, refused: true, walked: true, msg: 'You missed his deadline. ' + tkWalk(L, p, tk), talk: tkView(tk, null, null, ag) }; }
+  tk.pat -= (ratio < 0.85 ? 30 : ratio < 0.95 ? 15 : 8) + (last && last[0] === amt && last[1] === yrs ? 10 : 0);
+  if (ratio < 0.85 && tk.lb < 2) { tk.lb++; agBump(L, ag, 'lowball', -3, p.id); }
+  tk.gap *= Math.min(1, (ratio >= 0.95 ? 0.4 : ratio >= 0.9 ? 0.6 : 0.85) + (su ? 0.15 : 0)); tk.r++;
+  if (tk.pat <= 0) { tk.log.push([amt, yrs, null]); if (tk.log.length > 6) tk.log.shift(); return { ok: false, refused: true, walked: true, msg: tkWalk(L, p, tk), talk: tkView(tk, null, null, ag) }; }
+  if (!tk.ddl) tk.ddl = o.type === 're-sign' ? 'phase' : tk.k.endsWith('|fa') ? 'fa' : L.phase === 'regular' ? L.day + rint(5, 8) : null;
+  const n = o.needR(yrs, opt), c = up(n * (1 + tk.gap) - incVal), cP = up(o.needR(o.pref, null) * (1 + tk.gap));
+  tk.c = c; tk.log.push([amt, yrs, c]); if (tk.log.length > 6) tk.log.shift();
+  if (!tk.bc && !o.own && R() < (TK.bl[ag ? ag.style : 'fair'] || 0.15) * (agKind(ag).bluff || 1) + (agRel(ag) < 25 ? 0.15 : agRel(ag) >= 60 ? -0.1 : 0)) {
+    tk.bc = 1; const rv = tkRival(L, p, o.type), real = !!rv && rv.amt >= n, others = L.teams.filter(t => t.id !== L.user && t.id !== p.team);
+    tk.bl = real ? { amt: Math.min(MX, r1(rv.amt)), real: true, tid: rv.tid != null ? rv.tid : others.length ? pick(others).id : null } : { amt: up(n * (1 + tk.gap + 0.05)), real: false, tid: others.length ? pick(others).id : null };
+  }
+  const bl = tk.bl, dd = typeof tk.ddl === 'number' ? ` Answer by day ${tk.ddl}.` : tk.ddl === 'phase' ? ' Answer before the re-sign window closes.' : tk.ddl === 'fa' ? ' He waits one day.' : '';
+  return { ok: false, msg: `${p.name} counters at ${money(c)}/yr for ${yrs} yr${yrs > 1 ? 's' : ''}${opt ? ' with that option' : ''}.${o.insulted ? ' That offer was well short, so his price went up a little.' : ''}${c >= MX - 1e-6 ? ' That is the most he can be paid.' : ''}${bl ? ` His agent says ${bl.tid != null && L.teams[bl.tid] ? L.teams[bl.tid].abbr : 'another team'} offered ${money(bl.amt)}.` : ''}${dd}${o.notes.length ? ' ' + o.notes.join('; ') + '.' : ''}`,
+    counter: { amt: cP, yrs: o.pref }, talk: tkView(tk, c, yrs, ag) };
 }
 // Step 5: free agency, 10 days
 function startFA(L) {
@@ -6046,7 +6105,7 @@ function faRound(L, lastCall, minOvr) {
       p.faSeen = (p.faSeen || 0) + 1;
       if (p.faSeen === 1) try { faLeak(L, p, offers); } catch (e) { }   // v26.6 R2
       const realN = offers.filter(o => o.amt > MINSAL + 0.05).length;   // minimum offers from teams filling the roster don't count
-      L.faBids = L.faBids || {}; L.faBids[p.id] = { n: realN + (uo ? 1 : 0), best: offers[0] ? offers[0].sc : 0, uSc, day: L.faDay };
+      L.faBids = L.faBids || {}; L.faBids[p.id] = { n: realN + (uo ? 1 : 0), best: offers[0] ? offers[0].sc : 0, uSc, day: L.faDay, bA: offers[0] ? offers[0].amt : 0, bT: offers[0] ? offers[0].tid : null };
       if (p.faTalk && p.faTalk.day < L.faDay && !lastCall) { faEvent(L, p, 'lost', best ? best.tid : null, 'you didn\'t answer his counter'); delete L.faOffers[p.id]; p.faTalk = null; if (!best) continue; }
       else if (p.faTalk) continue;   // waiting for your answer today
       const goodNow = (best && best.sc >= p.ask * 1.15) || (uo && uSc >= p.ask * 1.15);
@@ -6060,7 +6119,7 @@ function faRound(L, lastCall, minOvr) {
         const r = negotiate(L, p.id, uo.amt, uo.yrs, L.user, 'signing', uo.opt, uo.extra || {});
         delete L.faOffers[p.id];
         if (r.ok) { faEvent(L, p, 'signed', L.user, '', r.accepted); faStole(L, p, L.user, offers); continue; }
-        if (!r.refused && r.counter) { const c = negotiate(L, p.id, MINSAL, uo.yrs, L.user, 'signing', null, { quote: true }); p.faTalk = { amt: c.quote || r.counter.amt, yrs: c.pref || r.counter.yrs, day: L.faDay }; L.faOffers[p.id] = uo; faEvent(L, p, 'talk', L.user, 'your offer is a bit short', p.faTalk); continue; }
+        if (!r.refused && r.counter) { p.faTalk = { amt: r.talk ? r.talk.counter : r.counter.amt, yrs: r.talk ? r.talk.yrs : r.counter.yrs, day: L.faDay }; L.faOffers[p.id] = uo; faEvent(L, p, 'talk', L.user, 'your offer is a bit short', p.faTalk); continue; }   // G.4: his counter (with the gap), not his floor
         faEvent(L, p, 'lost', best ? best.tid : null, /can't fit|hard cap/.test(r.msg || '') ? 'you no longer had the cap room' : /15 players/.test(r.msg || '') ? 'your roster was full' : (r.msg || '')); if (!best) continue;
       } else if (uo && best) {
         // he'd rather be with you for reasons other than money: one chance to close the gap
@@ -6151,6 +6210,7 @@ function submitFAOffer(L, pid, amt, yrs, opt, extra) {
   if (amt < MINSAL) return { ok: false, msg: `The minimum contract is ${money(MINSAL)}.` };
   const cc = signConcerns(L, p, t, 'signing'); if (cc.refuse) return { ok: false, refused: true, msg: cc.refuse };
   { const rf = agRefuse(L, p, L.user); if (rf) return rf; }
+  { const w = tkGone(L, p, 'signing'); if (w) return { ok: false, refused: true, walked: true, msg: w }; }
   if (t.roster.length + Object.keys(L.faOffers || {}).filter(id => +id !== pid).length >= 15) return { ok: false, msg: 'Your roster plus pending offers would go past 15 players.' };
   if (!canFit(L, t, amt + pendingTotal(L, pid), false, 'signing')) return { ok: false, msg: `That doesn't fit with your other pending offers (${money(pendingTotal(L, pid))} already offered).` };
   if (MLE_REAL && extra && extra.mle === false && contractHit(amt, false) > 0 && payroll(L, t) + pendingTotal(L, pid) + contractHit(amt, false) > CAP + 1e-6) return { ok: false, msg: `Over the ${money(CAP)} cap this offer needs your mid-level exception: tick "Use mid-level", or offer the minimum.` };   // v32g

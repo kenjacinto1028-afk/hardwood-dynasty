@@ -55,6 +55,14 @@ Helpers: `mk(x)` = x × capK (cap rules), `rk(x)` = x × revK (team money), both
 - **AI payroll targets**: `statusFloor`, `b2Ceiling` (396), `FA_EARLY`, `meetPayrollFloor` read the globals, so they are automatic. Watch FLOOR_FILL after a spree (many teams under a jumped floor).
 - **G1 + G2 (talks + agents, in progress)**: G8 touches `negotiate` in only one place (`termMult × capTermK`) and adds no new branches there. Agents can set `PSH.k` (tough agent 0.8, loyal 0.3) as one field in `AGENT_STYLE`. Counters and bluffs are built from `needR`, so the factor is already inside them. If agent memory stores past deals or asks across seasons, store `amt / CAP` too (a $20M ask 5 years ago ≠ $20M now). Build G8.7 after G1+G2 merge; G8.2-G8.6 don't touch negotiate.
 
+### 4b. Players bet on the cap (Kenneth, Dec 17)
+A player (and his agent) picks his deal length around announced cap jumps. Example: it's 2026, the cap is set to jump in summer 2029. A star can take a 4-year max now (safe), or a 2-year deal so he is a free agent in 2029 and gets a max of the bigger cap.
+- **Player side, in `negotiate` (after G1+G2, PR 61):** for each length he scores `value = Σ pay share now + (FA at jump year ? expected new max share × years left × risk)`. Risk = age, injury, OVR trend, agent style. Young/rising/healthy stars prefer the **short "bet" deal** that ends right before the jump; older, injured or declining players lock in the **long safe deal**. Function `capBetPref(L, p, agent)` returns preferred years + how firm (0-1).
+- **Agents:** a bold agent (G2) pushes the bet harder; a cautious/loyal one leans safe. One field in `AGENT_STYLE` (`bet`).
+- **Talks:** the preferred length goes into G1 counters. If the team offers the long deal, he asks for more per year to give up the bet (or a player option at the jump year). Text: "He wants 2 years so he can hit free agency when the new TV money lands."
+- **Teams:** AI teams know it too. Teams with room in the jump summer plan for it (keep room, fewer long deals the year before). Teams prefer locking young stars long before a jump (`capBetYrs` +1 year, above).
+- **Test (section 7):** in the 2 summers before a known jump, 70+ OVR players ≤28 sign more deals ending at the jump year; the jump summer has a bigger, richer FA class.
+
 ## 5. Old saves (lazy, in `migrateLeague` 6815)
 `if (!L.econ) econInit(L, true)`: base values for every season up to `capSeason`, capK = revK = 1 (history stays at the base cap), `econSeed` from hash(L.y0, team names), first TV deal 4-8 seasons ahead (NBA: 2036-37). `mode = 'real'`, with a one-time news note "The salary cap now moves with league money (Settings)". Old `finHist` rows have no k (read as 1). Nothing else changes until the next `capRoll`.
 
@@ -85,6 +93,7 @@ Pass targets:
 - [ ] G8.5 (Sonnet) Scale team money (list 2B): media ×medK, tickets (incl. hand-set price), merch, sponsors, staff / coach / scout pay, cash caps, owner thresholds, career endorsements; `finHist` rows store capK / revK.
 - [ ] G8.6 (Opus) Cap-share value: `capShareOf`, `shareSurplus` into `playerTV` and `payTag`; player option decision in shares.
 - [ ] G8.7 (Opus) Contracts (after G1+G2 merge): `capTermK` in `negotiate` termMult (`PSH.k`, agent hook), `capBetYrs` in `faRound`, `startResign`, AI extensions.
+- [ ] G8.7b (Opus) Players bet on the cap (4b): `capBetPref` (short deal to hit FA in the jump summer vs long safe deal), agent `bet` style, counters ask more for the long deal or a player option, AI teams keep room for the jump summer.
 - [ ] G8.8 (Sonnet) Events: TV deal announcement / start, spree summer, flat year news (keys `econ.*`); one-time old-save note.
 - [ ] G8.9 (Sonnet) UI: `pctCap` next to salaries (6 places), league page cap history panel + chart, moving lines in `finCharts`, projected cap in Planning, Settings growth mode + "today's dollars" toggle (`moneyT`); browser check `tools/browser-g8.js`.
 - [ ] G8.10 (Haiku) Text: news variants, How it works "Moving cap" section, tooltips; text lint.

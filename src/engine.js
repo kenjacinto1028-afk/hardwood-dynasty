@@ -68,7 +68,11 @@ const FLAVOR = {
   'pbp.make': ['{name} → {shot} make', '{name} → {shot} good', '{name} → {shot} drops', '{name} → {shot} splashes in'],
   'pbp.miss': ['{name} → {shot} miss', '{name} → {shot} no good', '{name} → {shot} rims out', '{name} → {shot} bricked'],
   'pbp.blocked': ['{name} → {shot} blocked by {blocker}', '{name} → {shot} swatted by {blocker}', '{name} → {shot} rejected by {blocker}', '{name} → {shot} shut down by {blocker}'],
-  'pbp.turnover': ['Turnover: {name}', 'Turnover: {name} gives it away', 'Turnover: {name} loses the ball', 'Turnover: {name} coughs it up'],
+  'pbp.oop': ['{passer} lobs it up, {name} throws down the alley-oop', '{passer} lofts it to the rim and {name} finishes the alley-oop', 'Alley-oop from {passer} to {name}, a thunderous finish', '{name} goes up over the defense for the alley-oop from {passer}', '{passer} throws it high, {name} catches and slams the alley-oop'],
+  'pbp.play.slip': ['Slip screen', 'Quick slip to the rim', 'Slip off the screen, straight to the basket', 'Slip action, ball to the paint'],
+  'pbp.play.flare': ['Flare screen', 'Flare off the screen for the three', 'Flare action, shooter comes open', 'Flare curl to the arc'],
+  'pbp.play.drag': ['Drag screen', 'Early drag screen in transition', 'Drag action, quick pull-up look', 'Drag screen and an early attack'],
+  'pbp.turnover': ['Turnover: {name}','Turnover: {name} gives it away', 'Turnover: {name} loses the ball', 'Turnover: {name} coughs it up'],
   // v25.7 coach's position read (league.js positionRead; seed = team + position + season). {pos} {name} {n} {arch}
   'pr.core': ['Built around {name} at {pos}: add {arch} who complements him, not a starter who takes his minutes'],
   'pr.thin': ['Thin at {pos} ({n} in the rotation): we need {arch}'],
@@ -2370,7 +2374,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
               if (LOG) shotX = zone * 10 + ti; }
             usedBy = shooter;
             if (LOG) { const SN = { dunk: astBy && (play === 'roll' || play === 'slip' || play === 'cut' || (setN && /inbound|lob/i.test(setN))) ? 'alley-oop' : 'dunk', lay: 'layup', paint: shooter.tps * sw.postSk >= floatW * 4 * sw.floatSk ? 'post hook' : 'floater', mid: 'mid-range jumper', tp: (zone === 9 || zone === 13) ? 'corner 3PT' : play === 'iso' && self && ((shooter.id + Math.round(clock)) & 1) ? 'step-back 3PT' : '3PT' }[type];
-              desc = `${setN ? setN + ' · ' : ''}${play && play !== 'trans' ? PLAYS[play].n + ': ' : play === 'trans' ? 'Transition: ' : fromOreb ? (putback ? 'Putback: ' : 'Second chance: ') : ''}${fl(made ? 'pbp.make' : blocked ? 'pbp.blocked' : 'pbp.miss', { name: nm(shooter), shot: SN, blocker: blocked ? nm(blocker) : '' }, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3)}${made && fouled ? ', and-one ' + (st[IX.ftm] - ft0) + '/1' : !made && fouled ? ` (fouled by ${nm(fouler)}, ${st[IX.ftm] - ft0}/${ftN} FT)` : ''}${astBy ? ` (ast. ${nm(astBy)})` : ''}${rebBy ? ` · ${rebO ? 'offensive rebound' : 'rebound'} ${nm(rebBy)}` : ''}`; }
+              desc = `${setN ? setN + ' · ' : ''}${play && play !== 'trans' ? (play === 'slip' || play === 'flare' || play === 'drag' ? fl('pbp.play.' + play, {}, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3) : PLAYS[play].n) + ': ' : play === 'trans' ? 'Transition: ' : fromOreb ? (putback ? 'Putback: ' : 'Second chance: ') : ''}${made && SN === 'alley-oop' && astBy ? fl('pbp.oop', { name: nm(shooter), passer: nm(astBy) }, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3) : fl(made ? 'pbp.make' : blocked ? 'pbp.blocked' : 'pbp.miss', { name: nm(shooter), shot: SN, blocker: blocked ? nm(blocker) : '' }, quarter * 100000 + Math.round(clock) * 100 + H.pts + A.pts * 3)}${made && fouled ? ', and-one ' + (st[IX.ftm] - ft0) + '/1' : !made && fouled ? ` (fouled by ${nm(fouler)}, ${st[IX.ftm] - ft0}/${ftN} FT)` : ''}${astBy ? ` (ast. ${nm(astBy)})` : ''}${rebBy ? ` · ${rebO ? 'offensive rebound' : 'rebound'} ${nm(rebBy)}` : ''}`; }
           }
         }
       }

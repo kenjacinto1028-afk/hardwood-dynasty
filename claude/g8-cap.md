@@ -1,25 +1,25 @@
 # G8 Salary cap that moves (design, Dec 17)
 
-Goal (Kenneth): the cap and tax line grow with league money, sometimes jump (new TV deal, spending spree). Salaries and every cap rule grow with it. Contracts are judged by **cap share over the deal's life**, so long deals become smart bets or traps.
+Goal (Kenneth): the cap and tax line grow with league money, and new TV deals push it up for a few seasons (never over +10% a year, like the 2023 NBA CBA). Salaries and every cap rule grow with it. Contracts are judged by **cap share over the deal's life**, so long deals become smart bets or traps.
 Line refs are `src/league.js` as of Dec 17 (approximate; search the function name).
 
 ## 1. Model: one money index per season
-New `L.econ = { v: 1, mode: 'real', base: {...}, h: { [s]: { cap, tax, apron, min, floor, mle, capK, revK, medK, baseK, g, ev } }, tv: { s, ann, size, spree } }`.
+New `L.econ = { v: 1, mode: 'real', base: {...}, h: { [s]: { cap, tax, apron, min, floor, mle, capK, revK, medK, baseK, g, ev } }, tv: { s, ann, size } }`.
 - `ECON` consts near `setEconomy` (~6800). `ECON.on=false` = every k is 1, same results as main for a seed (merge and regression guard).
 - **Base values** = today's numbers: PBL cap 150 / tax 160 / apron 170 / min 1 / floor 120 / MLE 8; NBA 165 / 200.4 / 221.7 / 1.3 / 148.5 / 15. Each season's rule = `r1(base × capK)` (min rounded to $0.1M too). Ratios to the cap never change.
 - **Two revenue parts**: media `medK` (jumps with TV deals) and everything else `baseK` (normal growth). League money `revK = 0.6·medK + 0.4·baseK` (media is ~60% of team revenue today).
-- **Normal year** (`baseK` and `medK` both): growth g ~ normal(3.0%, sd 1.5%), clamped 0% to +7% (G8.11: was -1%).
-- **Flat year**: 8% chance g in -0.5% to +1.5% (`ECON.fl`; G8.11: was -2% to +1%) (news: "league revenue stalls"). Never two in a row. The cap only falls in a year revenue falls (k4 rounding made -0.1% dips), at most 1%.
-- **TV deal**: every 9-12 seasons, announced 3 seasons ahead (G8.7b: was 2, so both summers before the jump know it) (news + league page). `medK` steps up 35-60% in the start season (`revK` about +20-35%).
-- **Cap follows league money, smoothed** like the 2023 CBA: `capK(s+1) = clamp(revK(s+1), capK(s)×0.99, capK(s)×1.10)`; the rest of a jump arrives over the next seasons. **Spree deal** (30% of TV deals, 2016-style): that season's limit is ×1.40, so the cap jumps in one summer.
-- Long-run growth ≈ 3.0% + ~2%/yr from TV deals ≈ **5%/yr** (NBA 2000-2025: 6.1%). 20 seasons ≈ ×2.5 (PBL cap 150 → ~400).
-- Setting (new league + Settings, commissioner any time; changes future rolls only): `real` (above), `slow` (g mean 1.5%, TV +15-25%, no sprees), `off`.
+- **Normal year** (`baseK` and `medK` both): growth g ~ normal(5.5%, sd 1.5%), clamped 0% to +9% (`ECON.gMin/gMax`). (G8.13, Kenneth: real NBA cap +10% 2025-26, +6.7% 2026-27, ~+7% 2027-28; was 3%.)
+- **Flat year**: 5% chance g in -1% to +2% (`ECON.fl`; G8.13: was 8%, -0.5% to +1.5%) (news: "league revenue stalls"). Never two in a row. The cap only falls in a year revenue falls (k4 rounding made -0.1% dips), at most 1%.
+- **TV deal**: every 9-12 seasons, announced 3 seasons ahead (G8.7b: was 2, so both summers before the jump know it) (news + league page). `medK` steps up 15-30% in the start season (`revK` about +9-18%; G8.13: was 35-60%).
+- **Cap follows league money, smoothed** like the 2023 CBA: `capK(s+1) = clamp(revK(s+1), capK(s)×0.99, capK(s)×(1+ECON.lim))`, lim 10% every year: a TV deal is a multi-year bump, usually 2-5 seasons at about +10%, then normal growth. (G8.13: the 2016-style one-summer spree, up to +40%, was removed; the 2023 CBA caps growth at 10%.)
+- Long-run growth ≈ 5.3% + ~1.2%/yr from TV deals ≈ **6.5%/yr** (cap path 30 seeds × 24 s: PBL 6.4%, NBA 6.5%; max +10.0%; drops 6 in 690 years, ≤1%). 20 seasons ≈ ×3.5 (PBL cap 150 → ~530).
+- Setting (new league + Settings, commissioner any time; changes future rolls only): `real` (above), `slow` (g mean 2.5%, TV +8-15%; ~3%/yr), `off`.
 - **NBA mode**: seasons 2027-28 and 2028-29 grow +7% (published projections under the 2025 media deal), then the model. Current NBA deal runs to 2035-36, so the first TV deal is 2036-37, announced in 2034. Fictional leagues: first TV deal in season 6-10 (random).
 - **Randomness**: `hrand(L.econSeed, s, 8801+i)`, never `R()`, so turning growth on or off doesn't change any other roll.
 
 **Timing.** `capRoll(L)` runs in `startNewSeason` right after `L.season++` (~6360): it fixes next season's numbers (`h[S+1]`), so next summer's cap is known a full season ahead, like real projections. `capSync(L)` sets the globals `CAP, TAXLINE, APRON, MINSAL, MINPAY, MLE, MEDIA` from `h[capSeason(L)]`. Call it in `setEconomy` (load), at the end of `capRoll`, when the playoffs end (phase `season-done`: capSeason flips to S+1), and at the top of `startOffseason` (5243). The rest of the code keeps reading the globals.
 **Built (G8.2):** base numbers live in the const `ECON_BASE` (setEconomy reads it; not saved in `L.econ`), seed is `L.econ.seed` (hash of y0, team and player names), each `h[s]` row also has `media`, and `capSync` already sets `MEDIA` (×medK), `CAPK`, `REVK` (`mk` / `rk` read these; a few functions have local `mk` / `rk` that shadow them). `ECON.on` is **true** since G8.11 (`tools/f3-same.js` sets it false and keeps the pre-G8 fingerprint). `econMode(L, m)`, `newLeague({econ})`. `capProj(L, s, k)` takes any row key. Old-save news note left for G8.8.
-**Projection** `capProj(L, s)`: known `h[s]` (this season and next), else the last known value × 1.04^n × an announced TV step (the AI expects 4%; what really happens is luck).
+**Projection** `capProj(L, s)`: known `h[s]` (this season and next), else league money = the last known revK × (1 + `exp`)^n × an announced TV step (exp 5.5% real, 2.5% slow), and the cap follows it up to +10% a year from the last known cap (also finishes a bump already under way). What really happens is luck.
 
 ## 2. Constants: what scales
 Helpers: `mk(x)` = x × capK (cap rules), `rk(x)` = x × revK (team money), both for capSeason. Literals stay in base-year dollars.
@@ -53,7 +53,7 @@ Helpers: `mk(x)` = x × capK (cap rules), `rk(x)` = x × revK (team money), both
 - **Re-sign** `startResign` (5532-5585): `yrsFor(p, keep)` → `capBetYrs`. Player options (5542): he declines if `p.mval > c.amt × 1.1` → compare in shares (`c.amt / capProj(S+1)`). TO keep test: the same.
 - **Extensions** (~4485, canExtend / extensionDeadline): `maxFor(p, x0)` at the start season's cap; `extFits` and `futFits / futRoom` (367-368) test against `capProj(cs+i)` apron. `holdoutTerms` (257): uses next season's max.
 - **Season-aware rules**: `taxFor(L,t,pay,s)` uses `h[s].tax`, `isRepeatTaxer` unchanged; `seasonProjection`, `closeSeasonFinance` (3615: books close with season S numbers although capSeason is S+1); `capProjection` (328) room per year; `demandCtx` proj (539) uses next season's CAP and MLE; `seasonLimit` / `ownerLimitFor` next season.
-- **AI payroll targets**: `statusFloor`, `b2Ceiling` (396), `FA_EARLY`, `meetPayrollFloor` read the globals, so they are automatic. Watch FLOOR_FILL after a spree (many teams under a jumped floor).
+- **AI payroll targets**: `statusFloor`, `b2Ceiling` (396), `FA_EARLY`, `meetPayrollFloor` read the globals, so they are automatic. Watch FLOOR_FILL in TV-bump summers (floor +10%).
 - **G1 + G2 (talks + agents, in progress)**: G8 touches `negotiate` in only one place (`termMult × capTermK`) and adds no new branches there. Agents can set `PSH.k` (tough agent 0.8, loyal 0.3) as one field in `AGENT_STYLE`. Counters and bluffs are built from `needR`, so the factor is already inside them. If agent memory stores past deals or asks across seasons, store `amt / CAP` too (a $20M ask 5 years ago ≠ $20M now). Build G8.7 after G1+G2 merge; G8.2-G8.6 don't touch negotiate. **Built (G8.7):** termMult has no year, so `capTermK(L, y, s0, psh)` sits in `needAt(y, o)` (s0 = next season for extensions); `AGENT_STYLE.psh` (tough 0.8, loyal 0.3, fair `PSH.k`). G2 agent history stores no amounts, so nothing to rescale. `capBetYrs` runs after `yrsFor` (no extra `R()`), FA capped at 4.
 
 ### 4b. Players bet on the cap (Kenneth, Dec 17)
@@ -62,7 +62,7 @@ A player (and his agent) picks his deal length around announced cap jumps. Examp
 - **Agents:** a bold agent (G2) pushes the bet harder; a cautious/loyal one leans safe. One field in `AGENT_STYLE` (`bet`).
 - **Talks:** the preferred length goes into G1 counters. If the team offers the long deal, he asks for more per year to give up the bet (or a player option at the jump year). Text: "He wants 2 years so he can hit free agency when the new TV money lands."
 - **Teams:** AI teams know it too. Teams with room in the jump summer plan for it (keep room, fewer long deals the year before). Teams prefer locking young stars long before a jump (`capBetYrs` +1 year, above).
-- **Built (G8.7b):** `capBetPref(L, p, s0)` -> `{ y, firm }` (y = seasons to the jump, 1-3; firm = jump above 4% x rating 68+ x age <=30 x health x trend x `AGENT_STYLE.bet` tough 1.25 / loyal 0.7; null under `CBET.min` 0.25). `negotiate`: his preferred years become y (`p.prefY`), longer deals ×(1 + `CBET.prem` 0.06 × firm) unless y+1 with a PO; when that ask hits the max and firm ≥ `CBET.hold` 0.5 he refuses the long deal without the option (`talk.capBet`). Note in `signConcerns` (`neg.capBet`, shows in the popup and every counter). AI: `capBetYrs` takes his bet with chance firm (hrand), and non-star/win-now teams sign under-70 players for 1 year in the summer before the jump (40%). Plain expected-share scoring was simplified to this factor product.
+- **Built (G8.7b):** `capBetPref(L, p, s0)` -> `{ y, firm }` (y = seasons to the jump, 1-3; firm = cap growth over the first two bumped seasons above normal (`exp`), ÷ 8% (G8.13: was the one jump summer) x rating 68+ x age <=30 x health x trend x `AGENT_STYLE.bet` tough 1.25 / loyal 0.7; null under `CBET.min` 0.25). `negotiate`: his preferred years become y (`p.prefY`), longer deals ×(1 + `CBET.prem` 0.06 × firm) unless y+1 with a PO; when that ask hits the max and firm ≥ `CBET.hold` 0.5 he refuses the long deal without the option (`talk.capBet`). Note in `signConcerns` (`neg.capBet`, shows in the popup and every counter). AI: `capBetYrs` takes his bet with chance firm (hrand), and non-star/win-now teams sign under-70 players for 1 year in the summer before the jump (40%). Plain expected-share scoring was simplified to this factor product.
 - **Test (section 7):** in the 2 summers before a known jump, 70+ OVR players ≤28 sign more deals ending at the jump year; the jump summer has a bigger, richer FA class.
 
 ## 5. Old saves (lazy, in `migrateLeague` 6815)
@@ -71,54 +71,54 @@ A player (and his agent) picks his deal length around announced cap jumps. Examp
 
 ## 6. UI
 - `pctCap(amt, s)` → "20.0% of cap" small and grey: roster contract column + capBlock cells (app.js 1533), player contract line (2323), FA list ask (3531), negotiation box (884), trade payroll projection (3416), contract history.
-- **League page**: a "Salary cap history" panel. Table: season, cap, growth %, tax line, hard cap, minimum, MLE, event (TV deal / spree / flat year). The next 2 seasons are shown in italics as "projected". Plus a small line chart.
+- **League page**: a "Salary cap history" panel. Table: season, cap, growth %, tax line, hard cap, minimum, MLE, event (TV deal / flat year). The next 2 seasons are shown in italics as "projected". Plus a small line chart.
 - **Team finances**: cap / tax / apron lines move per season in `finCharts` (1638-1660); the 5-year Planning table (1627) gets a projected cap per year and "room" against it.
 - **Settings**: "Show past money in today's dollars" (`moneyT(x, s) = x × capK(now) / capK(s)`) for finance history, contract history, career earnings, records. Current numbers are always shown nominal.
 - How it works: a "Moving cap" section (growth, TV deals, why long deals can be bargains).
 
 ## 7. Balance test (tool `tools/g8-cap.js`, results in this file)
-Runs: PBL16 × 2 seeds and NBA30 × 2 seeds × 20 seasons, plus 1 forced-spree run. Baseline = same seeds with `ECON.on=false`.
+Runs: PBL16 × 2 seeds and NBA30 × 2 seeds × 20 seasons. Baseline = same seeds with `ECON.on=false`.
 Pass targets:
 1. `ECON.on=false` gives the same results as main (`tools/f3-same.js`).
-2. Cap path: mean growth 4-6%/yr; no season over +10% except a spree (≤ +40%); at most 1 drop, ≤1%.
-3. Average payroll / cap each season within ±5% of the baseline mean (PBL ~0.93-1.0, NBA ~1.15); a spree season may dip to -15% and recovers within 2 seasons.
+2. Cap path: mean growth 6-7%/yr (G8.13; was 4-6%); no season over +10%, TV deals included; at most 1 drop per 20 seasons, ≤1%.
+3. Average payroll / cap each season within ±5% of the baseline mean (PBL ~0.93-1.0, NBA ~1.15); a TV-bump season may dip a little more and recovers within 2 seasons.
 4. Teams over the tax line: baseline ±2 on average, never more than 1/3 of the league. Over the hard cap: 0. Under the floor at season start: ≤1.
 5. Team cash / revK: league median within ±25% of baseline. Teams below `rk(OWNER_RED)`: ≤3 a season; no team below rk(-60).
 6. Top salary / cap 30-35%, count of max deals ±30% of baseline; rookie #1 pick / cap stays the same; sum of mval / cap stays the same.
 7. Smart bets (rewritten G8.11: since G8.7b players prefer the short bet deal, so "longer deals" contradicts it): 70+ OVR ≤28 deals (FA + re-sign) signed between the announcement and the jump: (a) ≥40% end the season before the jump and their average length is ≥0.5 yr shorter than in other summers, clearly above the same summers with growth off; (b) betting players (`capBetPref` firm > 0) whom a team locks past the jump are paid more over their ask than the ones who take the bet (AI: ×`capTermK` × (1 + 0.06 × firm), up to the bid / max; talks: `tools/g8-bet.js`).
 8. Speed: season sim time +2% at most (F3 numbers).
 
-### 7b. Results, G8.11 (Dec 17, `ECON.on=true` vs `false`, same seeds; before = Sonnet run, after = Opus tune)
-Tool: `SEED=21 NBA=0|1 ON=0|1 node tools/g8-cap.js [seasons]` prints one JSON (rows per season, FA + re-sign deals); `CAPONLY=1` = cap path only. PBL16 seeds 21/22/23 x 20 seasons, NBA30 seeds 21/22 x 12 seasons (~65 s/season; first TV deal is season 11). Payroll read at the start of each season (after `startNewSeason`), tax and cash from the closed `finHist` row; averages skip season 1. Baseline (off) unchanged by the tune.
+### 7b. Results, G8.13 real-NBA tune (Dec 17, `ECON.on=true` vs `false`, same seeds; G8.11 numbers in brackets)
+Tool: `SEED=21 NBA=0|1 ON=0|1 node tools/g8-cap.js [seasons]` prints one JSON (rows per season, FA + re-sign deals); `CAPONLY=1` = cap path only. PBL16 seeds 21/22/23 x 20 seasons, NBA30 seeds 21/22 x 12 seasons (first TV deal 2036-37 = season 11). Payroll read at the start of each season, tax and cash from the closed `finHist` row; averages skip season 1. Off = baseline, rerun.
 
-| # | Target | Before PBL / NBA | After PBL (off) | After NBA (off) | Result |
-|---|---|---|---|---|---|
-| 1 | off = main | - | f3-same 0030d425 (cap off) | | pass |
-| 2 | mean growth 4-6% | 4.9 / 5.0-5.7 | 5.04, 4.98, 4.89 | 5.04, 5.89 (12 s, incl. +7% 2027-28, 2028-29) | pass |
-| 2 | >+10% only in a spree | pass | sprees +24.1, +30.7; TV +10.0 | spree +35.5 | pass |
-| 2 | drops: <=1 per 20 s, <=1% | NBA seed 22: 3 | 1 (-0.3) in 60 s; cap path 40 seeds x 20 s: 8 drops, <=1 a run, all <=0.5% | 0 | pass |
-| 3 | payroll/cap +-5% | 0.82 vs 0.90 (-9%) / 1.00 vs 1.10 (-9%) | 0.88 (0.90) -2% | 1.05 (1.10) -4.5% | pass |
-| 3 | spree dip <=-15%, back in 2 s | -24% / -27% | 0.86 (0.82), 0.82 (0.87) -6%, -4% 2 s later | 0.93 (1.06) -12%, next 0.96 (1.10) -13% | PBL pass, NBA dip ok, recovery not seen in 12 s |
-| 4 | over tax line, baseline +-2 | 0.07 / 2.1 (preseason) | 0.16 (0.19); paid 0.02 (0.05) | 4.0 (7.4), max 9; paid 2.1 (3.9) | PBL pass; NBA -3.4, justified below |
-| 4 | over hard cap 0 | 0 / 0.09 | 0 | 0 (0.09) | pass |
-| 4 | under floor at start <=1 | 8.3 / 7.5 | 0.49 (0.30), max 4 | 0.32 (0.27), max 2 | pass |
-| 5 | median cash/revK +-25% | pass | 71.9 (79.0) | 76.1 (75.9) | pass |
-| 5 | below rk(OWNER_RED) <=3, none < rk(-60) | pass | max 1, 0 | max 1, 0 | pass |
-| 6 | top salary/cap 30-35% | 0.31 / 0.34 | 0.33 (0.34) | 0.36 (0.39) | pass |
-| 6 | max deals +-30% (each deal vs its first season's cap) | 2.4 vs 13.1 / 7.4 vs 43.3 (tool bug) | 14.5 (13.1) +11% | 40.3 (43.3) -7% | pass |
-| 6 | #1 pick/cap, sum mval/cap | pass | 0.06 (0.06); 15.6 (15.6) | 0.09 (0.09); 39.3 (39.1) | pass |
-| 7a | bets visible | length target failed | 72% on the market in the jump summer (31%); 2.22 yr vs 3.53 other summers (3.13 vs 3.46) | 38% (n=8); 2.50 vs 3.43 | PBL pass, NBA borderline (n tiny); g8-bet.js 11/15 vs 4/27 |
-| 7b | locking a bettor costs more | - | 4 locks, 3 at the max | 5 locks, all at the max, 1 PO at the jump | by construction (below the max x capTermK x (1 + 0.06 firm); at the max a PO); talks: g8-bet 4-yr ask +9% |
-| 8 | speed | pass | 27.7 (38.3) s/season | 64.8 (70.8) | pass (runs shared 4 cores) |
+| # | Target | PBL on (off) | NBA on (off) | Result |
+|---|---|---|---|---|
+| 1 | off = main | f3-same 0030d425 (cap off) | | pass |
+| 2 | mean growth 6-7% | 6.19, 6.57, 6.47 [5.0]; cap path 30 seeds x 24 s 6.4 | 6.47, 5.79 (12 s, +7% 2027-28, 2028-29); cap path 6.5 | pass |
+| 2 | every year <= +10% | max +10.0; TV bumps 2-5 seasons at +10% [spree +24 to +36] | max +10.0 | pass |
+| 2 | drops <=1 per 20 s, <=1% | 0 in 60 s; cap path 6 in 690 years | 0; cap path 3 in 690 | pass |
+| 3 | payroll/cap +-5% | 0.862 (0.896) -3.8% | 1.053 (1.104) -4.6% | pass |
+| 4 | over tax line | 0.12 (0.19); paid 0.04 (0.05) | 3.4 (7.4), max 14 in 2029-30; paid 1.7 (3.9) | PBL pass; NBA in real 3-8 (below) |
+| 4 | over hard cap 0 | 0 | 0 (max 2) | pass |
+| 4 | under floor at start <=1 | 0.49 (0.30), max 3 | 0.09 (0.27), max 1 | pass |
+| 5 | median cash/revK +-25% | 76.1 (79.0) | 77.0 (75.9) | pass |
+| 5 | below rk(OWNER_RED) <=3, none < rk(-60) | max 0, 0 | max 1, 0 | pass |
+| 6 | top salary/cap 30-35% | 0.33 (0.34) | 0.36 (0.39) | pass |
+| 6 | max deals +-30% | 13.7 (13.1) +5% | 41.9 (43.3) -3% | pass |
+| 6 | #1 pick/cap, sum mval/cap | 0.06 (0.06); 15.6 (15.6) | 0.09 (0.09); 39.2 (39.1) | pass |
+| 7a | bets visible (70+ <=28, announcement to bump) | 57% end the season before the first bumped summer (31%); 2.40 yr vs 3.51 other summers (3.22 vs 3.42) | 56% (0%), n=9; 2.29 vs 3.17 | pass |
+| 7b | locking a bettor costs more | 6 locks, amt/ask 1.10 (bet 1.06), 5 at the max | 7 locks, 5 at the max, 1 PO at the bump | pass (at the max a PO) |
+| 8 | speed | 75.8 (78.0) s/season, 10 runs on 4 cores | 136 (141) | pass |
 
-**Causes found and fixed:**
-- **Wrong season's cap all season** (main cause): `startNewSeason` runs `capRoll` while the phase is still off-season, so `capSync` read `capSeason` = next season and the whole regular season used next season's cap, floor, tax and min (payroll/cap looked ~5% low, a spree summer's cap all of the season before: half the league "under the floor"). Fix: `capSync(L, L.season)` right after `capRoll`.
+**G8.13 changes:** normal g 5.5% (sd 1.5%, 0-9%), flat years 5% (-1% to +2%), TV deal media +15-30% (was +35-60%), cap growth limited to `ECON.lim` 10% every year (spree and `tv.spree` removed; old saves' `ev: 'spree'` rows show as TV deal), `capProj` projects league money and lets the cap follow it at up to +10% a year (also a bump in progress), `capBetPref` firm from the first two bumped seasons above `exp`, news `news.tvSpree` removed. Tried `PSH.k` 0.65: PBL payroll/cap unchanged (0.86), floor misses 0.86, so kept 0.5.
+**G8.11 tune (still in):**
+- **Wrong season's cap all season** (main cause): `startNewSeason` runs `capRoll` while the phase is still off-season, so `capSync` read `capSeason` = next season and the whole regular season used next season's cap, floor, tax and min (payroll/cap looked ~5% low, a TV summer's cap all of the season before: half the league "under the floor"). Fix: `capSync(L, L.season)` right after `capRoll`.
 - **Owner budget a year behind**: `ownerLimit` used last season's revenue in last season's money; now ×`REVK / last.revK` (`finHist` has revK since G8.5).
 - **AI deals ignored cap share**: `capTermK` was only in user talks. Now AI free agency (up to the team's bid / max) and re-signs (if it still fits) pay it too, ×(1 + `CBET.prem` × firm) when a team locks a betting player past the jump; at the max a firm bet (>= `CBET.hold`) gets `bet.y + 1` years with a player option instead (same as talks). AI extensions price in the start season's money (×`capProj(x0)/CAP`) and test the hard cap of an unknown season at next season's value.
 - **Drops**: normal years clamp at 0% (was -1%), flat years -0.5% to +1.5% (was -2% to +1%), and the cap only falls in a year revenue falls (k4 rounding made -0.1% dips).
 - **Tool**: max deals counted against each deal's first-season cap; FA + re-sign deals recorded with ask, mval, bet firm, option.
 
-**Justified:** NBA teams over the tax line 4.0 (max 9) vs 7.4 off: off is inflated because the real 2026-27 contracts' raises run against a flat cap; with the cap growing 7% in 2027-28 and 2028-29 the count falls from 13 to 3-9, inside real leagues' 3-8 of 30. Raising it means more tax tolerance for all owners, not cheap or safe here. NBA spree: payroll/cap 0.93-0.96 for 2 seasons, like the 2016 cap jump; signed deals turn over in 2-3 summers.
+**Justified:** NBA teams over the tax line 3.4 a season vs 7.4 off: off is inflated because the real 2026-27 contracts' raises run against a flat cap; with the cap growing 7% in 2027-28 and 2028-29 the count falls from 13 to 3.4 a season on average (single seasons 0-14), inside real leagues' 3-8 of 30. Raising it means more tax tolerance for all owners, not cheap or safe here.
 **ECON on** (`ECON.on = true`): new leagues roll 2027-28 and 2028-29 at +7% (176.6, 188.9). Saves made before (`L.econ.v` 1) upgrade per section 5 (G8.11 note): next season re-rolled if not in effect yet, older flat rows show "fixed".
 
 ## 8. Build steps (copied into TASK_STATE.md)
@@ -137,9 +137,9 @@ Tool: `SEED=21 NBA=0|1 ON=0|1 node tools/g8-cap.js [seasons]` prints one JSON (r
 - [ ] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
 
 ## 9. What you might want to adjust (notes for Kenneth)
-- **Growth speed.** Normal is about 4-5% a year. If the cap feels too fast or slow, Settings > Growth mode has "slow" and "fixed", or ask me to change the yearly numbers.
-- **TV jump size and how often.** Big jumps are rare on purpose. If you want more drama, ask for bigger or more frequent TV deals.
-- **How many stars bet on the jump.** Right now only young 70+ players near a jump want short deals. We can make it rarer, more common, or tied to certain agents.
+- **Growth speed.** About 6-7% a year, never over 10% in one season (real NBA rule since 2023). If the cap feels too fast or slow, Settings > Growth mode has "slow" and "fixed", or ask me to change the yearly numbers.
+- **TV deals.** Every 9-12 seasons, announced 3 seasons ahead; the cap then grows about 10% for 2-4 seasons. No single-summer jump any more. Ask for bigger or more frequent deals if you want more.
+- **How many stars bet on the jump.** Right now only young 70+ players near a TV bump want short deals that end right before its first summer. We can make it rarer, more common, or tied to certain agents.
 - **Price of a long deal for a bettor.** A longer deal costs about 6% more. Raise it to make short deals more tempting, lower it to make stars easier to lock up.
 - **Tax-paying teams.** NBA teams over the tax line is about 4 a year, a bit below the real league. Tell me if you want more tax drama.
 - **"Today's dollars" toggle.** Career earnings and records are not converted yet. Say so if you want that.

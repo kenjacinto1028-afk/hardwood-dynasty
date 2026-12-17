@@ -19,7 +19,7 @@ async function run(W, touch, tag) {
   const ev = js => pg.evaluate(j => { const L = window.__pbl.L, ui = window.__pbl.ui; return eval(j); }, js);
   await ev("document.querySelector('#modal').innerHTML=''");
   // moving cap on, 8 seasons of history built by rolling the model with the season counter lowered
-  await ev("(()=>{ECON.on=true;ECON.mode.real.spree=1;const s0=L.season;delete L.econ;L.season=Math.max(1,s0-8);econInit(L,false);for(let s=L.season+1;s<=s0;s++){L.season=s;capRoll(L)}capSync(L);window.__pbl.render()})()");
+  await ev("(()=>{ECON.on=true;const s0=L.season;delete L.econ;L.season=Math.max(1,s0-8);econInit(L,false);for(let s=L.season+1;s<=s0;s++){L.season=s;capRoll(L)}capSync(L);window.__pbl.render()})()");
   const go = async (view, f) => { await ev(`ui.view='${view}';ui.team=null;ui.player=null;ui.teamTab='overview';${f || ''};window.__pbl.render()`); await pg.waitForTimeout(500); };
   const shot = async n => { if (fs.existsSync(SHOT)) await pg.screenshot({ path: SHOT + n + '-' + tag + '.png' }); };
   const here = async sel => pg.evaluate(s => { const e = document.querySelector(s); if (e) e.scrollIntoView({ block: 'start' }); return !!e; }, sel);

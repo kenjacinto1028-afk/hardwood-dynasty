@@ -1,9 +1,9 @@
-// G8 balance: 20 full seasons. node tools/g8-cap.js [seasons=20]  env SEED=21 NBA=1 ON=0|1 (ON=0 baseline) MODE=real|slow|off SPREE=1 CAPONLY=1 (cap path only, no games)
+// G8 balance: 20 full seasons. node tools/g8-cap.js [seasons=20]  env SEED=21 NBA=1 ON=0|1 (ON=0 baseline) MODE=real|slow|off CAPONLY=1 (cap path only, no games)
 // Prints one "R {json}" per season and "SUM {json}"; tools/g8-sum.js-style tables are built from these lines.
 const N = +process.argv[2] || 20, seed = +process.env.SEED || 21, nba = process.env.NBA === '1', on = process.env.ON !== '0', capOnly = !!process.env.CAPONLY;
 const { run } = require('./load.js')('src', seed);
 run(`var G8={sg:[]};(function(){const sc=signContract;signContract=function(L,p,tid,amt,yrs,type){if((type==='signing'||type==='re-sign')&&L.phase.startsWith('off'))G8.sg.push({t:type[0],ak:p.ask,po:arguments[6]==='PO'?1:0,bf:(capBetPref(L,p,capSeason(L))||{}).firm||0,cs:capSeason(L),o:p.ovr,a:p.age,y:yrs,amt,mv:p.mval,tvs:L.econ.tv.s,ann:L.econ.tv.ann,end:capSeason(L)+yrs-1});return sc.apply(this,arguments);};})();`);
-const out = run(`(N=>{ECON.on=${on};if(${!!process.env.SPREE})ECON.mode.real.spree=1;const L=newLeague({mode:'commish',nba:${nba},size:${nba ? 30 : 16},econ:'${process.env.MODE || 'real'}'});
+const out = run(`(N=>{ECON.on=${on};const L=newLeague({mode:'commish',nba:${nba},size:${nba ? 30 : 16},econ:'${process.env.MODE || 'real'}'});
 const M=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0,med=a=>{a=a.slice().sort((x,y)=>x-y);return a.length?a[a.length>>1]:0;};
 const rows=[],t00=Date.now(),sgAll=[];
 for(let i=0;i<N;i++){const S=L.season,row={S,yr:yr(S)},t0=Date.now();

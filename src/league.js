@@ -3707,7 +3707,7 @@ function ownerGoalFor(L, t) {
   if (m === 'rebuild') return { key: 'wins', n: Math.max(10, Math.round((t.expW || 0.4) * SEASON_GAMES) - 3), txt: `Win at least ${Math.max(10, Math.round((t.expW || 0.4) * SEASON_GAMES) - 3)} games and lose no more than ${money(rk(t.market === 1 ? 15 : 10))}` };
   return t.market === 1 ? { key: 'profit', txt: `Build for the future and lose no more than ${money(rk(10))}` } : { key: 'profit', txt: 'Build for the future and turn a profit' };
 }
-function ownerLimit(L, t) {   // G8.11: last season's revenue in this season's money (it lagged a year of growth, a spree's whole jump)
+function ownerLimit(L, t) {   // G8.11: last season's revenue in this season's money (it lagged a year of growth, a TV year's media jump)
   const last = (t.finHist || []).slice(-1)[0];
   const rev = last ? last.revenue * (last.revK ? REVK / last.revK : 1) : mediaFor(L) + bk(BASE_PRICE[t.market] * BASE_SEATS[t.market] * 0.82 * SEASON_GAMES / 2 / 1e6 + BASE_MERCH[t.market] + 8);
   const lim = r1(clamp(rev - staffCost(L, t) + Math.max(0, t.cash || 0) * 0.08 + (t.owner ? rk(t.owner.wealth) : 0), MINPAY + 5, APRON));
@@ -6951,8 +6951,8 @@ function setupDivisions(L) {
 // floor 148.5, non-taxpayer MLE 15.0; teams spend about 115% of the cap; media money scaled so payrolls stay affordable.
 // G8: base-year money rules (v36a part 3: NBA MEDIA 142 -> 150). Each season's rule = r1(base x capK) (media x medK), kept in L.econ.h
 const ECON_BASE = { nba: { cap: 165, tax: 200.4, apron: 221.7, min: 1.3, floor: 148.5, mle: 15, media: 150 }, pbl: { cap: 150, tax: 160, apron: 170, min: 1, floor: 120, mle: 8, media: 98 } };
-// G8 moving cap (claude/g8-cap.md 1). on=false: every k is 1 (same results as before G8; tools/f3-same.js). fl: flat-year growth range, gMin: lowest normal year
-const ECON = { on: true, sd: 0.015, flat: 0.08, fl: [-0.005, 0.015], gMin: 0, mode: { real: { g: 0.03, tv: [0.35, 0.6], spree: 0.3, exp: 0.04 }, slow: { g: 0.015, tv: [0.15, 0.25], spree: 0, exp: 0.015 }, off: { g: 0, tv: [0, 0], spree: 0, exp: 0 } } };
+// G8 moving cap (claude/g8-cap.md 1). on=false: every k is 1 (same results as before G8; tools/f3-same.js). fl: flat-year growth range, g: normal year range, lim: most the cap grows in a year (2023 CBA)
+const ECON = { on: true, sd: 0.015, flat: 0.05, fl: [-0.01, 0.02], gMin: 0, gMax: 0.09, lim: 0.1, mode: { real: { g: 0.055, tv: [0.15, 0.3], exp: 0.055 }, slow: { g: 0.025, tv: [0.08, 0.15], exp: 0.025 }, off: { g: 0, tv: [0, 0], exp: 0 } } };
 let CAPK = 1, REVK = 1, BASEK = 1;   // capSeason's capK / revK (set by capSync)
 const mk = x => x * CAPK, rk = x => x * REVK, bk = x => x * BASEK;   // cap rules / team money / non-media revenue
 const econBase = L => ECON_BASE[L && L.nba ? 'nba' : 'pbl'];
@@ -6963,7 +6963,7 @@ function setEconomy(L) {
   if (typeof nbaApply === 'function') nbaApply(L);
 }
 const econRow = (L, k) => { const b = econBase(L), o = {}; for (const x in b) o[x] = r1(b[x] * (x === 'media' ? k.medK : k.capK)); return Object.assign(o, k); };
-function tvMake(L, s) { const E = L.econ, md = ECON.mode[E.mode] || ECON.mode.real, u = i => hrand(E.seed, s, 8805 + i); return { s, ann: s - 3, size: r1(100 * (md.tv[0] + (md.tv[1] - md.tv[0]) * u(0))) / 100, spree: u(1) < md.spree }; }
+function tvMake(L, s) { const E = L.econ, md = ECON.mode[E.mode] || ECON.mode.real, u = i => hrand(E.seed, s, 8805 + i); return { s, ann: s - 3, size: r1(100 * (md.tv[0] + (md.tv[1] - md.tv[0]) * u(0))) / 100 }; }
 // G8 5: new leagues and old saves. History up to capSeason at the base numbers, first TV deal ahead (NBA: 2036-37, after the current deal)
 function econInit(L, old) {
   const E = L.econ = { v: 2, from: old ? capSeason(L) + 1 : 0, mode: 'real', seed: flHash(L.y0 + L.teams.map(t => t.name).join() + Object.values(L.players).map(p => p.name).join()), h: {}, tv: null };
@@ -6980,13 +6980,13 @@ function capRoll(L) {
   for (let s = L.season; s <= L.season + 1; s++) {
     if (E.h[s]) continue;
     const p = E.h[s - 1] || econRow(L, { capK: 1, revK: 1, medK: 1, baseK: 1, g: 0, ev: '' }), u = i => hrand(E.seed, s, 8801 + i), on = ECON.on && E.mode !== 'off', y = yr(s);
-    let g = 0, ev = '', tvK = 1, lim = 1.1;
+    let g = 0, ev = '', tvK = 1;
     if (on && L.nba && (y === 2027 || y === 2028)) g = 0.07;   // 2025 media deal projections
     else if (on && p.ev !== 'flat' && u(0) < ECON.flat) { g = ECON.fl[0] + (ECON.fl[1] - ECON.fl[0]) * u(1); ev = 'flat'; }
-    else if (on) g = clamp(md.g + ECON.sd * Math.sqrt(-2 * Math.log(u(2))) * Math.cos(2 * Math.PI * u(3)), ECON.gMin, 0.07);
-    if (on && E.tv.s === s) { tvK = 1 + E.tv.size; ev = E.tv.spree ? 'spree' : 'tv'; if (E.tv.spree) lim = 1.4; }
+    else if (on) g = clamp(md.g + ECON.sd * Math.sqrt(-2 * Math.log(u(2))) * Math.cos(2 * Math.PI * u(3)), ECON.gMin, ECON.gMax);
+    if (on && E.tv.s === s) { tvK = 1 + E.tv.size; ev = 'tv'; }
     const k4 = x => Math.round(x * 1e4) / 1e4, baseK = k4(p.baseK * (1 + g)), medK = k4(p.medK * (1 + g) * tvK), revK = k4(0.6 * medK + 0.4 * baseK);
-    E.h[s] = econRow(L, { capK: ECON.on ? k4(clamp(revK, p.capK * (g < 0 ? 0.99 : 1), p.capK * lim)) : 1, revK, medK, baseK, g: k4(g), ev });
+    E.h[s] = econRow(L, { capK: ECON.on ? k4(clamp(revK, p.capK * (g < 0 ? 0.99 : 1), p.capK * (1 + ECON.lim))) : 1, revK, medK, baseK, g: k4(g), ev });
     if (E.tv.s <= s) E.tv = tvMake(L, E.tv.s + 9 + Math.floor(u(4) * 4));
   }
   capSync(L);
@@ -6995,8 +6995,8 @@ function capRoll(L) {
 // G8 8: news (keys econ.*): a TV deal is announced, its first season, a flat year. Once each (E.nw)
 function capNews(L) {
   const E = L.econ; if (!ECON.on || E.mode === 'off') return; const nw = E.nw = E.nw || {}, h = E.h[L.season], tv = E.tv, sn = seasonName;
-  if (L.season >= tv.ann && nw.a !== tv.s) { nw.a = tv.s; logNews(L, flL(L, 'news.tvAnn', { y: sn(tv.s), pct: Math.round(tv.size * 60), spree: tv.spree ? ' Owners are expected to push the cap up in one summer.' : ' The cap should follow over a few seasons.' }), null, 'league'); }
-  if (h && h.ev && nw.s !== L.season) { nw.s = L.season; logNews(L, flL(L, h.ev === 'flat' ? 'news.flat' : h.ev === 'spree' ? 'news.tvSpree' : 'news.tvStart', { y: sn(L.season), cap: money(h.cap) }), null, 'league'); }
+  if (L.season >= tv.ann && nw.a !== tv.s) { nw.a = tv.s; logNews(L, flL(L, 'news.tvAnn', { y: sn(tv.s), pct: Math.round(tv.size * 60) }), null, 'league'); }
+  if (h && h.ev && nw.s !== L.season) { nw.s = L.season; logNews(L, flL(L, h.ev === 'flat' ? 'news.flat' : 'news.tvStart', { y: sn(L.season), cap: money(h.cap) }), null, 'league'); }
 }
 // Globals from capSeason's row (or season s's: closeSeasonFinance) (load, capRoll, playoffs end, offseason start); the rest of the code reads the globals
 function capSync(L, s) {
@@ -7004,16 +7004,15 @@ function capSync(L, s) {
   const cs = s == null ? capSeason(L) : s, h = E.h[cs] || E.h[Math.max(...Object.keys(E.h).map(Number))];
   CAP = h.cap; TAXLINE = h.tax; APRON = h.apron; MINSAL = h.min; MINPAY = h.floor; MLE = h.mle; MEDIA = h.media; CAPK = h.capK; REVK = h.revK; BASEK = h.baseK;
 }
-// Expected rule k ('cap', 'tax', ...) for season s: known rows as is, later ones grow by the mode's expected rate plus an announced TV step
+// Expected rule k ('cap', 'tax', ...) for season s: known rows as is; later, league money grows by the mode's expected rate plus an announced TV step, the cap follows it up to ECON.lim a year
 function capProj(L, s, k = 'cap') {
   const E = L.econ; if (!E || !ECON.on) return econBase(L)[k];
   if (E.h[s]) return E.h[s][k];
   const ks = Object.keys(E.h).map(Number), last = Math.max(...ks);
   if (s < last) return E.h[Math.min(...ks)][k];
-  const tv = E.tv, md = ECON.mode[E.mode] || ECON.mode.real, n = s - last;
-  let v = E.h[last][k] * Math.pow(1 + md.exp, n);
-  if (E.mode !== 'off' && L.season >= tv.ann && s >= tv.s && tv.s > last) v *= 1 + Math.min(0.6 * tv.size, (tv.spree ? 0.36 : 0.06) + 0.06 * (s - tv.s));
-  return r1(v);
+  const tv = E.tv, md = ECON.mode[E.mode] || ECON.mode.real, n = s - last, h = E.h[last];
+  const rev = h.revK / h.capK * Math.pow(1 + md.exp, n) * (E.mode !== 'off' && L.season >= tv.ann && s >= tv.s && tv.s > last ? 1 + 0.6 * tv.size : 1);
+  return r1(h[k] * Math.min(rev, Math.pow(1 + ECON.lim, n)));
 }
 // G8 3: a long flat deal loses cap share as the cap grows, so he asks more per year (he and the team split the gain: PSH.k, agent style psh)
 const PSH = { k: 0.5 };
@@ -7040,7 +7039,7 @@ function capBetPref(L, p, s0) {
   const E = L.econ; if (!ECON.on || !E || !E.tv || E.mode === 'off' || !p) return null;
   const tv = E.tv, y = tv.s - s0; if (L.season < tv.ann || y < 1 || y > 3 || p.ovr < 68 || p.age > 30) return null;
   const ag = agentOf(L, p), st = (ag && AGENT_STYLE[ag.style]) || AGENT_STYLE.fair, md = ECON.mode[E.mode] || ECON.mode.real;
-  const jump = capProj(L, tv.s) / capProj(L, tv.s - 1) - 1 - md.exp;
+  const jump = capProj(L, tv.s + 1) / capProj(L, tv.s - 1) / Math.pow(1 + md.exp, 2) - 1;   // the first two bumped seasons above normal growth
   const firm = clamp(jump / 0.08, 0, 1) * clamp((p.ovr - 66) / 8, 0, 1) * clamp((31 - p.age) / 4, 0, 1) * (p.injury > 0 || (p.prone != null && p.prone >= L.season - 1) ? 0.5 : 1) * (p.pot > p.ovr + 2 ? 1.15 : p.age >= 28 && p.pot < p.ovr ? 0.8 : 1) * (st.bet || 1);
   return firm >= CBET.min ? { y, firm: Math.min(1, firm) } : null;
 }

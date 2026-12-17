@@ -4,10 +4,10 @@ Old version notes, newest first (moved from README.md).
 
 ## G8 Moving cap (Dec 17 2026)
 
-- The salary cap now grows year by year with league money (about 4-5% a year, flat years now and then, and TV deals that make it jump). Everything priced in dollars moves with it: tax lines, rookie scale, trade limits, ticket and sponsor money, staff pay, owner limits. On by default; Settings has Growth mode (real, slow, fixed) and a "today's dollars" toggle.
+- The salary cap now grows year by year with league money (about 6-7% a year like the real NBA, never more than 10% in one season, flat years now and then, and TV deals that add a few seasons near that 10% limit). Everything priced in dollars moves with it: tax lines, rookie scale, trade limits, ticket and sponsor money, staff pay, owner limits. On by default; Settings has Growth mode (real, slow, fixed) and a "today's dollars" toggle.
 - Players are paid in share of the cap, not raw dollars. Salaries show "% of cap" in six places.
-- Players bet on the cap: a young star near a TV jump may want a short deal so he hits free agency under the bigger cap; a longer deal costs about 6% more or needs a player option. AI teams keep room for the jump summer.
-- New: cap history panel and chart on Teams, per-season cap/tax lines in finance charts, projected cap in Planning, news for TV deals, spree summers and flat years, a Moving cap section in How it works.
+- Players bet on the cap: a young star near a TV bump may want a short deal so he hits free agency under the bigger cap; a longer deal costs about 6% more or needs a player option. AI teams keep room for the jump summer.
+- New: cap history panel and chart on Teams, per-season cap/tax lines in finance charts, projected cap in Planning, news for TV deals and flat years, a Moving cap section in How it works.
 - Old saves upgrade on load; years already played stay "fixed". Check: 20-season runs (`tools/g8-cap.js`), `browser-g8.js` 18/18, `browser-f3.js` all pass. Cache `pbl-app-v34`.
 
 ## G1 + G2 Contract talks and agents (Dec 17 2026)

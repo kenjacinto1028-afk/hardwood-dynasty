@@ -56,7 +56,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
   - Done: huddle overlay (cgPanel rewrite, tap-swap cards, suggested subs, pause setting t.cgPause), CSS, tools/browser-f2.js 37/37 pass.
 - [ ] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.
-- [ ] F2.6 (Haiku) Commentary text + lint.
+- [x] F2.6 (Haiku) Commentary text + lint.
+  - Done: pbp.hot/cold/crowd/clutch expanded to 5 variants each, added pbp.tired (5 variants, {name}); slip/flare/drag play names already read correctly; node --check and lint-v30-text.js pass.
 - [ ] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG, `claude/f2-notes.md`.
 
 ## G1 + G2 Talks + agents (after F1, or earlier)

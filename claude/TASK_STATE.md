@@ -68,8 +68,19 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] F2.8c (Haiku) More commentary for slip / flare / drag / alley-oop; phone review of the huddle (390 px screenshots). Done: commentary in e047816; phone review: huddle buttons and lineup selects raised to 40-44 px tap height (styles.css end, phone only), browser-f2 47/47, no sideways overflow. Notes button overlaps box-score rows (not changed).
 - [x] F2.8d (Sonnet -> Opus review) 10-season balance test (minutes, scoring, star usage) vs main. Done: PBL16 snapshot, SEED=21, 10 seasons each on src-main and src; league FG% 47.5/47.6, 3P% 35.9/36.2, ppg 104.5/104.7, pace 95.4/95.2, scoring leader 29.5/30.0, top PER 33.2/32.8, injuries 248/247, starter mpg 27.3/27.2; all within seed noise, no tuning. Table in claude/f2-live-game.md ("10-season check (F2.8d)"). Opus review: same as main within noise; playoff-minute gap is noise (top-10 min per playoff game swings 45-85 by season). Playoffs now rest gassed players later (F2.gasPo 45).
 
-## G1 + G2 Talks + agents (after F1, or earlier)
-- [ ] G.1-G.7 (see roadmap)
+## G1 + G2 Talks + agents (current; design `claude/g1-g2-talks-agents.md`)
+- [x] G.1 (Opus) Design: counters with a hidden floor, patience, walk-away, deadlines, bluffs, loyal discount, trade leverage; solo agents, agencies, relationship with you.
+  - Done: `claude/g1-g2-talks-agents.md`.
+- [x] G.2 (Sonnet) Solo kind, agencies (`L.firms`), new agent counts, old-save upgrade (`L.g2`); remove unused `negExtrasOld` / `payIncentivesOld`.
+  - Done: src/league.js (solo kind, firms, `L.g2` migration, removed payIncentivesOld), src/app.js (negLabels solo, removed negExtrasOld), tools/g2-agents.js. PBL 2/4/4/9/16 + 16 firms (3 big); NBA 3/7/8/16/30 + 28 firms (4 big).
+- [x] G.3 (Sonnet) Relationship `a.rel` / `a.hist`, events (promises, `L.agSign` weekly scan), firm spill, offseason fade, ask effects, first call. Done: agRel/agBump/agScan/agFirstCall in league.js, tools/g3-rel.js.
+- [x] G.4 (Opus) Talks in `negotiate` (user only): counter gap, patience, walk-away, deadline, bluff + call, loyal tenure discount, leverage. Check `tools/g1-check.js`.
+  - Done: src/league.js (`p.tk`, `tkOf`/`tkCounter`/`talkState`/`callBluff`/`tkGone`, faTalk at counter, faBids rival); `tools/g1-check.js` 14/14 (commissioner season identical, quotes unchanged); t265 26/27, m265 6/7 as before.
+- [x] G.5 (Sonnet) Popup UI (counter, patience, deadline, log, bluff box), agent page + All agents table, `tools/browser-g1.js`.
+  - Done: talks strip (counter, patience, deadline, log, bluff box, walk-away) in negotiatePanel; agent page firm/relationship/history + All agents table in src/app.js; `tools/browser-g1.js` 41/41; shots in screenshots/g1/.
+- [x] G.6 (Haiku) Agent lines (variants), How it works, text lint. Done: 30 talk.* variant keys (4 wordings each, lint-checked), "Asking about" line removed, Agents paragraph rewritten (166 words).
+- [x] G.7 (Sonnet -> Opus review) 10-season FA balance test vs main, speed, cache bump, CHANGELOG, notes for Kenneth. Done: results in `claude/g1-g2-talks-agents.md` "Results (G.7)", all within noise except biggest-deal size (+5 to +18%, seed noise?); g1-check now 16/16 incl. summer FA; sw.js v33. Opus reviewed: AI/quote paths identical (g1-check 17/17); biggest-deal swing is seed noise (solo agents change the random draws)..
+- [x] G.8 (Sonnet) Preferred destinations (Kenneth Dec 17): `prefDest`/`oppAppeal` in `src/league.js` (OPP flag), appeal +3-7% in faRound, label, 'opportunity' signing reason and rumor; `tools/g8-pref.js`.
 
 ## G8 Moving cap (design `claude/g8-cap.md`)
 - [x] G8.1 (Opus) Design: growth model, constants list, cap-share value, hooks, save upgrade, UI, test plan.

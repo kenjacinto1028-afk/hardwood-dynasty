@@ -10,7 +10,7 @@ New `L.econ = { v: 1, mode: 'real', base: {...}, h: { [s]: { cap, tax, apron, mi
 - **Two revenue parts**: media `medK` (jumps with TV deals) and everything else `baseK` (normal growth). League money `revK = 0.6·medK + 0.4·baseK` (media is ~60% of team revenue today).
 - **Normal year** (`baseK` and `medK` both): growth g ~ normal(3.0%, sd 1.5%), clamped -1% to +7%.
 - **Flat year**: 8% chance g in -2% to +1% (news: "league revenue stalls"). Never two in a row.
-- **TV deal**: every 9-12 seasons, announced 2 seasons ahead (news + league page). `medK` steps up 35-60% in the start season (`revK` about +20-35%).
+- **TV deal**: every 9-12 seasons, announced 3 seasons ahead (G8.7b: was 2, so both summers before the jump know it) (news + league page). `medK` steps up 35-60% in the start season (`revK` about +20-35%).
 - **Cap follows league money, smoothed** like the 2023 CBA: `capK(s+1) = clamp(revK(s+1), capK(s)×0.99, capK(s)×1.10)`; the rest of a jump arrives over the next seasons. **Spree deal** (30% of TV deals, 2016-style): that season's limit is ×1.40, so the cap jumps in one summer.
 - Long-run growth ≈ 3.0% + ~2%/yr from TV deals ≈ **5%/yr** (NBA 2000-2025: 6.1%). 20 seasons ≈ ×2.5 (PBL cap 150 → ~400).
 - Setting (new league + Settings, commissioner any time; changes future rolls only): `real` (above), `slow` (g mean 1.5%, TV +15-25%, no sprees), `off`.
@@ -62,6 +62,7 @@ A player (and his agent) picks his deal length around announced cap jumps. Examp
 - **Agents:** a bold agent (G2) pushes the bet harder; a cautious/loyal one leans safe. One field in `AGENT_STYLE` (`bet`).
 - **Talks:** the preferred length goes into G1 counters. If the team offers the long deal, he asks for more per year to give up the bet (or a player option at the jump year). Text: "He wants 2 years so he can hit free agency when the new TV money lands."
 - **Teams:** AI teams know it too. Teams with room in the jump summer plan for it (keep room, fewer long deals the year before). Teams prefer locking young stars long before a jump (`capBetYrs` +1 year, above).
+- **Built (G8.7b):** `capBetPref(L, p, s0)` -> `{ y, firm }` (y = seasons to the jump, 1-3; firm = jump above 4% x rating 68+ x age <=30 x health x trend x `AGENT_STYLE.bet` tough 1.25 / loyal 0.7; null under `CBET.min` 0.25). `negotiate`: his preferred years become y (`p.prefY`), longer deals ×(1 + `CBET.prem` 0.06 × firm) unless y+1 with a PO; when that ask hits the max and firm ≥ `CBET.hold` 0.5 he refuses the long deal without the option (`talk.capBet`). Note in `signConcerns` (`neg.capBet`, shows in the popup and every counter). AI: `capBetYrs` takes his bet with chance firm (hrand), and non-star/win-now teams sign under-70 players for 1 year in the summer before the jump (40%). Plain expected-share scoring was simplified to this factor product.
 - **Test (section 7):** in the 2 summers before a known jump, 70+ OVR players ≤28 sign more deals ending at the jump year; the jump summer has a bigger, richer FA class.
 
 ## 5. Old saves (lazy, in `migrateLeague` 6815)

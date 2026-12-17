@@ -59,3 +59,5 @@ Phase 2 (Nov 18 2026): live court / commentary / top plays: `node tools/browser-
 
 Phase 3: `node tools/_mkdraft.js` once (draft save), then `node tools/browser-p3.js [index.html|pbl-single.html]` (cards, trophy room, ceremonies, music; later parts add draft show, stories, save/share, phone layout). `SHOTS=1` writes screenshots to tools/_p3-*.png.
 Mobile: `node tools/browser-mobile.js [index.html|pbl-single.html]` (every page + sub tabs + popups at 390 and 360 px; ~10 min; `SHOTS=1` for screenshots). Run it after any layout change.
+
+F3 speed (Dec 17 2026): `node tools/f3-measure.js [sizes|open|sim]` (file sizes, open time desktop / phone, one season NBA + PBL), `node tools/f3-same.js` (same seed -> same season fingerprint; run before and after any speed change), `node tools/browser-f3.js [index.html|pbl-single.html]` (phone-size check; needs tools/_t1.json from the franchise snap). Re-run the measure after F1 and F2.

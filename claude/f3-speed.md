@@ -48,3 +48,15 @@ Result: NBA season **122 s -> 54 s** (regular 65 -> 35, offseason 55 -> 18). PBL
 Tests: t27 69/71, t266 23/24, t265 27/27, m265 7/7 (same as before F3; the 3 known fails are old).
 Tried and dropped: remembering trade values per search (slower: too few repeats).
 Still over the 30 s target. What is left: the games themselves (~22 s for 1,230 games) and the number of trade ideas the computer tries (~25 s). Going further means either fewer trade tries (changes how the league plays: Kenneth's call) or a bigger engine rewrite.
+
+## After (F3.5, Dec 17, cache v30)
+| What | Before | After |
+|---|---|---|
+| Scripts loaded at start | 4608 KB (1376 KB gz) | 3554 KB (1156 KB gz) |
+| Open, desktop | 0.23 s | 0.18 s |
+| Open, phone fast-4G, first visit | 1.72 s | **1.50 s** (target 3 s: met) |
+| Open, phone slow-4G, first visit | 7.41 s | 6.28 s (target missed; download bound) |
+| Open, phone slow-4G, repeat visit (offline cache) | - | **0.23 s** |
+| NBA season sim | 122 s | **54 s** (target 30 s: missed) |
+| PBL 16 season sim | 25 s | 20 s |
+Phone check `node tools/browser-f3.js` (index.html and the single-file build): first visit, new league, NBA save, 18 pages, history, sim a week: all pass, no page errors.

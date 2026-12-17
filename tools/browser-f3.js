@@ -14,6 +14,10 @@ let fails = 0; const ok = (n, c, x) => { console.log((c ? 'PASS ' : 'FAIL ') + n
   await pg.goto('http://pbl.test/' + PAGE); await wait(1500);
   ok('setup screen shows on first visit', await ev("!!document.querySelector('#main') && document.querySelector('#main').textContent.length > 50"));
   ok('NBA history loaded in the background', await ev("typeof NBA_HX === 'object' && typeof hxOn === 'function'"));
+  // 1b. start a new league from the setup screen (default choices), then go back to a fresh page
+  { const n = errs.length; await ev("document.querySelector('#create') && document.querySelector('#create').click()"); await wait(2500);
+    ok('new league starts from the setup screen', await ev("!!(window.__pbl && window.__pbl.L && window.__pbl.L.teams.length)") && errs.length === n, errs.slice(n));
+    console.log('  new league: ' + await ev("(() => { const L = window.__pbl.L; return (L.nba ? 'NBA' : 'PBL') + ', ' + L.teams.length + ' teams, mode ' + L.mode; })()")); }
   // 2. returning player with an NBA save
   await ev(`(async f => { const txt = await (await fetch(f)).text();
     const db = await new Promise((res, rej) => { const r = indexedDB.open('pbl-league', 1); r.onupgradeneeded = () => r.result.createObjectStore('s'); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); });

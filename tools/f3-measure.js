@@ -53,6 +53,13 @@ async function open() {
     const med = k => runs.map(r => Math.round(r[k])).sort((a, b) => a - b)[1];
     console.log(`OPEN ${name}: first paint ${(med('fcp') / 1000).toFixed(2)} s, scripts done ${(med('dcl') / 1000).toFixed(2)} s, first screen ready ${(med('tReady') / 1000).toFixed(2)} s, everything loaded ${(med('tLoad') / 1000).toFixed(2)} s (median of 3; page errors ${runs[0].errs})`);
   }
+  // repeat visit on a slow-4G phone: the offline cache (sw.js) already has the files
+  { const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+    const p = await ctx.newPage(); await p.goto(base + PAGE, { waitUntil: 'load' }); await p.evaluate(() => navigator.serviceWorker.ready); await p.waitForTimeout(3000);
+    const cdp = await ctx.newCDPSession(p); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); await cdp.send('Network.enable'); await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: 1.6 * 1024 * 1024 / 8, uploadThroughput: 750 * 1024 / 8 });
+    await p.goto(base + PAGE, { waitUntil: 'commit' });
+    const t = await (await p.waitForFunction(() => { const m = document.querySelector('#main'); return m && m.textContent.length > 40 && !/Loading your league/.test(m.textContent) && performance.now(); }, null, { timeout: 120000, polling: 50 })).jsonValue();
+    console.log(`OPEN phone slow-4G repeat visit (offline cache): first screen ready ${(t / 1000).toFixed(2)} s`); await ctx.close(); }
   await b.close(); srv.close();
 }
 

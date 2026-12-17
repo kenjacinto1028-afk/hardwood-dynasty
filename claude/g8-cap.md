@@ -87,6 +87,34 @@ Pass targets:
 7. Smart bets: average FA deal length for 70+ players ≤28 rises 0.2-0.6 yr in the 2 summers after a TV announcement. Deals signed before a jump end with a lower average share than deals signed after (shows in the report).
 8. Speed: season sim time +2% at most (F3 numbers).
 
+### 7b. Results, G8.11 run (Dec 17, `ECON.on=true` vs `ECON.on=false`, same seeds; Sonnet, not tuned)
+Tool: `SEED=21 NBA=0|1 ON=0|1 node tools/g8-cap.js [seasons]` prints one JSON (rows per season + FA deals); `CAPONLY=1` = cap path only. PBL16 seeds 21/22/23 x 20 seasons; NBA30 seeds 21/22 x **12** seasons only (about 70 s/season, 20 is too slow; the first TV deal is season 11, so NBA sees 1 jump). Payroll is read at the start of each season (after `startNewSeason`), taxes and cash from the closed `finHist` row. Averages skip season 1.
+
+| # | Target | PBL on / off | NBA on / off | Result |
+|---|---|---|---|---|
+| 1 | on=false same as main | not rerun (f3-same 0030d425 at G8.7b) | | n/a |
+| 2 | mean cap growth 4-6% | 4.92 / 4.91 / 4.84 | 4.99 / 5.69 | pass |
+| 2 | no season over +10% except spree (<=40%) | TV steps +10.0 (limit), sprees +22.8, +30.7 | spree +35.5 | pass |
+| 2 | at most 1 drop, <=1% | 1 drop each (-0.8, -1.0, -0.3) | seed 22: 3 drops (-0.8, -0.3, -0.1) | **FAIL (NBA)** |
+| 3 | payroll/cap within +-5% of baseline | 0.82 vs 0.90 (-9%) | 1.00 vs 1.10 (-9%) | **FAIL** |
+| 3 | spree dip <= -15%, back within 2 seasons | 0.94 -> 0.71 and 0.87 -> 0.65 (-24%), 0.79-0.81 next year, 0.82-0.84 in 2 | 1.01 -> 0.74 (-27%) | **FAIL (dip)** |
+| 4 | teams over tax line vs baseline +-2, max 1/3 | paid tax 0.37 vs 0.05, max 4/16 | 2.2 vs 3.9, max 8/30 | pass (but low: real leagues 3-8 of 30; NBA over line at preseason 2.1 vs 7.4) |
+| 4 | over hard cap: 0 | 0 | avg 0.09, max 1 (baseline 0.09, max 2) | **FAIL (NBA, same as baseline)** |
+| 4 | under floor at season start <= 1 | avg 8.3 of 16, max 16 (baseline 0.3) | avg 7.5 of 30, max 29 (baseline 0.3) | **FAIL** |
+| 5 | median cash / revK within 25% | 77.3 vs 79.0 | 77.6 vs 75.9 | pass |
+| 5 | below rk(OWNER_RED) <= 3; none below rk(-60) | max 1 per season; 0 | max 1; 0 | pass |
+| 6 | top salary / cap 30-35% | avg 0.31 (0.23-0.38; 0.34 baseline) | 0.34 (0.26-0.37; 0.39 baseline) | pass (dips to 0.23-0.26 in spree years) |
+| 6 | count of max deals +-30% of baseline | 2.4 vs 13.1 | 7.4 vs 43.3 | **FAIL as measured**: counts amt >= 0.97 x maxFor at today's cap, and signed deals stay nominal, so old deals look small; only a rough signal |
+| 6 | #1 pick / cap, sum mval / cap same | 0.06 / 0.06; 14.9 vs 15.6 (-5%) | 0.09 / 0.09; 37.4 vs 39.1 (-4%) | pass |
+| 7 | 70+ OVR <=28 FA deal length +0.2-0.6 yr in the 3 summers after announcement | 3.00 yr (n=4) vs 3.46 other (n=26); baseline 3.00 (n=5) vs 3.11 | 1.67 (n=9) vs 1.69 (n=16); 8 of 9 end at the jump year vs 0 of 16 | **FAIL on length** (n tiny: PBL has ~0.5 such FAs a summer); NBA bets work through end-year |
+| 7 | all FA 60+ length, announced summers vs other | 1.79 vs 1.99 (-0.2) | 1.70 vs 1.55 (+0.15) | fail / weak |
+| 7 | deals before a jump end with a lower avg share than after | pre-jump 17.4% (n=63 / 50); post-jump deals not captured (no deals after the late jumps) | | not measurable |
+| 8 | speed +2% at most | 36.9 vs 37.6 s/season | 66.7 vs 69.2 | pass |
+
+More numbers (on / off): payroll/cap spread (sd across teams) PBL 0.064 / 0.073, NBA 0.106 / 0.129; payroll/cap range PBL 0.61-1.11 / 0.75-1.12, NBA 0.65-1.35 / 0.89-1.35. Team cash min (per season, / revK) PBL 35.3 / 6.8, NBA 31.5 / -24.4; lowest cash ever -22 / -59 and -22 / -50. Max-contract share of cap: see row 6. AI trades per season PBL 28.3 / 27.2 (range 23-34), NBA 29.4 / 28.5. FA deals per summer PBL 72 / 64, NBA 107 / 98; average length 1.51 / 1.53 and 1.51 / 1.49. Preseason teams over tax line PBL 0.07 / 0.19, NBA 2.1 / 7.4.
+**Main issue**: nominal deals lag the moving cap, so payrolls sit about 9% under the baseline ratio and half the teams start under the floor (floor = 0.8 cap and ratio 0.82), a spree makes it worse (0.65-0.74). Teams do not spend up to the new cap (FA budget / asks follow the cap, but re-sign and 1-year deals reset slowly).
+**NBA 2027-28 / 2028-29 growth**: with `ECON.on=true` when the league is created both rows are +7.0% (176.6, 188.9, the code in `capRoll` is right). The screenshot's +0.0% is because `ECON.on` is still false in the browser (G8.11 turns it on) and `capRoll` fixes `h[S]` and `h[S+1]` at creation, so flipping it later never fixes rows already rolled; any league made before the switch (or an old save) keeps flat rows for those two years.
+
 ## 8. Build steps (copied into TASK_STATE.md)
 - [x] G8.1 (Opus) Design: growth model, constants list, cap-share value, hooks, save upgrade, UI, test plan (`claude/g8-cap.md`).
 - [ ] G8.2 (Opus) Econ core: `ECON`, `L.econ`, `econInit`, `capRoll` (growth, flat years, TV deals, smoothing, spree), `capSync`, `capProj`, `mk/rk`, settings mode, old-save upgrade. `tools/g8-cap.js` prints the cap path only. `ECON.on=false` same results (f3-same).

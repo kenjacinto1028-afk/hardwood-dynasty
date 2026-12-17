@@ -741,6 +741,10 @@ ${sparkle}</svg>`;
     bn.innerHTML = tabs.map((a, i) => { const n = (a.textContent.match(/\((\d+)\)/) || [])[1]; return `<a href="#${a.dataset.v}" data-v="${a.dataset.v}" class="${a.classList.contains('on') ? 'on' : ''}" ${a.classList.contains('on') ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">${NAV_ICON[i] || NAV_ICON[4]}</svg><span>${esc(short(a.textContent.trim()))}</span>${n ? `<b class="p3-badge">${n}</b>` : ''}</a>`; }).join('');
     const cur = document.querySelector('#subtabs a.on'); if (cur && cur.scrollIntoView) try { cur.scrollIntoView({ block: 'nearest', inline: 'center' }); } catch (e) { }
   }
+  // Sticky table headers sit under the top bar (--hdr-h); phone tab rows fade at the right edge while more tabs are off screen
+  { const h = document.querySelector('header.top'); if (h && window.ResizeObserver) new ResizeObserver(() => document.documentElement.style.setProperty('--hdr-h', h.offsetHeight + 'px')).observe(h);
+    const fd = () => document.querySelectorAll('#subtabs, #tabs').forEach(n => n.classList.toggle('fade', n.scrollWidth - n.scrollLeft - n.clientWidth > 4));
+    if (h) { document.addEventListener('scroll', e => { if (e.target.id === 'subtabs' || e.target.id === 'tabs') fd(); }, true); window.addEventListener('resize', fd); new MutationObserver(fd).observe(h, { childList: true, subtree: true }); fd(); } }
   // U1: header hides while you scroll down the page, comes back when you scroll up; "..." shows the sound / settings / recent / saves buttons
   { let y0 = window.scrollY, tk = false;
     window.addEventListener('scroll', () => { if (tk) return; tk = true; requestAnimationFrame(() => { tk = false; const y = window.scrollY, b = document.body; if (!b.classList.contains('p3-phone')) { b.classList.remove('p3-hdr-hide'); y0 = y; return; } if (Math.abs(y - y0) < 8) return; const hdr = document.querySelector('header.top'); b.classList.toggle('p3-hdr-hide', y > y0 && y > 120 && !(hdr && hdr.classList.contains('more-open')) && !document.activeElement.matches('input')); y0 = y; }); }, { passive: true });

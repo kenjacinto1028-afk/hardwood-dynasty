@@ -74,7 +74,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G.2 (Sonnet) Solo kind, agencies (`L.firms`), new agent counts, old-save upgrade (`L.g2`); remove unused `negExtrasOld` / `payIncentivesOld`.
   - Done: src/league.js (solo kind, firms, `L.g2` migration, removed payIncentivesOld), src/app.js (negLabels solo, removed negExtrasOld), tools/g2-agents.js. PBL 2/4/4/9/16 + 16 firms (3 big); NBA 3/7/8/16/30 + 28 firms (4 big).
 - [x] G.3 (Sonnet) Relationship `a.rel` / `a.hist`, events (promises, `L.agSign` weekly scan), firm spill, offseason fade, ask effects, first call. Done: agRel/agBump/agScan/agFirstCall in league.js, tools/g3-rel.js.
-- [ ] G.4 (Opus) Talks in `negotiate` (user only): counter gap, patience, walk-away, deadline, bluff + call, loyal tenure discount, leverage. Check `tools/g1-check.js`.
+- [x] G.4 (Opus) Talks in `negotiate` (user only): counter gap, patience, walk-away, deadline, bluff + call, loyal tenure discount, leverage. Check `tools/g1-check.js`.
+  - Done: src/league.js (`p.tk`, `tkOf`/`tkCounter`/`talkState`/`callBluff`/`tkGone`, faTalk at counter, faBids rival); `tools/g1-check.js` 14/14 (commissioner season identical, quotes unchanged); t265 26/27, m265 6/7 as before.
 - [ ] G.5 (Sonnet) Popup UI (counter, patience, deadline, log, bluff box), agent page + All agents table, `tools/browser-g1.js`.
 - [ ] G.6 (Haiku) Agent lines (variants), How it works, text lint.
 - [ ] G.7 (Sonnet -> Opus review) 10-season FA balance test vs main, speed, cache bump, CHANGELOG, notes for Kenneth.

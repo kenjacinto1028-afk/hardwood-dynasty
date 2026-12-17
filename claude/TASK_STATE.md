@@ -112,9 +112,19 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G8.13 (Opus, Kenneth) Real NBA cap rules: growth ~6.5%/yr, every year <= +10% (2023 CBA), TV deals = 2-5 seasons at +10% (spree removed).
   - Done: league.js (`ECON`, `capRoll`, `capProj`, `capBetPref`, capNews), engine.js (tvAnn, tvSpree removed), app.js (cap panel, Moving cap help), fx.js, g8-cap.md 1/7/7b/9, CHANGELOG, tools. PBL payroll/cap -3.8%, NBA -4.6%, floor 0.49/0.09, NBA tax 3.4, bets 57%/56% (31%/0% off). f3-same 0030d425; t27 70/71 (Tatum TS fail also on HEAD); browser-g8 pass.
 
+## G3 + G9 New trade engine (design `claude/g3-g9-trade-engine.md`)
+- [x] TE.1 (Opus) Design. Done: `claude/g3-g9-trade-engine.md`.
+- [ ] TE.2 (Sonnet) `TE` constants + `TE.on`, team value `teValueK` in `playerTV` (coach fit, GM taste, wish match, relationship, money weight), `t.te` plan: wants / sells (TE1), heat + pressure (TE2), calendar `teCal` (TE5), GM relationships `L.gmRel` in `pairKeep` (TE7). Tool `tools/te-check.js` prints plans for one league.
+- [ ] TE.3 (Sonnet) Engine loop `teDay` (no quota, routes from wants/sells, soft brakes), `planScore` gate (TE3), star bar + smaller noise, `teReturn` no-trades-for-nothing on every builder incl. salaryDump / floorAbsorb / capClear, `tr.rsn` reasons on every AI trade.
+- [ ] TE.4 (Sonnet) Trade market + bidding wars `L.tmk` (TE4) incl. rumors and your block.
+- [ ] TE.5 (Sonnet) Haggling in `evaluateUserTrade` (patience, lowball, counters, hang-up) + AI calls you with a reason (TE6).
+- [ ] TE.6 (Sonnet) Leverage asks (traded-for expiring player asks more, user + AI).
+- [ ] TE.7 (Sonnet -> Haiku text) UI: reasons in news / trade log / offers, market panel, counter button, GM patience, trade partners; text variants; browser check.
+- [ ] TE.8 (Sonnet -> Opus tune) 20-season balance test `tools/te-balance.js` (NBA + PBL16), tune `TE.rate` etc. to targets in design section 13.
+- [ ] TE.9 (Haiku review) Quick tests, cache bump, CHANGELOG, PROGRESS, notes for Kenneth, PR.
+
 ## G3-G9 GM realism (later, order in roadmap)
-- [ ] G3 Trade talks that haggle + TE4 market + TE6 calls (after F1)
-- [ ] G9 Value depends on the team + leverage asks + deeper trade reasons + no trades for nothing + TE1-TE3, TE5, TE7 trade engine (with G3)
+- [ ] G3 + G9 New trade engine: see section below
 - [ ] G5 Quiet vs public shopping
 - [ ] G4 Coach has a say
 - [ ] G6 New players need time to gel (with or after F2)

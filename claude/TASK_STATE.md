@@ -46,8 +46,15 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] F1.8 (Sonnet -> Opus review) 10-season balance test, speed re-check, cache bump, CHANGELOG, notes for Kenneth.
   - Done: results in CHANGELOG + `claude/f1-notes.md`; sw.js v31. F1 done; F2 waits for Kenneth's notes review.
 
-## F2 Live game (later)
-- [ ] F2.1-F2.7 (see roadmap)
+## F2 Live game (current; design `claude/f2-live-game.md`)
+- [x] F2.1 (Opus) Design: hot / cold hand, energy, crowd, clutch pressure, 3 new plays, huddle screen, court scenes, text, checks.
+  - Done: `claude/f2-live-game.md`.
+- [ ] F2.2 (Opus) Engine: heat, energy, crowd, clutch pressure + log flags (h k w C) in `playGameG`; `heatOf` / `enOf`.
+- [ ] F2.3 (Sonnet) New plays slip / flare / drag + alley-oop / step-back shot names.
+- [ ] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
+- [ ] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.
+- [ ] F2.6 (Haiku) Commentary text + lint.
+- [ ] F2.7 (Sonnet -> Opus review) Stat + speed check vs main, browser checks, cache bump, CHANGELOG, `claude/f2-notes.md`.
 
 ## G1 + G2 Talks + agents (after F1, or earlier)
 - [ ] G.1-G.7 (see roadmap)

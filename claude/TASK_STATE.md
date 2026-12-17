@@ -109,6 +109,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: league.js (capSync to this season in startNewSeason = main fix; ownerLimit revenue in today's money; AI FA/re-sign capTermK + bet premium/PO; extensions in start-season money; drops rarer; `ECON.on=true`, v1 saves re-roll next season, 'fixed' label in app.js), f3-same runs cap off (0030d425), g8-cap tool per-season max. Payroll/cap PBL -2%, NBA -4.5%; under floor 0.5/0.3; NBA over-tax 4.0 vs 7.4 justified (g8-cap.md 7b). PSH.k / 0.09 unchanged. t27 70/71, browser-g8 18/18.
 - [x] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
   - Done: t27 70/71, t266 23/24, t265 26/27, m265 6/7 (all known); browser-g8 18/18, browser-f3 all pass; shots g8/1-4 refreshed + 5-star-short-deal; sw v34; CHANGELOG, PROGRESS; removed tools/g8-bet.js (g8-cap.js covers it); notes in g8-cap.md section 9.
+- [x] G8.13 (Opus, Kenneth) Real NBA cap rules: growth ~6.5%/yr, every year <= +10% (2023 CBA), TV deals = 2-5 seasons at +10% (spree removed).
+  - Done: league.js (`ECON`, `capRoll`, `capProj`, `capBetPref`, capNews), engine.js (tvAnn, tvSpree removed), app.js (cap panel, Moving cap help), fx.js, g8-cap.md 1/7/7b/9, CHANGELOG, tools. PBL payroll/cap -3.8%, NBA -4.6%, floor 0.49/0.09, NBA tax 3.4, bets 57%/56% (31%/0% off). f3-same 0030d425; t27 70/71 (Tatum TS fail also on HEAD); browser-g8 pass.
 
 ## G3-G9 GM realism (later, order in roadmap)
 - [ ] G3 Trade talks that haggle + TE4 market + TE6 calls (after F1)

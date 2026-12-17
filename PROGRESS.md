@@ -1,5 +1,7 @@
 # PBL progress
 
+## Moving salary cap, G8 (Dec 17 2026)
+- [x] Cap grows with league money and TV deals; rules, team money and contracts scale with it; players value deals as a share of the cap and may bet on a TV jump with a short deal. UI: cap history, finance lines, planning, settings. On by default. Cache v34. Installer not touched.
 ## Major trades filter + navigation polish (Opus design, Sonnet build, Dec 17 2026)
 - [x] Major deals only filter (checkbox on Completed trades): a 70+ player, 2+ first-round picks to one team, or a 3-team deal.
 - [x] Top bar: extra sim buttons live under one "Sim ▾" dropdown on every screen size; closes on outside click or when you pick one. `src/app.js`, `src/styles.css`.

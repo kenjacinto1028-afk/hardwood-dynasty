@@ -135,3 +135,12 @@ Tool: `SEED=21 NBA=0|1 ON=0|1 node tools/g8-cap.js [seasons]` prints one JSON (r
 - [ ] G8.10 (Haiku) Text: news variants, How it works "Moving cap" section, tooltips; text lint.
 - [x] G8.11 (Sonnet -> Opus review) Run the 20-season balance test (section 7), write the results here, Opus tunes `ECON` / `PSH.k` / the 0.09 weight until all pass.
 - [ ] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
+
+## 9. What you might want to adjust (notes for Kenneth)
+- **Growth speed.** Normal is about 4-5% a year. If the cap feels too fast or slow, Settings > Growth mode has "slow" and "fixed", or ask me to change the yearly numbers.
+- **TV jump size and how often.** Big jumps are rare on purpose. If you want more drama, ask for bigger or more frequent TV deals.
+- **How many stars bet on the jump.** Right now only young 70+ players near a jump want short deals. We can make it rarer, more common, or tied to certain agents.
+- **Price of a long deal for a bettor.** A longer deal costs about 6% more. Raise it to make short deals more tempting, lower it to make stars easier to lock up.
+- **Tax-paying teams.** NBA teams over the tax line is about 4 a year, a bit below the real league. Tell me if you want more tax drama.
+- **"Today's dollars" toggle.** Career earnings and records are not converted yet. Say so if you want that.
+- **Old saves.** Seasons already played stay flat ("fixed"); growth starts next season. Start a new league to see the full effect.

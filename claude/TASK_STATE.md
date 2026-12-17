@@ -107,7 +107,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: engine.js (news.tvAnn/tvStart/tvSpree/flat/capBet now 3 wordings, talk.capBet 4; keys are news.* and talk.*, no econ.* keys exist), app.js (Moving cap section after Salary cap help, pctCap title), fx.js (growth option titles). lint-v30-text PASS, node --check ok. Browser check not run.
 - [x] G8.11 (Sonnet -> Opus review) Run the 20-season balance test (section 7), write the results here, Opus tunes `ECON` / `PSH.k` / the 0.09 weight until all pass.
   - Done: league.js (capSync to this season in startNewSeason = main fix; ownerLimit revenue in today's money; AI FA/re-sign capTermK + bet premium/PO; extensions in start-season money; drops rarer; `ECON.on=true`, v1 saves re-roll next season, 'fixed' label in app.js), f3-same runs cap off (0030d425), g8-cap tool per-season max. Payroll/cap PBL -2%, NBA -4.5%; under floor 0.5/0.3; NBA over-tax 4.0 vs 7.4 justified (g8-cap.md 7b). PSH.k / 0.09 unchanged. t27 70/71, browser-g8 18/18.
-- [ ] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
+- [x] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
+  - Done: t27 70/71, t266 23/24, t265 26/27, m265 6/7 (all known); browser-g8 18/18, browser-f3 all pass; shots g8/1-4 refreshed + 5-star-short-deal; sw v34; CHANGELOG, PROGRESS; removed tools/g8-bet.js (g8-cap.js covers it); notes in g8-cap.md section 9.
 
 ## G3-G9 GM realism (later, order in roadmap)
 - [ ] G3 Trade talks that haggle + TE4 market + TE6 calls (after F1)

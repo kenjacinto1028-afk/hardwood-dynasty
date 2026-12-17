@@ -731,8 +731,8 @@ let TV_MEMO = null;
 function memoT(kind, t, f) {
   if (!TV_MEMO) return f();
   const k = kind + t.id, e = TV_MEMO.get(k);
-  if (e && e.t === t && e.r === t.roster && e.n === t.roster.length) return e.v;
-  const v = f(); TV_MEMO.set(k, { t, r: t.roster, n: t.roster.length, v }); return v;
+  if (e && e.t === t && e.r === t.roster && e.n === t.roster.length && e.c === t.coach) return e.v;
+  const v = f(); TV_MEMO.set(k, { t, r: t.roster, n: t.roster.length, c: t.coach, v }); return v;
 }
 function rotationOf(L, t) { return memoT('r', t, () => rotationOf0(L, t)); }
 function rotationOf0(L, t) {
@@ -1631,8 +1631,8 @@ function balanceIssues(L, t, ps) {
   return n;
 }
 function fitCheck(L, t, outIds, inIds) {
-  const before = rosterOf(L, t), after = rosterAfter(L, t, outIds, inIds);
-  return { dLine: lineupScore(L, t, after) - lineupScore(L, t, before), worse: balanceIssues(L, t, after) > balanceIssues(L, t, before) };
+  const after = rosterAfter(L, t, outIds, inIds), now = memoT('f', t, () => { const before = rosterOf(L, t); return [lineupScore(L, t, before), balanceIssues(L, t, before)]; });   // F3.4: the current roster's score once per search
+  return { dLine: lineupScore(L, t, after) - now[0], worse: balanceIssues(L, t, after) > now[1] };
 }
 // Does this deal make sense for this team's plan, not just on value?
 function planOK(L, t, outIds, inIds, picksIn, picksOut) {
@@ -2319,7 +2319,12 @@ function askPick(L, A, B, cap) {
   return ks.length ? (g === 'low' ? ks[0] : ks[ks.length - 1]).k : null;
 }
 // Attempts until the season's count reaches stopAt (or the tries run out). Returns how many deals were made.
+// F3.4: one round of AI trade tries shares the rotation / needs memo and the fit caches (rosters are re-checked by memoT after each deal)
 function aiTradeRound(L, maxTries, stopAt, regular) {
+  const outer = !TV_MEMO; if (outer) TV_MEMO = new Map();
+  try { return engTick(() => aiTradeRound0(L, maxTries, stopAt, regular)); } finally { if (outer) TV_MEMO = null; }
+}
+function aiTradeRound0(L, maxTries, stopAt, regular) {
   let made = 0;
   for (let i = 0; i < maxTries; i++) {
     if (stopAt != null && tradeCount(L, regular) >= stopAt) break;

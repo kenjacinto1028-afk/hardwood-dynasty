@@ -37,6 +37,11 @@ const FLAVOR = {
   'wk.streakL': ['{team} have lost {n} straight', '{team} are stuck in a {n}-game losing streak', '{n} straight losses for {team}', "{team} can't buy a win: {n} in a row lost", '{team} have dropped {n} in a row'],
   // news feed (league.js logNews calls; seed = next news number)
   'news.sign': ['{team} signed {name} ({ovr}): {yrs} yr, {amt}/yr{os}', '{team} signed {name} ({ovr}) for {yrs} yr, {amt}/yr{os}', '{name} ({ovr}) signed with {team}: {yrs} yr, {amt}/yr{os}', '{team} signed {name} ({ovr}): {yrs} yr at {amt}/yr{os}', '{name} ({ovr}) joins {team} on a {yrs}-year deal, {amt}/yr{os}'],
+  'news.tvAnn': ['A new TV deal is set for {y}: league media money jumps about {pct}%.{spree}', 'The league announced its next TV contract, starting {y}. Media revenue is set to rise about {pct}%.{spree}'],
+  'news.tvStart': ['The new TV deal kicks in for {y}. The salary cap is {cap}.', 'New TV money arrives: the {y} cap is {cap}.'],
+  'news.tvSpree': ['Spending spree: the new TV deal lifts the {y} salary cap to {cap} in one summer.', 'The cap jumps to {cap} for {y} as the new TV money lands all at once.'],
+  'news.flat': ['League revenue stalls in {y}; the salary cap is {cap}.', 'A soft year for league money: the {y} cap is {cap}.'],
+  'news.capBet': ['{name} signed a {yrs}-year deal with {team} and will be back on the market for the {y} TV money.', '{name} bets on the new TV money: {yrs} years with {team}, then free agency in {y}.'],
   'news.resign': ['{team} re-signed {name} ({ovr}): {yrs} yr, {amt}/yr{os}', '{team} re-signed {name} ({ovr}) for {yrs} yr, {amt}/yr{os}', '{name} ({ovr}) re-signed with {team}: {yrs} yr, {amt}/yr{os}', '{team} re-signed {name} ({ovr}): {yrs} yr at {amt}/yr{os}'],
   'news.extend': ['{team} extended {name}: {yrs} yr, {amt}/yr', '{team} extended {name} for {yrs} yr, {amt}/yr', '{name} extended with {team}: {yrs} yr, {amt}/yr', '{team} extended {name}: {yrs} yr at {amt}/yr'],
   'news.release': ['{team} released {name}', '{name} was released by {team}', '{team} released {name} from the roster', '{team} cut {name} loose'],

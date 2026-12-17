@@ -6191,6 +6191,7 @@ function faRound(L, lastCall, minOvr) {
     if (multi && offers.length >= 2) { const mx = Math.max(...offers.map(o => o.amt)); const c = (L.faChoice = L.faChoice || {})[p.pers] = (L.faChoice || {})[p.pers] || [0, 0, 0]; c[0]++; if (best.amt < mx * 0.97) c[1]++; if (price > p.ask * 1.02) c[2]++; }   // stats: choices with 2+ offers, took less money, paid above ask
     if (best.fl && !lastCall) price = Math.max(price, best.amt);   // v33d: a floor team pays its bid, on a short deal
     signContract(L, p, best.tid, price, best.fl && price > (p.mval || 0) * 1.2 ? (p.age >= 28 ? 1 : Math.min(2, yrsFor(p, price))) : capBetYrs(L, L.teams[best.tid], p, Math.min(4, yrsFor(p, price)), capSeason(L), 4), 'signing', null, { rl: best.role });
+    if (ECON.on && p.ovr >= 75 && L.econ.tv && L.econ.tv.ann <= L.season && p.contract.exp === L.econ.tv.s - 1 && p.contract.exp < L.season + 3) logNews(L, flL(L, 'news.capBet', { name: p.name, team: L.teams[best.tid].abbr, yrs: p.contract.exp - L.season + 1, y: seasonName(L.econ.tv.s) }), best.tid, 'league');   // 4b: short deal, back on the market for the new TV money
     if (best.fl && price > (p.mval || 0) * 1.3) p.tx.push({ s: L.season, t: `Paid above his value: ${L.teams[best.tid].abbr} were under the payroll floor` });
     if (multi) try { faDecision(L, p, best, offers); faStole(L, p, best.tid, offers); } catch (e) { }   // v26.6 R2: why he picked them; F1 grudge
     { const wp = wetPay(p); if (Math.abs(wp - 1) >= 0.02) p.tx.push({ s: L.season, t: `Work ethic priced in (${wp > 1 ? '+' : ''}${Math.round((wp - 1) * 100)}%)` }); }   // v24.4
@@ -6966,6 +6967,7 @@ function econInit(L, old) {
   const nb = 2036 - YEAR0;
   E.tv = tvMake(L, L.nba && nb > L.season + 2 ? nb : L.season + (old ? 4 : 5) + Math.floor(hrand(E.seed, 0, 8809) * 5));
   capRoll(L);
+  if (old) logNews(L, 'The salary cap now moves with league money. Growth mode is in Settings.', null, 'league');
 }
 // Fixes next season's numbers (runs right after L.season++), so next summer's cap is known a season ahead. hrand only: never moves R()
 function capRoll(L) {
@@ -6984,6 +6986,13 @@ function capRoll(L) {
     if (E.tv.s <= s) E.tv = tvMake(L, E.tv.s + 9 + Math.floor(u(4) * 4));
   }
   capSync(L);
+  capNews(L);
+}
+// G8 8: news (keys econ.*): a TV deal is announced, its first season, a flat year. Once each (E.nw)
+function capNews(L) {
+  const E = L.econ; if (!ECON.on || E.mode === 'off') return; const nw = E.nw = E.nw || {}, h = E.h[L.season], tv = E.tv, sn = seasonName;
+  if (L.season >= tv.ann && nw.a !== tv.s) { nw.a = tv.s; logNews(L, flL(L, 'news.tvAnn', { y: sn(tv.s), pct: Math.round(tv.size * 60), spree: tv.spree ? ' Owners are expected to push the cap up in one summer.' : ' The cap should follow over a few seasons.' }), null, 'league'); }
+  if (h && h.ev && nw.s !== L.season) { nw.s = L.season; logNews(L, flL(L, h.ev === 'flat' ? 'news.flat' : h.ev === 'spree' ? 'news.tvSpree' : 'news.tvStart', { y: sn(L.season), cap: money(h.cap) }), null, 'league'); }
 }
 // Globals from capSeason's row (or season s's: closeSeasonFinance) (load, capRoll, playoffs end, offseason start); the rest of the code reads the globals
 function capSync(L, s) {

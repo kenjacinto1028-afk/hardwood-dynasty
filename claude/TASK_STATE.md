@@ -49,7 +49,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 ## F2 Live game (current; design `claude/f2-live-game.md`)
 - [x] F2.1 (Opus) Design: hot / cold hand, energy, crowd, clutch pressure, 3 new plays, huddle screen, court scenes, text, checks.
   - Done: `claude/f2-live-game.md`.
-- [ ] F2.2 (Opus) Engine: heat, energy, crowd, clutch pressure + log flags (h k w C) in `playGameG`; `heatOf` / `enOf`.
+- [x] F2.2 (Opus) Engine: heat, energy, crowd, clutch pressure + log flags (h k w C) in `playGameG`; `heatOf` / `enOf`.
+  - Done: `F2` consts, `heatOf` / `enOf` / `enCost` (engine.js); g.hh / g.en live on each side; tool `tools/f2-stats.js`. PBL season: FG .477 -> .477, ppg 107.4 -> 107.0; hot 3.3% / cold 2.4% of shots; tired 0.3%. Speed same.
 - [ ] F2.3 (Sonnet) New plays slip / flare / drag + alley-oop / step-back shot names.
 - [ ] F2.4 (Sonnet) Huddle screen (replaces `cgPanel` selects) + pause setting + `tools/browser-f2.js`.
 - [ ] F2.5 (Sonnet) Court scenes: new plays, alley-oop, hot / cold / tired dots, clutch banner, huddle.

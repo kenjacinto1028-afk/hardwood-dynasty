@@ -83,3 +83,35 @@ Hot share is under the 4-8% target. FG hot is NOT above normal (-1 to -2 pts), s
 Speed (`node tools/f3-measure.js sim`, run alone): NBA 30 season **39.1 s** (regular 28.2, playoffs 1.5, offseason 9.4) vs F3 54 s; PBL 16 season 15.9 s (F3: 20 s). Stats runs alone: NBA regular season 41.6 s with tally on, PBL 23-25 s with 4 runs in parallel.
 
 Tests: t27 69/71, t266 23/24, t265 26/27, m265 6/7 (all the known old fails, same as main); `lint-v30-text` pass; `browser-f2` 39/39; `browser-p2` 81/81. Cache `pbl-app-v32`.
+
+## 10-season check (F2.8d)
+
+PBL 16-team commissioner snapshot `tools/snap/pbl16-commish-s10.json.gz`, SEED=21, 10 seasons, run with `tools/r30.js` on pre-F2 `src-main` and on current `src`. Same start, so differences come from the engine plus sim drift (no tuning). r30 does not print FG% / 3P% / ppg / pace, so a scratch copy of r30 added a per-season league-totals hook (pace = FGA + 0.44 FTA - ORB + TOV per team game; usage = (FGA + 0.44 FTA + TOV) per 36). Cells are mean [min-max over the 10 seasons].
+
+| Metric | Main (pre-F2) | F2 (now) |
+|---|---|---|
+| League FG% | 47.5 [47.0-47.9] | 47.6 [47.0-48.4] |
+| League 3P% | 35.9 [35.4-36.5] | 36.2 [35.4-36.6] |
+| Points / team game | 104.5 [103.8-106.8] | 104.7 [103.7-107.2] |
+| Pace | 95.4 [94.6-96.9] | 95.2 [94.5-96.9] |
+| Turnovers / team game | 14.2 [13.9-14.6] | 14.2 [13.8-14.5] |
+| Fouls / team game | 17.2 [16.8-17.8] | 16.9 [16.6-17.2] |
+| Top-10 player mpg (best / 10th) | 36.3 / 33.0 | 36.1 / 33.0 |
+| Starter / star / bench mpg (role avg) | 27.3 / 32.2 / 11.1 | 27.2 / 32.1 / 10.9 |
+| Scoring leader ppg (50+ gp) | 29.5 [26.8-31.2] | 30.0 [27.6-32.5] |
+| 5th scorer ppg | 25.2 [24.0-26.7] | 25.8 [25.2-26.5] |
+| Top usage / 36 (best / 5th) | 31.0 / 27.2 | 30.8 / 27.2 |
+| Top PER | 33.2 [29.9-36.3] | 32.8 [31.6-33.7] |
+| Top Win Shares | 16.0 [14.7-17.4] | 15.1 [12.6-17.2] |
+| Injuries / season (RS) | 248 [230-270] | 247 [227-274] |
+| Games lost to injury / season | 1406 [1280-1596] | 1345 [1149-1492] |
+| Top-10 ovr players: RS min | 22878 | 23196 |
+| Top-10 ovr players: playoff min | 2289 [1896-2914] | 2076 [1443-2644] |
+| Team win SD (parity) | 13.4 [8.9-15.1] | 12.8 [9.0-15.6] |
+| Best record (wins) | 64.8 [56-76] | 63.5 [57-72] |
+| 60-win teams / season | 1.4 | 0.9 |
+| Players ovr 80+ / 75+ | 8.1 / 15.4 | 8.8 / 16.3 |
+| League avg ovr | 59.0 | 59.0 |
+| Playoff games / yr | 32.9 | 31.7 |
+
+Reading: all means are within normal seed noise. Largest gaps: scoring leader +0.5 ppg, 3P% +0.3, games lost to injury -4%, playoff minutes of top-10 players -9% (F2 range reaches lower, 1443 vs 1896), 60-win teams 0.9 vs 1.4. Max single-season deviation inside either engine is larger than the main-vs-F2 gap for FG%, ppg, pace and minutes. No crashes or errors in either run (SUM err empty). Nothing tuned.

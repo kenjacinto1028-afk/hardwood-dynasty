@@ -43,6 +43,25 @@ ok(Rl.bl && Rl.pat[1] === Rl.pat[0] - 25 && Rl.ask[1] > Rl.ask[0] && Rl.rel[1] =
 const lp = o.loyal.loyal / o.loyal.base; ok(o.loyal.yrs >= 1 && Math.abs(lp - (1 - 0.01 * o.loyal.yrs)) < 0.012 && o.loyal.pat[1] === Math.min(100, o.loyal.pat[0] + 15), 'loyal tenure discount + patience', Object.assign({ ratio: +lp.toFixed(3) }, o.loyal));
 ok(Math.abs(o.lev.traded / o.lev.base - 1.05) < 0.01 && Math.abs(o.lev.lastSummer / o.lev.base - 1.05) < 0.01 && o.lev.old === o.lev.base && Math.abs(o.lev.gap[1] - o.lev.gap[0] - 0.02) < 1e-6, 'trade leverage +5% and gap +0.02 (this season / last summer only)', o.lev);
 ok(o.relEv.at0 === 3 && o.relEv.haggled[0] && o.relEv.haggled[1] === 1, 'signed at once +3, after haggling +1', o.relEv);
+// G.7: summer free agency end to end for the user (franchise save, play into FA day 1). Other teams get dead money so nobody outbids the lowball.
+if (!process.env.SKIP_FA) {
+  const f = JSON.parse(run(`(function(){const L=SL,U=L.user;let g=0;while(L.phase==='regular'&&g++<400)simDay(L);processPending(L);startPlayoffs(L);g=0;while(L.phase==='playoffs'&&g++<400)simPlayoffDay(L);
+startOffseason(L);runLottery(L);startDraft(L);L.user=null;g=0;while(L.phase==='off-draft'&&g++<200)aiDraftPick(L);L.user=U;if(L.phase==='off-resign')startFA(L);
+const o={ph:L.phase,day:L.faDay},cands=L.fa.map(id=>L.players[id]).filter(p=>p.ovr>=55&&p.ovr<=70&&p.ask<=16).sort((a,b)=>b.ovr-a.ovr).slice(0,6);
+const mk=()=>{const Lc=structuredClone(L);for(const t of Lc.teams)if(t.id!==U)(t.dead=t.dead||[]).push({name:'x',pid:-1,amt:150,exp:Lc.season+3});return Lc;};
+for(const c of cands){const Lc=mk(),p=Lc.players[c.id],q=negotiate(Lc,p.id,MINSAL,2,U,'signing',null,{quote:true}),fl=q.quote,y=q.pref||2,lo=r1(Math.max(MINSAL,fl*0.9));
+ const r0=submitFAOffer(Lc,p.id,lo,y,null,{});let ft=null;for(let d=0;d<8&&!ft&&p.team==null;d++){faDay(Lc);ft=p.faTalk;}
+ if(!ft)continue;const cnt={amt:ft.amt,yrs:ft.yrs};
+ const a=negotiate(Lc,p.id,ft.amt,ft.yrs,U,'signing',null,{});
+ o.sign={id:p.id,floor:fl,lo,pendingOk:r0.ok,counter:cnt,accepted:a.ok,team:p.team,ctr:ft.amt>fl,pay:r1(payroll(Lc,Lc.teams[U])),roster:Lc.teams[U].roster.length};break;}
+ { const Lc=mk(),c=cands[cands.length-1],p=Lc.players[c.id],q=negotiate(Lc,p.id,MINSAL,2,U,'signing',null,{quote:true}),y=q.pref||2,rs=[];
+ for(let i=0;i<6;i++){const r=negotiate(Lc,p.id,MINSAL,y,U,'signing',null,{});rs.push(r.walked?'walk':r.ok?'ok':'ctr');if(r.walked||r.ok)break;}
+ const s=submitFAOffer(Lc,p.id,r1(q.quote*1.2),y,null,{});o.walk={rs,submit:[s.ok,!!s.walked||!!s.refused,s.msg],pending:!!(Lc.faOffers||{})[p.id]}; }
+return JSON.stringify(o);})()`));
+  ok(f.ph === 'off-fa' && f.day === 1, 'franchise save reaches summer free agency day 1', f);
+  const s = f.sign; ok(s && s.pendingOk && s.ctr && s.counter.amt > s.lo && s.accepted && s.team === 5, 'FA end to end: below-floor offer, next day his counter (above floor), accept it, he signs', s);
+  ok(f.walk && f.walk.rs[f.walk.rs.length - 1] === 'walk' && !f.walk.submit[0] && f.walk.submit[1] && !f.walk.pending, 'walk-away blocks submitFAOffer (even at 120% of the floor)', f.walk);
+}
 // quotes and AI calls unchanged vs the source before G.4
 const BASE = process.env.BASE || '0ffc161', dir = fs.mkdtempSync(path.join(os.tmpdir(), 'g1base-'));
 execSync(`git archive ${BASE} src | tar -x -C ${dir}`);

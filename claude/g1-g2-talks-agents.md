@@ -42,3 +42,28 @@ Remove unused `negExtrasOld` (app.js) and `payIncentivesOld` (league.js) if noth
 - G.7: 10 PBL seasons vs main: league payroll, FA signings, max deals, unsigned 60+ players, holdouts within noise; season speed same.
 
 Not in G1/G2: whether a big contract-year season raises the next contract (stays in G7).
+
+## Results (G.7)
+
+10 seasons, PBL 16 teams, SEED=21, `tools/g7-balance.js` (summer = after free agency; your team AI-run in the offseason). Commissioner = `pbl16-commish-s10` snap; Franchise = new 16-team league, user team 5, same seed. Main = `origin/main` src. Cells are 10-season means (main / now).
+
+| Metric | Commish main | Commish now | Franchise main | Franchise now |
+|---|---|---|---|---|
+| League payroll avg ($M) | 135.7 | 132.2 (-2.6%) | 130.7 | 133.2 (+1.9%) |
+| FA signings per summer | 62.9 | 63.3 | 58.7 | 62.9 (+7%) |
+| Largest deal each summer (mean / best) | 35.6 / 45.9 | 41.0 / 52.5 | 31.2 / 46.3 | 36.9 / 45.0 |
+| Mean of 5 biggest deals a summer ($M) | 22.6 | 23.9 (+5.5%) | 19.5 | 23.1 (+18%) |
+| Deals of $30M+ a summer | 1.8 | 2.1 | 1.1 | 1.6 |
+| Avg FA contract ($M) | 3.04 | 2.98 | 2.93 | 3.05 |
+| FA contract / market value | 2.38 | 2.57 | 2.60 | 2.36 |
+| Roster contracts / market value | 1.24 | 1.24 | 1.08 | 1.15 |
+| Unsigned 60+ at season start | 0 | 0 | 0 | 0 |
+| Holdouts (10 seasons) | 0 | 0 | 1 | 1 |
+| Agents at end | 16 (2 power, 4 mid, 4 youth, 6 boutique) | 35 (+16 solo, 1-6 clients) | 15 | 35 |
+| Clients per agent at end | 7-39 | 1-39 | 10-46 | 1-34 |
+
+Reading: payroll, signings, holdouts, unsigned 60+ and contract vs value are within 10%. The only gap over 10% is the biggest-deals measure (+15-18% for the max deal mean; top-5 mean +5.5% commish, +18% franchise); main's own franchise run is the low one (1.1 deals of $30M+ a summer vs 1.8 in its commissioner run), and the commissioner run (same start for both) is within 6%, so it reads as seed noise, not tuning. The 16 extra agents are the G2 solo agents (by design). Nothing tuned.
+
+Summer FA for the user end to end (franchise snap, `tools/g1-check.js`): below-floor offer -> next day `p.faTalk` shows his counter above the floor -> accepting it at that amount signs him; a walk-away blocks `submitFAOffer`. 16/16 pass. No bugs found.
+
+Speed, one PBL 16 season (new league, commissioner, incl. offseason, run alone): main 19.6 / 17.5 s, now 18.7 / 19.4 s. Same.

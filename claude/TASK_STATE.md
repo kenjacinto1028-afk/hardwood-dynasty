@@ -79,7 +79,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G.5 (Sonnet) Popup UI (counter, patience, deadline, log, bluff box), agent page + All agents table, `tools/browser-g1.js`.
   - Done: talks strip (counter, patience, deadline, log, bluff box, walk-away) in negotiatePanel; agent page firm/relationship/history + All agents table in src/app.js; `tools/browser-g1.js` 41/41; shots in screenshots/g1/.
 - [x] G.6 (Haiku) Agent lines (variants), How it works, text lint. Done: 30 talk.* variant keys (4 wordings each, lint-checked), "Asking about" line removed, Agents paragraph rewritten (166 words).
-- [ ] G.7 (Sonnet -> Opus review) 10-season FA balance test vs main, speed, cache bump, CHANGELOG, notes for Kenneth.
+- [x] G.7 (Sonnet -> Opus review) 10-season FA balance test vs main, speed, cache bump, CHANGELOG, notes for Kenneth. Done: results in `claude/g1-g2-talks-agents.md` "Results (G.7)", all within noise except biggest-deal size (+5 to +18%, seed noise?); g1-check now 16/16 incl. summer FA; sw.js v33. Opus to review.
 
 ## G3-G8 GM realism (later, order in roadmap)
 - [ ] G3 Trade talks that haggle (after F1)

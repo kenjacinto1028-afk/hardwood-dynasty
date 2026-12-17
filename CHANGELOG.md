@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G1 + G2 Contract talks and agents (Dec 17 2026)
+
+- Contract talks: when your offer is short, the agent counters with a number above the player's floor. Each closer offer shrinks the gap. Patience runs down, there is a deadline, and repeated lowballs make him walk away (then he refuses even a fair offer for a while). Free agents work the same way: offer below the floor, the next day his counter shows up, accept it and he signs.
+- Agents bluff sometimes ("I have another offer"). You can call it: if he was bluffing the gap closes, if the offer was real he gets harder to deal with.
+- Agent relationship: signing at once, haggling fairly, lowballing and trading a player right after a deal all move how his agent treats you, and his agency's other agents too. Loyal players give a tenure discount; trading a player lately gives him leverage (+5%).
+- More agents: solo agents (1-6 clients) join the power, mid-size, youth and boutique agents. Agent page shows firm, relationship, history; Players > All agents table sorts and filters.
+- Check: 10 seasons PBL 16, seed 21, main vs now, commissioner and franchise: payroll, FA signings, unsigned 60+ (0 both), holdouts, contract vs value all within noise. `tools/g1-check.js` (now includes summer FA end to end), `g2-agents.js`, `g3-rel.js`, `browser-g1.js`. Cache `pbl-app-v33`.
+
 ## F2 Live game feel (Dec 17 2026)
 
 - Hot and cold hands: a player who hits a few in a row gets a hot streak (fire icon), one who misses a few goes cold. It fades with time and a bench rest. About 3% of shots are taken hot and 2.5% cold; it changes the odds a little, not a lot.

@@ -1,0 +1,44 @@
+# G1 + G2: contract talks that haggle, and agents who remember you (design, Opus, Dec 17)
+
+Only **your** hand negotiations change (`negotiate` with `tid === L.user`, not `quote`). AI teams still sign through `faRound` as today, so league money should barely move. Don't touch trade code (G3/G9 thread); hook agent memory from outside it.
+
+## Today
+- The popup shows his exact price ("from X he wants $Y for N yr"), and any offer at or above it is taken. A lowball (<85%) raises his ask 3%, twice max (`p.insult`).
+- Agents: style (tough / fair / loyal) × kind (power / mid / boutique / youth), ~15-35 per league (`ensureAgents`, `agentOffseason`). No memory of you.
+- Loyal: agent style `own` 0.94 and `pers === 'Loyal'` hometown discount already exist.
+
+## G1 Talks (state `p.tk`, reset when the window changes)
+`p.tk = { k: season|type, r: rounds, pat: 0-100, gap, ddl, bl, walk, log: [[amt, yrs, counter]] (last 6) }`. New key (`season + '|' + type`) = fresh talks. Keep `need` (today's accept price, `needR`) as the hidden floor: **any offer at or above `need` still signs**.
+
+1. **Counter, not a price tag.** His counter = `need × (1 + gap)`, rounded up to $0.1M, never above his max. The popup shows his opening ask and later counters, not `need`.
+   - Starting gap: tough 0.10, fair 0.07, loyal 0.04; power broker +0.02, solo -0.01; relationship warm -0.03 / cold +0.03; 3+ real suitors (`p.suitors`) +0.02. Floor 0.
+2. **He comes down as you come up.** After each offer under `need`, with `ratio = (amt + incentive value) / need`: gap × 0.4 if ratio ≥ 0.95, × 0.6 if ≥ 0.9, × 0.85 below. A player with 3+ suitors **holds firm**: add 0.15 to each factor.
+3. **Patience** (start 60; tough -10, loyal +10, solo +10; warm +10 / close +20, cool -10 / cold -15; Loyal player with his own team +15; 3+ suitors -10; clamp 20-100). Each offer under `need` costs: ratio < 0.85 → -30 (the old +3% insult stays), < 0.95 → -15, else -8; the same offer again → another -10.
+4. **Walk-away** at patience ≤ 0: `tk.walk` set, `negotiate` refuses with his agent's line. Lasts: in-season signing 14 days; re-sign phase → he won't re-sign (goes to free agency, fresh talks there); extension → no extension this season; summer FA → done with you this summer. Agent relationship -6.
+5. **Deadline.** In-season signing and extensions: "answer by day X" (`L.day + 5-8`). Re-sign phase: end of the phase (show it). Summer FA: keep today's one-day `faTalk`, but its amount is his counter (with gap), not the exact price. Past an in-season deadline: patience -15 and gap +0.03; if patience < 40 he walks.
+6. **Bluffs about other offers.** Once per talk, on a counter: chance tough 0.35 / fair 0.15 / loyal 0.05, cold +0.15, warm -0.10, never from a Loyal player to his own team. Claim = the real best rival offer if one exists (summer FA `L.faBids`; re-sign / extension: what his market value would fetch, `mval × demPay`), else a made-up number `need × (1 + gap + 0.05)` (bluff). `tk.bl = { amt, real, tid }`. Popup buttons: **Match it** (fills the amount) or **Call his bluff**:
+   - Bluff: gap → 0 (his next counter is his real floor), patience -10, relationship -2.
+   - Real: patience -25, ask +3%, relationship -3.
+7. **Loyal players** (`pers === 'Loyal'` or high `loy` trait) with their own team (re-sign, extension, or signing back with `lastTeam`): extra 1% off per season with the team (max 5%) on top of today's discount, patience +15, no bluffs.
+8. **Leverage (from G9).** An expiring player your team acquired by trade this season or last summer asks you +5% and starts gap +0.02 on an extension / re-sign ("You gave up assets for him, and his agent knows it"). 3+ suitors hold firm (rule 2).
+
+Quote calls (`extra.quote`) and AI calls return exactly what they do today, so `faRound`, holdouts, AI re-signing and tests that read quotes are unchanged.
+
+## G2 Agents
+1. **More agents, real-life mix.** New kind `solo`: 1-6 clients, ask 0.98, hold 0.3, patience +10, rarely bluffs ("often a family friend or ex-player"). Targets: NBA-size (~520 players) power 3, mid 7, youth 8, boutique 16, solo 30; PBL-size (~280) 2 / 4 / 4 / 9 / 16. Solos sign mostly low-rated and older players (`chooseAgent` weights).
+2. **Agencies.** `L.firms = [{ id, name, big }]`, `agent.firm`. 3 big firms (4 in NBA-size) each hold the power brokers and mid agents (2-3 agents per firm); boutiques and youth specialists each run a small firm; solos are independent. Firm names from generic word lists (e.g. "Summit Sports Group"); **no real agency names**.
+3. **Old saves:** add firms to existing agents, add the missing solos / boutiques, move ~30% of sub-62 clients from crowded mid agencies to solos right away. Guard with a flag (`L.g2`).
+4. **Relationship with you:** `a.rel` 0-100 (50 start), `a.hist` (last 8 `{ s, k, d, pid }`). 30% of each change spills to the other agents of the same big firm. Fades 25% toward 50 each offseason. Labels: Close ≥ 75, Warm ≥ 60, Neutral ≥ 40, Cool ≥ 25, Cold.
+   - Events: lowball -3 (≤2 per talk), walked away -6, signed at his counter without haggling +3, signed after haggling +1, extension for a client +3, promise kept +4 / broken -10 (hook in `promiseResult`), client traded within 60 days of signing or extending (-8) or released within a season (-4) (weekly scan of `L.agSign`, no trade-code change), called bluff -2 / wrong -3.
+   - Effects: Warm -2% ask (Close -3%), patience and bluff as above; **first call**: on summer FA day 1, each Warm+ agent offers you one unsigned client he would sign with you at his real floor (a `faTalk` with no gap, one day). Cool +3% ask (Cold +5%); Cold agents won't take your call the first 2 days of summer FA.
+5. **Screens:** agent page shows firm, relationship meter and history; an **All agents** sortable table (name, firm, kind, style, clients, stars, relationship) with kind / relationship filters, opened from the agent page (no nav changes). Negotiate popup shows the agent's relationship pill, patience bar, deadline, talk log and the bluff box.
+
+## Cleanup
+Remove unused `negExtrasOld` (app.js) and `payIncentivesOld` (league.js) if nothing calls them. Replace the exact-price line in `negotiatePanel` with the counter.
+
+## Checks
+- `tools/g1-check.js`: counters above floor, offer ≥ floor signs, gap shrinks, walk-away after lowballs, bluff resolves both ways, loyal discount, leverage, AI / quote results unchanged for the same seed, old-save upgrade.
+- `tools/browser-g1.js`: popup counter, bluff buttons, walk-away message, All agents table sorts / filters, 390 px phone.
+- G.7: 10 PBL seasons vs main: league payroll, FA signings, max deals, unsigned 60+ players, holdouts within noise; season speed same.
+
+Not in G1/G2: whether a big contract-year season raises the next contract (stays in G7).

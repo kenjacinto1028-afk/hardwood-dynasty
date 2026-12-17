@@ -39,7 +39,7 @@ Helpers: `mk(x)` = x × capK (cap rules), `rk(x)` = x × revK (team money), both
 **Min deals**: a deal at or under *this season's* `MINSAL` counts 0 (capHit 312). A $1.0M deal stays free when the min becomes $1.1M. Fine.
 
 ## 3. Cap-share value
-`capShareOf(L, p, s0)` → yearly list `{ s, amt, share = amt / capProj(s) }` over the deal + extension; uses `sched` and `p.ext` when ECON is on. With ECON off it uses `c.amt` every year (exactly the old math).
+`capShareOf(L, p, s0)` → yearly list `{ s, amt, share = amt / capProj(s) }` over the deal + extension; uses `sched` and `p.ext` when ECON is on. Built (G8.6): uses real `sched` / `p.ext` amounts even with ECON off (old math used `c.amt` every year), so f3-same changed on purpose (trades 174 -> 167 over 4 NBA seeds).
 **Surplus** (in base $, so the old weights still work): `shareSurplus(L, p) = CAPREF × Σ_i w_i × (vs − share_i)`, with `vs = p.mval / CAP` (his worth as a share now), `w_i = 0.85^i × min(1, yl - i)` (current playerTV weights), CAPREF = base cap.
 **Worked example** (PBL, cap 150, AI expects 4%/yr): $30M a year for 4 years, worth $30M (20% now).
 - Flat cap (today): 20 / 20 / 20 / 20% → surplus 0.

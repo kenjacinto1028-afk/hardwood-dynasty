@@ -1059,6 +1059,18 @@ function injDiscount(L, t, p) {
   if (t.mode === 'contend') d *= 1.3;
   return clamp(d, 0, 0.35);
 }
+// G8 3: his pay each season left (this deal + extension) as a share of that season's projected cap
+function capShareOf(L, p, s0) {
+  const c = p.contract, out = []; if (!c) return out;
+  for (let s = s0 == null ? capSeason(L) : s0, e = contractEnd(p); s <= e; s++) { const amt = s > c.exp ? p.ext.amt : schedAmt(c, s); out.push({ s, amt, share: amt / capProj(L, s) }); }
+  return out;
+}
+// Value minus pay in base-cap $, weighted by year (later years count less): a flat deal under a growing cap gets cheaper
+function shareSurplus(L, p, yl = yrsLeft(L, p)) {
+  const sh = capShareOf(L, p), vs = p.mval / CAP; let v = 0;
+  for (let i = 0; i < Math.ceil(yl) && i < sh.length; i++) v += Math.pow(0.85, i) * Math.min(1, yl - i) * (vs - sh[i].share);
+  return v * econBase(L).cap;
+}
 function playerTV(L, t, p, giving) {
   const sp = p.scout != null ? p.scout : p.pot;
   // the younger he is, the more of the gap to his potential counts (more time to develop)
@@ -1086,8 +1098,7 @@ function playerTV(L, t, p, giving) {
   if (p.contract && p.mval) {
     // every remaining year counts (later years a bit less); a player option on the last year gives less control
     let yl = yrsLeft(L, p); if (p.contract.opt === 'PO' && yl > 1) yl -= 0.5;
-    let w = 0; for (let i = 0; i < Math.ceil(yl); i++) w += Math.pow(0.85, i) * Math.min(1, yl - i);
-    v += (p.mval - p.contract.amt) * w * 0.09;
+    v += shareSurplus(L, p, yl) * 0.09;
     // rebuilding teams like expiring money; contenders like controlling good players for years
     if ((t.mode === 'rebuild' || t.mode === 'tank') && yl <= 1 && p.contract.amt >= mk(5)) v *= 1.06;
     if ((t.mode === 'contend' || t.mode === 'hopeful') && p.ovr >= 72 && yl >= 3 && p.age <= 29) v *= 1.08;
@@ -5575,8 +5586,9 @@ function startResign(L) {
   for (const t of L.teams) for (const p of rosterOf(L, t)) {
     const c = p.contract; if (!c || !c.opt || c.exp !== S + 1) continue;
     if (c.opt === 'PO') {
-      if (L.user != null && t.id === L.user) L.optSum.po.push({ id: p.id, amt: c.amt, mval: p.mval, out: p.mval > c.amt * 1.1 && p.age <= 31 });
-      if (p.mval > c.amt * 1.1 && p.age <= 31) { c.exp = S; c.opt = null; p.tx.push({ s: S, t: `Declined his player option with ${t.abbr}` }); logNews(L, `${p.name} declined his ${money(c.amt)} player option with ${t.abbr}`, t.id, 'tx'); }
+      const out = p.mval / CAP > schedAmt(c, S + 1) / capProj(L, S + 1) * 1.1 && p.age <= 31;   // G8: in cap shares
+      if (L.user != null && t.id === L.user) L.optSum.po.push({ id: p.id, amt: c.amt, mval: p.mval, out });
+      if (out) { c.exp = S; c.opt = null; p.tx.push({ s: S, t: `Declined his player option with ${t.abbr}` }); logNews(L, `${p.name} declined his ${money(c.amt)} player option with ${t.abbr}`, t.id, 'tx'); }
       else { c.opt = null; p.tx.push({ s: S, t: `Picked up his player option with ${t.abbr}` }); }
     } else if (c.opt === 'TO') {
       if (t.id === L.user) { L.teamOptions.push(p.id); continue; }
@@ -7596,10 +7608,11 @@ function cornerSet(L, t) {
   CORNER_C.set(t, { k, L, s }); return s;
 }
 function isCorner(L, p) { return p.team != null && L.teams[p.team] ? cornerSet(L, L.teams[p.team]).has(p.id) : false; }
-function payTag(p) {
+function payTag(L, p) {
   const c = p.contract; if (!c || !p.mval) return null;
-  if (c.amt <= p.mval * 0.7 && p.mval - c.amt >= mk(3)) return 'bargain';
-  if (c.amt >= p.mval * 1.35 && c.amt >= mk(6)) return 'overpaid';
+  const sh = capShareOf(L, p), a = sh.length ? CAP * sh.reduce((x, y) => x + y.share, 0) / sh.length : c.amt;   // G8: average share of the cap left, in today's $
+  if (a <= p.mval * 0.7 && p.mval - a >= mk(3)) return 'bargain';
+  if (a >= p.mval * 1.35 && a >= mk(6)) return 'overpaid';
   return null;
 }
 function playerTags(L, p) {
@@ -7607,7 +7620,7 @@ function playerTags(L, p) {
   const t = L.teams[p.team], out = [];
   if (isCorner(L, p)) out.push({ k: 'corner', why: p.age <= 23 && p.ovr < tierCuts(L)[3] ? 'young, with an All-League ceiling' : 'one of his team\'s two most valuable players and an All-Star level player' });
   const st = tradeStatus(L, p); if (st && st.k === 'protect') out.push({ k: 'untouch', why: st.why });
-  const pt = payTag(p); if (pt) out.push({ k: pt, why: `${money(p.contract.amt)}/yr, worth about ${money(p.mval)}` });
+  const pt = payTag(L, p); if (pt) out.push({ k: pt, why: `${money(p.contract.amt)}/yr, worth about ${money(p.mval)}` });
   if (rotationOf(L, t).some(x => x.id === p.id)) { const ft = fitTag(p, t.coach); if (ft) out.push({ k: ft, why: `${OFF_SYS[t.coach.off].name} / ${DEF_SYS[t.coach.def].name}: fit ${fit(p, t.coach)} (his usual ${Math.round(fitBase(p))})` }); }
   return out.map(x => ({ ...x, n: TAGS[x.k] }));
 }
@@ -7617,7 +7630,7 @@ const TAG_TV = { cornerGive: 1.12, overpaidGet: 0.95, bargainGet: 1.03 };
 function tagTV(L, t, p, giving) {
   let m = 1;
   if (giving && p.team === t.id && isCorner(L, p)) m *= TAG_TV.cornerGive;
-  if (!giving) { const pt = payTag(p); if (pt === 'overpaid') m *= TAG_TV.overpaidGet; else if (pt === 'bargain') m *= TAG_TV.bargainGet; }
+  if (!giving) { const pt = payTag(L, p); if (pt === 'overpaid') m *= TAG_TV.overpaidGet; else if (pt === 'bargain') m *= TAG_TV.bargainGet; }
   return m;
 }
 

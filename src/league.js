@@ -737,8 +737,10 @@ function memoT(kind, t, f) {
 function rotationOf(L, t) { return memoT('r', t, () => rotationOf0(L, t)); }
 function rotationOf0(L, t) {
   const rem = SEASON_GAMES - (t.w + t.l);
-  return rosterOf(L, t).filter(p => !(p.injLong && p.injury >= rem)).sort((a, b) => playerValue(b, t.coach) - playerValue(a, t.coach)).slice(0, 9);
+  return byValue(rosterOf(L, t).filter(p => !(p.injLong && p.injury >= rem)), t.coach).slice(0, 9);
 }
+// F3.4: sort best first by playerValue, working each value out once (same order as sorting with playerValue in the compare)
+function byValue(ps, coach) { const v = new Map(); for (const p of ps) v.set(p, playerValue(p, coach)); return ps.sort((a, b) => v.get(b) - v.get(a)); }
 function teamNeeds(L, t) { return memoT('n', t, () => teamNeeds0(L, t)); }
 function teamNeeds0(L, t) {
   const rot = rotationOf(L, t);
@@ -1606,7 +1608,7 @@ function rosterAfter(L, t, outIds, inIds) {
 }
 function rotationFrom(L, t, ps) {
   const rem = SEASON_GAMES - (t.w + t.l);
-  return ps.filter(p => !(p.injLong && p.injury >= rem)).sort((a, b) => playerValue(b, t.coach) - playerValue(a, t.coach)).slice(0, 9);
+  return byValue(ps.filter(p => !(p.injLong && p.injury >= rem)), t.coach).slice(0, 9);
 }
 // Best starting five by slot rating plus the next three off the bench
 function lineupScore(L, t, ps) {
@@ -1735,7 +1737,7 @@ function proposalsFor(L, pids) {
 // AI-to-AI trade search
 function aiTradeAttempt(L, forceB, want) {
   const outer = !TV_MEMO; if (outer) TV_MEMO = new Map();
-  try { return aiTradeAttempt0(L, forceB, want); } finally { if (outer) TV_MEMO = null; }
+  try { return engTick(() => aiTradeAttempt0(L, forceB, want)); } finally { if (outer) TV_MEMO = null; }
 }
 function aiTradeAttempt0(L, forceB, want) {
   const ai = L.teams.filter(t => t.id !== L.user);
@@ -2058,7 +2060,7 @@ function youthPlan(L) {
 // v19: role-player swaps. Two teams trade rotation pieces that fill each other's needs (with a 2nd-round pick to even it out)
 function roleSwap(L) {
   const outer = !TV_MEMO; if (outer) TV_MEMO = new Map();
-  try { return roleSwap0(L); } finally { if (outer) TV_MEMO = null; }
+  try { return engTick(() => roleSwap0(L)); } finally { if (outer) TV_MEMO = null; }
 }
 function roleSwap0(L) {
   const ai = L.teams.filter(t => t.id !== L.user), A = pick(ai);

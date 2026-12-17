@@ -770,8 +770,16 @@ function slWeights(coach) {
   add(d, 'stl', 1.5 * sd.gamble); add(d, 'blk', 1.5 * Math.max(0, sd.help)); add(d, 'per', 1.2 * Math.max(0, -sd.help));
   const r = { key, o, d, tick: ENG_TICK }; SL_W_C.set(coach, r); return r;
 }
+// F3.4: engTick(f) runs f with the caches on (as inside a game). Use it only where ratings, ages, positions and coach sliders can't change (AI trade searches).
+function engTick(f) { if (ENG_TICK) return f(); ENG_TICK = ++ENG_SEQ; try { return f(); } finally { ENG_TICK = 0; } }
+const FIT_T = new WeakMap();   // F3.4: per tick, every coach a player was judged by (a trade search asks two coaches about the same player)
 function fit(p, coach) {
-  if (ENG_TICK) { const y = FIT_C.get(p); if (y && y.tick === ENG_TICK && y.c === coach) return y.v; }
+  if (ENG_TICK) { const y = FIT_C.get(p); if (y && y.tick === ENG_TICK && y.c === coach) return y.v; const z = FIT_T.get(p); if (z && z.tick === ENG_TICK) { const v = z.m.get(coach); if (v !== undefined) return v; } }
+  const v = fit0(p, coach);
+  if (ENG_TICK) { let z = FIT_T.get(p); if (!z || z.tick !== ENG_TICK) FIT_T.set(p, z = { tick: ENG_TICK, m: new Map() }); z.m.set(coach, v); }
+  return v;
+}
+function fit0(p, coach) {
   const W = slWeights(coach), k = W.key + coach.off + '|' + coach.def + '|' + p.ovr + '|' + p.age + '|' + p.pos;
   const m = FIT_C.get(p); if (m && m.k === k) { m.tick = ENG_TICK; m.c = coach; return m.v; }
   const o = sysVal(p, W.o), d = sysVal(p, W.d);

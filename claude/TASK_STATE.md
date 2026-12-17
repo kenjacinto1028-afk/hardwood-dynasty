@@ -103,7 +103,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - Done: league.js `capNews` (called at end of `capRoll`, once each via `E.nw`), econInit old-save note, `news.capBet` in faRound for 75+ short bet deals; engine.js keys `news.tvAnn/tvStart/tvSpree/flat/capBet` (cat league). f3-same 0030d425.
 - [x] G8.9 (Sonnet) UI: `pctCap` next to salaries (6 places), league page cap history panel + chart, moving lines in `finCharts`, projected cap in Planning, Settings growth mode + "today's dollars" toggle (`moneyT`); browser check `tools/browser-g8.js`.
   - Done: app.js (`pctCap`, `moneyT`, `capPanel` on Teams page, per-season cap/tax/apron lines in `finCharts`, Planning + 5-year cap tab per-year cap/tax), fx.js Settings (growth mode, today's dollars = `L.moneyT`), tools/browser-g8.js 18/18 (desktop + 390px), shots in screenshots/g8/. g1-check 'season identical' compares current src (OPP.on=false) with `git archive 0ffc161` (pre-G1), no stored baseline: G8.6 broke it on purpose; left as is. Career earnings/records not in today's dollars yet.
-- [ ] G8.10 (Haiku) Text: news variants, How it works "Moving cap" section, tooltips; text lint.
+- [x] G8.10 (Haiku) Text: news variants, How it works "Moving cap" section, tooltips; text lint.
+  - Done: engine.js (news.tvAnn/tvStart/tvSpree/flat/capBet now 3 wordings, talk.capBet 4; keys are news.* and talk.*, no econ.* keys exist), app.js (Moving cap section after Salary cap help, pctCap title), fx.js (growth option titles). lint-v30-text PASS, node --check ok. Browser check not run.
 - [ ] G8.11 (Sonnet -> Opus review) Run the 20-season balance test (section 7), write the results here, Opus tunes `ECON` / `PSH.k` / the 0.09 weight until all pass.
 - [ ] G8.12 (Sonnet -> Haiku review) Quick tests (t27, t266, t265, m265), browser checks, `sw.js` bump, CHANGELOG, notes for Kenneth.
 

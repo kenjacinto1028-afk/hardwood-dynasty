@@ -24,7 +24,7 @@ const o2 = run(`(()=>{const L=newLeague({mode:'team',size:16,userTeam:3});let g=
 const grab=()=>{for(const o of L.offers||[])if(o.isNew&&!seen.has(o.id)){seen.add(o.id);rows.push((L.phase==='regular'?'Day '+L.day:'FA')+' | '+L.teams[o.a].abbr+' offer: '+(o.ask||'')+' They give '+describe(L,o.aGive)+' for '+describe(L,o.bGive)+(o.mkt?' [market bid'+(o.best?', best':'')+']':'')+(o.dump?' [dump]':''));}};
 while(L.phase==='regular'&&g++<600){simDay(L);grab();}processPending(L);startPlayoffs(L);g=0;while(L.phase==='playoffs'&&g++<400)simPlayoffDay(L);
 startOffseason(L);runLottery(L);startDraft(L);g=0;while(L.phase==='off-draft'&&g++<200)aiDraftPick(L);if(L.phase==='off-resign')startFA(L);g=0;while(L.phase==='off-fa'&&g++<60){faDay(L);grab();}
-return JSON.stringify({n:rows.length,rows:rows.slice(0,8),cnt:TE_CNT.offers,mkt:TE_CNT.mkt});})()`);
+return JSON.stringify({n:rows.length,rows:rows.slice(0,8),cnt:TE_CNT.offers+" shop "+TE_CNT.shop,mkt:TE_CNT.mkt});})()`);
 const j = JSON.parse(o2); console.log(`\n== AI calls you: ${j.n} offers in a season (TE_CNT.offers ${j.cnt}), markets ${JSON.stringify(j.mkt)}`); j.rows.forEach(x => console.log('  - ' + x));
 // TE.6 leverage: a player you traded for, one year left: quote with vs without the leverage (+5%), and the talk line
 const o3 = run(`(()=>{const L=newLeague({mode:'team',size:16,userTeam:3});let g=0;while(L.phase==='regular'&&L.day<tradeOpenDay(L)+4&&g++<400)simDay(L);

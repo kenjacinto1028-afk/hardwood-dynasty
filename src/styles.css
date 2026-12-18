@@ -1306,3 +1306,30 @@ main .tblwrap > table > thead { position: relative; z-index: 3; }
 main .tblwrap > table > thead.stuck th { box-shadow: 0 1px 0 var(--line), 0 4px 8px rgba(0,0,0,.08); }
 /* Phone: fade on the right edge of the sideways tab rows while more tabs are off screen (.fade is toggled in p3.js) */
 body.p3-phone #subtabs.fade, body.p3-phone #tabs.fade { -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent); }
+
+/* TE.7: trade reasons, the GM's answer, market, offers */
+.gmbox { padding: 12px 14px; border-left-width: 4px; }
+.gmbox .gmline { font-weight: 600; font-size: 15px; line-height: 1.35; }
+.gmbox .gmwhy { font-size: 13px; margin-top: 4px; font-style: italic; }
+.patrow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; }
+.patmeter { display: inline-block; width: 120px; height: 8px; border-radius: 4px; background: var(--bar-bg); overflow: hidden; }
+.patmeter i { display: block; height: 100%; border-radius: 4px; transition: width .25s; }
+.gmctr { margin-top: 10px; padding: 10px 12px; border-radius: 10px; background: var(--accent-soft); color: #3a1c0a; border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent); }
+.gmctr .muted { color: inherit; opacity: .85; }
+.gmask { font-size: 15px; font-weight: 600; margin-bottom: 6px; line-height: 1.35; }
+.offercard.best { border-color: var(--win); box-shadow: 0 0 0 2px color-mix(in srgb, var(--win) 35%, transparent); }
+.mktgrp { border: 1px dashed var(--line); border-radius: 14px; padding: 10px; margin-bottom: 12px; background: var(--surface-2); }
+.mkthd { margin-bottom: 8px; line-height: 1.4; }
+.mktnote { border-color: var(--warn); }
+.mktbar { position: relative; height: 10px; border-radius: 5px; background: var(--bar-bg); overflow: hidden; margin-bottom: 2px; }
+.mktbar i { position: absolute; left: 0; top: 0; bottom: 0; border-radius: 5px; }
+.mktbar i.ask { background: color-mix(in srgb, var(--warn) 55%, transparent); }
+.mktbar i.bid { background: var(--win); height: 5px; top: 2.5px; }
+.rsnline { display: flex; gap: 8px; align-items: baseline; margin: 2px 0; white-space: normal; }
+.rsn-dot { flex: none; width: 6px; height: 6px; border-radius: 50%; background: var(--accent); transform: translateY(-1px); }
+.pill.rsn { background: var(--surface-2); border: 1px solid var(--line); color: var(--ink); }
+.pill.rsn-market { background: var(--accent-soft); color: #7a3410; border-color: transparent; }
+.pill.rsn-cap { background: color-mix(in srgb, var(--warn) 16%, transparent); color: var(--warn); border-color: transparent; }
+.pill.rsn-pressure { background: color-mix(in srgb, var(--loss) 14%, transparent); color: var(--loss); border-color: transparent; }
+.pill.rsn-rebuild { background: color-mix(in srgb, var(--bar) 16%, transparent); color: var(--bar); border-color: transparent; }
+@media (max-width: 640px) { .patmeter { width: 90px; } .gmbox .gmline { font-size: 14px; } }

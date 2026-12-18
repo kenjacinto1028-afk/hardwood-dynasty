@@ -1,0 +1,32 @@
+season 1: trades 21 (reg 15, off 6) last14 3 dlDay 0 zeroTeams 2/16 stars80 0 nothing 0 mkt 8/1/7 pay/cap 0.794 tax 0 underFloor 6 top3 winnow,star,wheeler noRsn 0 nan 0 [38s]
+season 2: trades 15 (reg 10, off 5) last14 2 dlDay 0 zeroTeams 3/16 stars80 1 nothing 0 mkt 9/2/6 pay/cap 0.834 tax 0 underFloor 4 top3 winnow,winnow,steady noRsn 0 nan 0 [64s]
+season 3: trades 14 (reg 10, off 4) last14 3 dlDay 0 zeroTeams 5/16 stars80 0 nothing 0 mkt 11/1/10 pay/cap 0.786 tax 0 underFloor 9 top3 builder,wheeler,star noRsn 0 nan 0 [89s]
+season 4: trades 16 (reg 5, off 11) last14 1 dlDay 0 zeroTeams 3/16 stars80 1 nothing 0 mkt 7/0/6 pay/cap 0.803 tax 0 underFloor 7 top3 builder,steady,steady noRsn 0 nan 0 [112s]
+season 5: trades 16 (reg 9, off 7) last14 2 dlDay 0 zeroTeams 1/16 stars80 0 nothing 0 mkt 14/1/12 pay/cap 0.846 tax 0 underFloor 4 top3 steady,star,steady noRsn 0 nan 0 [134s]
+season 6: trades 21 (reg 9, off 12) last14 1 dlDay 0 zeroTeams 1/16 stars80 0 nothing 0 mkt 8/1/7 pay/cap 0.854 tax 0 underFloor 6 top3 steady,winnow,steady noRsn 0 nan 0 [156s]
+season 7: trades 25 (reg 11, off 14) last14 3 dlDay 0 zeroTeams 1/16 stars80 0 nothing 0 mkt 5/0/5 pay/cap 0.810 tax 0 underFloor 7 top3 steady,builder,steady noRsn 0 nan 0 [178s]
+season 8: trades 19 (reg 6, off 13) last14 2 dlDay 0 zeroTeams 2/16 stars80 0 nothing 0 mkt 5/0/5 pay/cap 0.825 tax 0 underFloor 5 top3 builder,steady,steady noRsn 0 nan 0 [201s]
+season 9: trades 19 (reg 8, off 11) last14 4 dlDay 0 zeroTeams 1/16 stars80 0 nothing 0 mkt 8/2/6 pay/cap 0.826 tax 0 underFloor 4 top3 star,winnow,builder noRsn 0 nan 0 [224s]
+season 10: trades 24 (reg 14, off 10) last14 2 dlDay 0 zeroTeams 1/16 stars80 0 nothing 0 mkt 5/1/4 pay/cap 0.888 tax 0 underFloor 3 top3 steady,steady,steady noRsn 0 nan 0 [248s]
+season 11: trades 23 (reg 12, off 11) last14 2 dlDay 0 zeroTeams 4/16 stars80 0 nothing 0 mkt 7/1/6 pay/cap 0.842 tax 0 underFloor 5 top3 steady,builder,wheeler noRsn 0 nan 0 [271s]
+season 12: trades 27 (reg 21, off 6) last14 5 dlDay 0 zeroTeams 2/16 stars80 0 nothing 0 mkt 5/0/5 pay/cap 0.808 tax 0 underFloor 8 top3 star,builder,builder noRsn 0 nan 0 [295s]
+season 13: trades 14 (reg 5, off 9) last14 0 dlDay 0 zeroTeams 4/16 stars80 0 nothing 0 mkt 4/0/4 pay/cap 0.863 tax 0 underFloor 5 top3 steady,steady,builder noRsn 0 nan 0 [319s]
+season 14: trades 18 (reg 13, off 5) last14 1 dlDay 0 zeroTeams 2/16 stars80 0 nothing 0 mkt 6/0/6 pay/cap 0.839 tax 0 underFloor 7 top3 star,star,builder noRsn 0 nan 0 [340s]
+season 15: trades 16 (reg 7, off 9) last14 1 dlDay 0 zeroTeams 3/16 stars80 0 nothing 0 mkt 7/0/6 pay/cap 0.830 tax 1 underFloor 5 top3 star,steady,wheeler noRsn 0 nan 0 [366s]
+season 16: trades 15 (reg 9, off 6) last14 3 dlDay 0 zeroTeams 3/16 stars80 0 nothing 0 mkt 6/1/5 pay/cap 0.845 tax 0 underFloor 3 top3 wheeler,builder,steady noRsn 0 nan 0 [387s]
+season 17: trades 22 (reg 12, off 10) last14 3 dlDay 0 zeroTeams 0/16 stars80 1 nothing 0 mkt 11/2/9 pay/cap 0.835 tax 0 underFloor 5 top3 builder,builder,builder noRsn 0 nan 0 [408s]
+season 18: trades 16 (reg 11, off 5) last14 2 dlDay 0 zeroTeams 4/16 stars80 0 nothing 0 mkt 8/0/8 pay/cap 0.876 tax 0 underFloor 4 top3 steady,builder,builder noRsn 0 nan 0 [432s]
+season 19: trades 21 (reg 12, off 9) last14 4 dlDay 0 zeroTeams 2/16 stars80 0 nothing 0 mkt 13/0/12 pay/cap 0.806 tax 0 underFloor 5 top3 steady,steady,winnow noRsn 0 nan 0 [454s]
+season 20: trades 14 (reg 9, off 5) last14 3 dlDay 0 zeroTeams 4/16 stars80 1 nothing 0 mkt 3/0/3 pay/cap 0.787 tax 0 underFloor 9 top3 builder,builder,steady noRsn 0 nan 0 [477s]
+
+== AVERAGES pbl16-on (20 seasons, 16 teams, TE on, seed 21) ==
+trades/season 18.8  regular 10.4 (55.3% of total)  offseason 8.4
+last-14-days share of in-season 22.6%  deadline-day trades 0.0
+zero-trade teams 15.0%  80+ players moved 0.2  TE_CNT.nothing total 0  missing rsn 0
+markets opened 7.5 won 0.7 no-deal 6.6 per season
+payroll/cap avg 0.830  teams over tax 0.1  teams under floor 5.5
+top-3 traders GM types (seat count): {"winnow":6,"star":8,"wheeler":5,"steady":23,"builder":18}
+trades per team-season by GM type: star 2.35, steady 2.43, winnow 2.40, builder 2.32, wheeler 2.19
+trades with a prior-partner (earlier-season trade with the same team): 64.9%
+routes (total): {"market":12,"arch":148,"young":93,"snt":5,"sell":76,"floor":34,"star":3,"vet":2,"cap":2,"clear":1}
+NaN count 0  errors 0  time 477s

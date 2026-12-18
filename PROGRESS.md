@@ -1,5 +1,8 @@
 # PBL progress
 
+## Coach has a say, G4 (Opus design, Sonnet build, Haiku review, Dec 18 2026)
+- [x] Coach trust, asks, reactions to trades and signings, leave request, AI coaches' keep list. Review fixes, screenshots, cache v38. Balance check (G4.5) still open.
+
 ## Star trades + pick deals, G10 (Opus design + star logic + tuning, Dec 18 2026)
 - [x] Star trade requests (preferred teams, pressure), won't re-sign, timeline mismatch, consolidation deals.
 - [x] More protected picks + pick swaps (AI), swap counter for you, sign-and-trade under the hard cap.

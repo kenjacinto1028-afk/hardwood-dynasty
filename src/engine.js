@@ -293,6 +293,18 @@ const FLAVOR = {
   'rumor.unhappy': ['Rumor: {name} has asked to leave the {teamName}', 'Rumor: {name} is frustrated at the {teamName} and is open to a move', 'Rumor: {name} would like a new home after a rough stretch with the {teamName}', 'Rumor: {name} is unhappy with the {teamName} and wants out'],
   'fd.rumor.fan.calm': ['Heard {other} are interested in {name}. Let us hope it happens.', 'Word is {other} want {name}. Make the call already.', 'Rumors say {other} are chasing {name}. Keep an eye on it.', 'Hearing {other} want {name}. Somebody make it happen.'],
   'fd.cryptic.player.upset': ['Some chapters close quietly. Turning the page now.', 'Not every story ends the way you planned. Time to move on.', 'You can feel when a season is over before anyone says it.', 'Sometimes you have to know when it is time for something new.'],
+  // G4: your coach has a say. {coach} {team} {txt}
+  'cs.up': ['{coach} is happy with the move, say the {team}. "{txt}"', '{coach} likes where the {team} are headed. "{txt}"', 'The {team} head coach {coach} is pleased: "{txt}"', '{coach} backs the {team} front office on this one. "{txt}"'],
+  'cs.down': ['{coach} is not happy with the move, say the {team}. "{txt}"', '{coach} questions the {team} front office. "{txt}"', 'The {team} head coach {coach} is frustrated: "{txt}"', '{coach} of the {team} did not like that one. "{txt}"'],
+  'cs.ask': ['{coach} has a request for the {team} front office: {txt}', '{coach} told the {team} front office what he needs. {txt}', 'Request from {team} coach {coach}: {txt}', '{coach} wants something done by the {team}. {txt}'],
+  'cs.met': ['{coach} got what he asked for from the {team}. {txt}', '{coach} is glad the {team} front office listened. {txt}', 'The {team} front office came through for {coach}. {txt}', '{coach} is happy about his request to the {team}. {txt}'],
+  'cs.miss': ['{coach} did not get what he asked for from the {team}. {txt}', '{coach} feels ignored by the {team} front office. {txt}', 'The {team} did not answer the request from {coach}. {txt}', '{coach} is upset his {team} request was not met. {txt}'],
+  'cs.leak': ['A source says {coach} has lost faith in the {team} front office.', 'Word is {coach} is unhappy with the {team} and has stopped hiding it.', '{coach} has been venting about the {team} front office, say people close to the team.', 'Reports say {coach} is checked out and the {team} locker room knows it.'],
+  'cs.out': ['{coach} has asked to leave the {team}.', '{coach} wants out of the {team} job. The front office has to decide.', 'The {team} head coach {coach} has asked to be released from his job.', '{coach} told the {team} front office he wants to leave.'],
+  'cs.quit': ['{coach} has resigned as {team} head coach.', '{coach} is out as {team} head coach. He resigned.', 'The {team} let {coach} go at his own request.', '{coach} walked away from the {team} job.'],
+  'cs.quit2': ['{coach} has lost faith again and will leave the {team} after the season.', '{coach} says this is his last year with the {team}.', 'The {team} will lose {coach} at the end of the season.', '{coach} is done with the {team} after this season.'],
+  'cs.stay': ['{coach} agreed to stay with the {team} after a long talk.', 'The {team} talked {coach} into staying.', '{coach} will stay on as {team} head coach, for now.', '{coach} is staying with the {team} after talking with the front office.'],
+  'cs.rift': ['Sources say {coach} and the {team} front office are not getting along.', '{coach} and the {team} GM are at odds, say people close to the team.', 'There is a rift between {coach} and the {team} front office.', 'The {team} GM and {coach} do not agree on much these days, per reports.'],
   // coach hot seat. {coach} {team} {abbr} {rec}
   'beat.hotseat': ['{coach} is on the hot seat: the {team} are {rec}, and patience is running out', 'Beat report: {coach} needs wins soon, with the {team} at {rec}', 'Beat report: the {team} ({rec}) have put {coach} under pressure from the front office', '{coach} is on the hot seat: the {team} are {rec} and the front office is watching'],
   'fd.hotseat.nat.calm': ['{coach} is in trouble: the {team} are {rec} and the job is on the line.', 'The {team} at {rec}. The next few weeks will decide the future of {coach}.', '{coach} may not survive the season if the {team} keep losing at {rec}.', '{coach} is on thin ice with the {team} at {rec}.'],
@@ -1599,7 +1611,7 @@ function buildSide(league, tid, isHome, playoff) {
     }
   }
   if (!playoff && t.twoWay && t.twoWay.length) { const healthy = avail.length; for (const id of t.twoWay) { const p = league.players[id]; if (p && p.tw && p.tw.games < 20 && p.injury <= 0 && !(p.susp && p.susp.g > 0) && (p.tw.active || healthy < 12 || (lgU(league) !== tid && t.roster.length <= 13))) avail.push(p); } }
-  const g = { t, coach, isHome, players: avail, st: {}, stRows: [], zs: {}, dz: {}, zsOpp: new Array(ZONES * 2).fill(0), form: {}, slotOf: {}, court: [null, null, null, null, null], target: {}, fouled: new Set(), out: new Set(), qFouls: 0, pts: 0, hurt };
+  const g = { ce: typeof CSAY !== 'undefined' && CSAY.on && league.user === tid && coach.say && coach.say.eff || 0, t, coach, isHome, players: avail, st: {}, stRows: [], zs: {}, dz: {}, zsOpp: new Array(ZONES * 2).fill(0), form: {}, slotOf: {}, court: [null, null, null, null, null], target: {}, fouled: new Set(), out: new Set(), qFouls: 0, pts: 0, hurt };
   for (const id of [...hurt]) if (!avail.some(p => p.id === id)) hurt.delete(id);   // rested after all
   for (const p of avail) {
     g.st[p.id] = new Array(BX.length).fill(0); g.stRows.push(g.st[p.id]);   // F3.4: stRows = the same rows as a list (team shot totals each trip)
@@ -2342,7 +2354,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             if (off.isHome && off.run >= F2.crowdRun) pm += F2.crowd;
             if (clutchTime) { pm += F2.clutchK * (playoff ? F2.clutchPo : 1) * (((shooter.iq || 58) - 58) / 40 + ((shooter.tcl || 55) - 55) / 50); if (playoff && !off.isHome) pm -= F2.roadPo; }
             if (off.isHome) pm += 0.008 + ((off.t.hype == null ? 50 : off.t.hype) - 50) * 0.0001;   // a hyped crowd helps a little
-            pm += (off.coach.ro - 60) * 0.0005 - (def.coach.rd - 60) * 0.0005;
+            pm += (off.coach.ro - 60) * 0.0005 - (def.coach.rd - 60) * 0.0005 + (off.ce - def.ce) * CSAY.effK;   // G4: a checked-out or bought-in coach (c.say.eff)
             { const dd = slD(def.coach); pm += (inside ? -SL_FX.help.rimMk * dd.help : type === 'tp' ? SL_FX.help.tpMk * dd.help : 0) + SL_FX.gamble.mk * Math.max(0, dd.gamble) + SL_FX.ball.defIso * Math.max(0, -dd.ball); if (quarter >= 4) pm += SL_FX.depth.q4 * (slDep(off.coach) - slDep(def.coach)); }   // v27 K2: pack the paint vs run off the line; gambling breakdowns; iso teams' role players drift on defense
             if (playoff) { pm -= PHY.shot; if (inside) pm += (shooter.str - defender.str) * PHY.str; }
             const dEff = ENG.slope * (type === 'mid' ? -(perD - 58) * 0.0025 : type === 'tp' ? -(perD - 58) * 0.0022 : -0.4 * ((0.4 * eff(def, defender, 'pdf', true) + 0.2 * eff(def, defender, 'blk', true) + 0.15 * defender.str + 0.15 * (60 + z.h * 10) + 0.1 * defender.iq - dLoad) - 55) * (type === 'dunk' ? 0.0022 : 0.0035)) - (contest - 1) * 0.15;

@@ -2,6 +2,15 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G4 Coach has a say (Dec 18 2026)
+
+- Your head coach now has a trust level with you, from 0 to 100. Trades and signings that fit his system and make the team better raise it. Moves against his system, or trading his favorite player, lower it.
+- Twice a year he asks for something: a kind of player he needs, or to keep a key player. Doing it helps, ignoring it hurts, and he remembers.
+- Bought in, he gives a little extra in games and re-signs a bit cheaper. Checked out, he plays a little worse, leaks to the press and can ask to leave. You can let him go or talk him into staying.
+- AI coaches push their GMs to keep players who fit their system. A rift with the GM makes a coach less patient.
+- Coach page: a trust block with his ask and recent reactions. A line after trades and signings shows what he thinks.
+- Check: `node tools/g4-check.js`, `node tools/browser-g4.js`.
+
 ## G5 Quiet vs public shopping (Dec 18 2026)
 
 - Pressing Shop on one of your players now asks how: quietly or publicly.

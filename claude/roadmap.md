@@ -18,14 +18,26 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | H1 | **Blurry ratings mode** (not built) | Optional new-league setting: the ratings you see are estimates, not the truth. Each shown rating = true rating + an error that shrinks with your scout's skill and with how long the player has been watched, and drifts toward his recent stats (a 20 / 10 season pushes his read up, even if it was a one-off career year). True ratings stay hidden; you learn them only from games. AI GMs also judge from their own reads, so they can overpay too. Builds on the rookie scouting fog (`hiddenFor`, `ovrRead`). | Opus design, Sonnet UI |
 | G8 | **Salary cap that moves** | Cap and tax line rise with league money, sometimes jump (spending sprees). Long deals become smart bets or traps. Big balance change. Kenneth Dec 17: do this before G3/G9 so trades and contracts use it. Salaries grow over time like real life. Contract value uses **cap share over the deal's life** (20% of the cap now, 15-18% in later years = worth more than a flat 20%), in trades, FA asks and re-signs. | Opus |
 | G9 | **Value depends on the team + smarter asks + deeper trade reasons** (Kenneth Dec 17) | No single fixed value: each team prices a player by its needs, status, GM and coach fit, archetype and relationships, so a team can overpay a player it really wants. Players and agents use leverage: an expiring player a team just traded for asks it for more (it already paid assets), and a player wanted by several teams holds firm. AI trades come from a team plan (needs + status + GM + coach strategy) and each deal shows its real "why". Fewer trades for nothing: every trade must send back real value (a player, a useful pick or real cap relief the team needs), no free giveaways. Builds on today's fit and need checks in trades (`fitCheck`, `dealView`). Pairs with G1 (asks) and G3 (trade talks). Trade engine (Kenneth Dec 17), no trade quota: **TE1 wish lists + for-sale lists** (each AI team posts needs and what it would sell every few weeks; trades come from matches); **TE2 pressure triggers** (injury, losing streak, hot seat, trade request, tax bill, falling out of the race, star near FA without extension make a team eager; calm teams sit still); **TE3 both plans must improve** (yes only if the deal helps its own plan: win now, future or money). Small extras: **TE5 natural trade calendar** (draft night, FA start, newly-signed-tradable day, deadline week busy; rest quieter); **TE7 GM relationships** (past partners trade more, rivals and grudge-holders less, builds on F1). Volume is not a target: tune look-for-deals rate, pressure weights and pickiness in 20-season tests to a realistic range; a very quiet season only makes teams with a real reason a bit more eager. | Opus design + engine, Sonnet UI, Haiku text |
+| G10 | **Star trades + pick deals** (Kenneth Dec 18, approved 1-4, 6, 7, 9) | Star trade requests with preferred teams, "won't re-sign" leverage, consolidation deals, timeline mismatch, more protected picks and pick swaps, sign-and-trade, trade grades + reactions. Design `claude/g10-star-trades.md`. | Opus design + star logic, Sonnet build, Haiku text |
+| G11 | **Minutes shape growth** (Kenneth Dec 18) | Deepen today's growth rules (minutes for 23 and under, coach dev, mentors in `progressPlayer` / season end): role and coach-system fit also count, so where a young player lands matters. Show it on the player page. | Opus design, Sonnet build |
+| G12 | **Season-end front office report** (Kenneth Dec 18) | One end-of-season page: your moves, how each worked out (stats, wins, money), grades, what the league and media think. Check overlap with the yearbook first. | Sonnet build, Haiku text |
+| A1 | **Assistant GM handles small stuff** (Kenneth Dec 18) | Optional, per-task switches: minimum deals, two-way spots, roster fill-ins (builds on `autoFillUser`). He tells you what he did in one weekly note. More automation ideas below (AU-1 to AU-5) for Kenneth to pick. | Sonnet |
+| G13 | **League eras** (Kenneth Dec 18) | Play style drifts over decades (more 3s, faster or slower pace), so player values shift too (a shooter is worth more in a 3-point era). Today "eras" only label dynasties. Big balance change: needs a long test. | Opus |
+| G14 | **Realistic aging** (Kenneth Dec 18) | Stars decline at different speeds by player type: athletic players fall off faster, shooters and smart players last longer. Builds on today's athletic-decline age (`athAge` in `progressPlayer`). | Sonnet, Opus review |
+| G15 | **Living storylines** (Kenneth Dec 18) | Rivalries, revenge games and "former team" moments built from real trades and signings, shown in news and live games. Builds on v17 revenge games and rivalries. | Sonnet, Haiku text |
+| T1 | **Long team-building test** (last, after G1-G8 + H1) | 20-30 season sim test of how team status, GM types and coach types shape how teams are built: roster age / stars / depth, offseason signings, trades (who buys, who sells, grudges). Report per type, flag types that act the same or break balance, then tune. Tool `tools/t1-teambuild.js`, results `claude/t1-teambuild.md`. | Opus design + review, Sonnet build |
+| T2 | **50-season parity check** (Kenneth Dec 18; very last) | 50-season sim test that dynasties rise and fall naturally (title spread, longest runs, how fast bad teams recover), run after everything else. Tool `tools/t2-parity.js`, results `claude/t2-parity.md`. | Sonnet build, Opus review + tune |
 
-| T1 | **Long team-building test** (last, after G1-G8 + H1) | 20-30 season sim test of how team status, GM types and coach types shape how teams are built: roster age / stars / depth, offseason signings, trades (who buys, who sells, grudges). Report per type, flag types that act the same or break balance, then tune. Tool `tools/t1-teambuild.js`, results `claude/t1-teambuild.md`. | Opus design + review, Sonnet build || G10 | **Star trades + pick deals** (Kenneth Dec 18, approved 1-4, 6, 7, 9) | Star trade requests with preferred teams, "won't re-sign" leverage, consolidation deals, timeline mismatch, more protected picks and pick swaps, sign-and-trade, trade grades + reactions. Design `claude/g10-star-trades.md`. | Opus design + star logic, Sonnet build, Haiku text |
-
-**Future ideas (not approved yet, Dec 18):**
+**Future ideas (not approved yet, Dec 18; AU = automation ideas for Kenneth to pick):**
 | # | Idea | What | Model |
 |---|---|---|---|
 | FI-5 | Three-team AI trades | A third AI team joins to make salaries or needs work (your 3-team screen exists; AI never builds them). | Opus |
 | FI-8 | Tax-apron squeeze | Teams deep in the tax are forced to dump good players. | Sonnet |
+| AU-1 | Auto re-sign rules | Set simple rules ("keep anyone under 27 rated 70+ if under 15% of the cap") and the assistant GM handles extensions. | Sonnet |
+| AU-2 | Offer filter | Trade and free agent offers below a grade you pick are declined for you; only good ones reach you. | Sonnet |
+| AU-3 | Smart sim stops | Sim until something needs you: a big offer, a starter injured, a trade request, deadline week. | Sonnet |
+| AU-4 | Weekly digest | Small news and minor moves grouped into one weekly summary instead of many popups. | Sonnet, Haiku text |
+| AU-5 | Coach runs training | One switch lets your coach set every player's training focus and update it each season. | Sonnet |
 
 ## Steps (Opus, Dec 17)
 **F4 Cleanup:** F4.1 delete `archive/` (Haiku) · F4.2 change log → `CHANGELOG.md` (Haiku) · F4.3 short README (Haiku) · F4.4 quick tests + bump `sw.js` (Sonnet)
@@ -57,7 +69,14 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 10. G6 (with or after F2)
 11. G7
 12. H1 (any time; UI-heavy, low risk)
-13. T1 (last: long team-building test after everything)
+13. G14 aging (small; changes balance, so before G11 and G13)
+14. G11 minutes shape growth
+15. A1 assistant GM (plus any AU ideas Kenneth picks)
+16. G15 living storylines
+17. G13 league eras (big balance change)
+18. G12 season-end report (late, so it can report on everything above)
+19. T1 (long team-building test after everything)
+20. T2 (very last: 50-season parity check)
 
 ## Rules
 - Each feature: Opus writes plan + `TASK_STATE.md` steps, Sonnet builds one step at a time, Haiku reviews.

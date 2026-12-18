@@ -4825,10 +4825,17 @@ function staffSetup(L, t) {
 }
 function staffPay(L, t) { return (t.trn ? t.trn.salary || 0 : 0) + (t.med ? t.med.salary || 0 : 0); }
 // how much better or worse than an average staff, -1 .. +1 (engine.js staffQ does the same for one person)
-function ascQ(L, tid) { const t = tid != null && L.teams[tid]; if (!STAFF.on || !t || !(t.ascouts || []).length) return 0; const a = t.ascouts; return clamp((a.reduce((s, x) => s + x.rating, 0) / a.length - 60) / 30, -1, 1); }
+function ascQ(L, tid) { const t = tid != null && L.teams[tid]; if (!STAFF.on || !t || !(t.ascouts || []).length) return 0; const a = t.ascouts; return clamp((a.reduce((s, x) => s + x.rating, 0) / a.length - (STAFF.avg.asc || 60)) / 30, -1, 1); }
 function ascK(L, tid) { return 1 - STAFF.asc * ascQ(L, tid); }   // draft read noise multiplier
 // assignment strength by the area scout in that slot: a 90 scout cuts the error ~40% more than average, a 40 scout ~25% less
-function ascSlotK(L, t, i) { const s = STAFF.on && t.ascouts && t.ascouts[i]; return s ? clamp(1 + (s.rating - 60) / 75, 0.6, 1.45) : 1; }
+function ascSlotK(L, t, i) { const s = STAFF.on && t.ascouts && t.ascouts[i]; return s ? clamp(1 + (s.rating - (STAFF.avg.asc || 60)) / 75, 0.6, 1.45) : 1; }
+// league averages (effects are measured against them); kept on the league so a loaded save uses its own
+function staffAvgSet(L) {
+  if (!L.teams.length || !L.teams[0].trn) return;
+  const M = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 60;
+  L.staffAvg = { trn: r1(M(L.teams.map(t => t.trn.rating))), med: r1(M(L.teams.map(t => t.med.rating))), asc: r1(M(L.teams.flatMap(t => (t.ascouts || []).map(x => x.rating)))) };
+  STAFF.avg = Object.assign({}, L.staffAvg);
+}
 // candidates to hire this season (5 per role); AI teams and you hire from the same list
 function staffPool(L) {
   if (!L.staffPool || L.staffPool.s !== L.season) { const P = { s: L.season, trn: [], med: [], asc: [] }; for (const k of ['trn', 'med', 'asc']) for (let i = 0; i < 5; i++) P[k].push(staffNew(L, k, k === 'asc' ? 58 : 60)); L.staffPool = P; }
@@ -4853,6 +4860,9 @@ function staffHire(L, tid, role, cid, slot) {
 function staffYear(L) {
   if (!STAFF.on) return;
   staffPool(L);
+  try { staffYearBody(L); } finally { staffAvgSet(L); }
+}
+function staffYearBody(L) {
   for (const t of L.teams) {
     staffSetup(L, t);
     for (const s of [t.trn, t.med, ...(t.ascouts || [])]) { if (!s) continue; s.age++; if (s.age <= 42) s.rating = Math.min(95, s.rating + rint(0, 2)); else if (s.age >= 60) s.rating = Math.max(30, s.rating - rint(0, 2)); }
@@ -5451,7 +5461,7 @@ function ownerReview(L) {
     o.hot = o.trust < 35 ? o.hot + 1 : 0;
     if (escMiss) { o.hot += 1; if (t.id === L.user) logNews(L, `You missed the goal you promised your owner (${o.goal.txt.replace(' (promised to the owner)', '').toLowerCase()}): a big trust loss and a strike toward the hot seat.`, t.id, 'league'); }
     if (o.esc && o.esc.s <= S) o.esc = null;
-    o.hist.push({ s: S, trust: o.trust, d: Math.round(d), met, goal: (o.goal || {}).txt, profit: last.profit });
+    o.hist.push({ s: S, trust: o.trust, d: Math.round(d), met, goal: (o.goal || {}).txt, profit: last.profit, mv: o.mv && o.mv.s === S ? o.mv.sum : 0 });   // G22: big-move total (already in trust)
     const rec = { s: S, tid: t.id, w: t.w, l: t.l, po, trust: o.trust, profit: last.profit };
     if (t.id === L.user && L.me) L.me.hist.push(rec); else if (t.gm) t.gm.hist.push(rec);
     if (o.hot >= 2 || pfire) {
@@ -8836,6 +8846,7 @@ function migrateLeague(L) {
   while (L.scoutPool.length < 6) L.scoutPool.push(genScout(L, R() < 0.5));
   L.myBoard = L.myBoard || {};
   for (const t of L.teams) initFinance(L, t);
+  if (STAFF.on) staffAvgSet(L);   // G18
   syncIds(L);
   if (!L.v13c) { ensureAgents(L); for (const p of Object.values(L.players)) if (!p.retired && p.agent == null) giveAgent(L, p); L.v13c = true; }
   if (!L.v251ag) {   // v25.1: older saves had 12 agents of one kind: the 3 with the most stars become power brokers, the rest mid-size, and new boutique and youth agencies take the overflow
@@ -8928,7 +8939,7 @@ function migrateLeague(L) {
   if (L.teams.some(t => t.id !== L.user && !t.tstat)) refreshTradeStatus(L);
   if (L.nba && (L.legV || 0) < 37 && typeof nbaLegBaseAll === 'function') nbaLegBaseAll(L);   // v37b: real playoffs + role players' real seasons in legacy
   if (!L.fr && L.teams && L.teams.length && Object.keys(L.players).length > 100) { try { setupFriends(L); } catch (e) { L.fr = {}; } }   // v37: friendships for old saves and new leagues
-  if (STAFF.on && L.teams) for (const t of L.teams) if (t.fin && !t.trn) staffSetup(L, t);   // G18: old saves get staff
+  if (STAFF.on && L.teams) { for (const t of L.teams) if (t.fin && !t.trn) staffSetup(L, t); if (L.staffAvg) STAFF.avg = Object.assign({}, L.staffAvg); else staffAvgSet(L); }   // G18: old saves get staff; this league's averages
   return L;
 }
 

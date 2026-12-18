@@ -2023,8 +2023,8 @@ function addInjury(p, med) {
 
 // Medical staff: teams with bigger staff budgets get players back a little sooner (up to about 10%)
 // G18: staff quality, -1 .. +1 around a 60 rating (trainer: growth + decline; medical: injury rate + length; area scouts: draft reads)
-const STAFF = { on: true, dev: 1.5, reg: 0.15, inj: 0.15, len: 0.15, asc: 0.15 };
-function staffQ(t, k) { const s = STAFF.on && t && t[k]; return s ? clamp((s.rating - 60) / 30, -1, 1) : 0; }
+const STAFF = { on: true, dev: 1.5, reg: 0.15, inj: 0.15, len: 0.15, asc: 0.15, avg: { trn: 60, med: 60, asc: 60 } };   // avg = this league's average rating (staffAvgSet), so effects stay league-neutral
+function staffQ(t, k) { const s = STAFF.on && t && t[k]; return s ? clamp((s.rating - (STAFF.avg[k] || 60)) / 30, -1, 1) : 0; }
 function medFactor(t) { const b = t && t.staffBudget != null ? t.staffBudget : 12; return (1 - 0.1 * clamp((b - 9) / 7, 0, 1)) * (1 - STAFF.len * staffQ(t, 'med')); }
 function playedYesterday(league, tid) { const d = league.schedule && league.schedule[league.day - 1]; return !!d && d.some(([h, a]) => h === tid || a === tid); }
 function playGame(league, homeId, awayId, playoff) { const t0 = ENG_TICK; ENG_TICK = ++ENG_SEQ; try { return playGame0(league, homeId, awayId, playoff); } finally { ENG_TICK = t0; } }

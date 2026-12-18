@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Staff that matters: G18 (Dec 18 2026)
+
+- Every team has a **head trainer**, a **medical director** and **area scouts** with names, ages and ratings. Better than the league average: young players grow faster and veterans decline slower (trainer), fewer injuries and shorter layoffs (medical), tighter draft reads and sharper scouting assignments (area scouts). Worse staff do the opposite.
+- Your team > Front office > **Staff** panel shows each one's effect and this season's candidates to hire (paid from the staff budget). AI teams replace staff when deals end. Staff age, improve or slip, and retire. Old saves get staff on load. Cache v51.
+
 ## Auto re-sign rules: A2 (Dec 18 2026)
 
 - Settings > Automation > **Staff re-signs by your rules** (off by default): when re-signing opens, your staff talks to expiring players who fit your rules and picks up team options the same way. Rules: who (starters / rotation / anyone worth his price), age limit, most per player as a share of the cap, payroll line to stay under this season and next (cap / tax line / hard cap), longest deal, always keep Core players.

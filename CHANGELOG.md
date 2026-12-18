@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G6 New players need time to gel (Dec 18 2026)
+
+- A new arrival plays a little below his ratings (up to about 2.5 points at first) and settles in over about 15 games. Players who join before the season start about a third settled, and a returning player starts at least half settled.
+- Mentors on the roster speed it up. Big egos slow it down, and knowing a teammate from before helps.
+- Roster tag "New" with the % settled, a line on the player page, and a Newcomers list in team chemistry. Trade and signing results say when a new arrival needs time. Live commentary sometimes notes a newcomer still finding his spots.
+- Balance: 10 seasons, two seeds. Trades and scoring stay unchanged (AI trades per season and points per game within about 2% of before).
+- Check: `node tools/g6-check.js`, `node tools/g6-balance.js`, `node tools/browser-g6.js`.
+
 ## G4 Coach has a say (Dec 18 2026)
 
 - Your head coach now has a trust level with you, from 0 to 100. Trades and signings that fit his system and make the team better raise it. Moves against his system, or trading his favorite player, lower it.

@@ -317,6 +317,7 @@ function ntcConsent(L, p, dest) {
   return hrand(p.id, dest * 31 + L.season, 7) < base + (t.mode === 'contend' ? 0.2 * Math.min(1, twp(p, 'win')) : 0);   // v25.9: the more he wants to win
 }
 function addToTeam(L, p, tid) {
+  if (p.team !== tid) gelStart(L, p, tid);   // G6
   if (p.team != null) removeFromTeam(L, p);
   L.fa = L.fa.filter(id => id !== p.id);
   p.team = tid; L.teams[tid].roster.push(p.id);
@@ -2498,7 +2499,7 @@ function executeTrade(L, tr) {
   const csU = CSAY.on ? csTradePre(L, a, b, aGive, bGive) : null;   // G4
   let grades = null; try { grades = tradeGrades(L, a, b, aGive, bGive); } catch (err) { grades = null; }
   let mvP = null; try { mvP = mvTradePre(L, [{ tid: a, ins: bGive.players, outs: aGive.players, inPicks: bGive.picks.length, wk: tr.wkA || (tr.dump ? 'dump' : null) }, { tid: b, ins: aGive.players, outs: bGive.players, inPicks: aGive.picks.length, wk: tr.wkB || (tr.dump ? 'absorb' : null) }]); } catch (err) { }   // v30c #5
-  const move = (ids, to, from) => ids.forEach(id => { const p = L.players[id]; removeFromTeam(L, p); p.team = to; L.teams[to].roster.push(id); p.exT = { tid: from, s: L.season }; famNews(L, p, to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[from].abbr} to ${L.teams[to].abbr}` }); applyKicker(L, p); });
+  const move = (ids, to, from) => ids.forEach(id => { const p = L.players[id]; removeFromTeam(L, p); p.team = to; L.teams[to].roster.push(id); p.exT = { tid: from, s: L.season }; gelStart(L, p, to, from); famNews(L, p, to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[from].abbr} to ${L.teams[to].abbr}` }); applyKicker(L, p); });
   // v24.2: an AI team that would end over 15 waives its worst minimum-contract players first, so its roster is legal the same day
   for (const [T, give, inN] of [[L.teams[a], aGive.players, bGive.players.length], [L.teams[b], bGive.players, aGive.players.length]]) {
     if (T.id === L.user) continue;
@@ -2602,7 +2603,7 @@ function executeTrade3(L, tr) {
   const pickLbl = {}; const lblPicks = () => { for (const m of moves) if (m.kind === 'picks') pickLbl[m.id] = pickLabel(L, L.picks.find(k => k.id === m.id)); }; lblPicks();
   for (const t of teams) { if (t === L.user) continue; const T = L.teams[t], x = S[t], ex = T.roster.length - x.give.players.length + x.get.players.length - Math.max(15, T.roster.length); if (ex > 0) for (const p of waivable(L, T, x.give.players).slice(0, ex)) release(L, p); }
   for (const m of moves) {
-    if (m.kind === 'players') { const p = L.players[m.id]; const top = rotationOf(L, L.teams[m.from]).slice(0, 5).some(x => x.id === p.id); removeFromTeam(L, p); p.team = m.to; L.teams[m.to].roster.push(p.id); famNews(L, p, m.to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[m.from].abbr} to ${L.teams[m.to].abbr} (3-team trade)` }); applyKicker(L, p);
+    if (m.kind === 'players') { const p = L.players[m.id]; const top = rotationOf(L, L.teams[m.from]).slice(0, 5).some(x => x.id === p.id); removeFromTeam(L, p); p.team = m.to; L.teams[m.to].roster.push(p.id); gelStart(L, p, m.to, m.from); famNews(L, p, m.to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[m.from].abbr} to ${L.teams[m.to].abbr} (3-team trade)` }); applyKicker(L, p);
       if (p.ovr >= 70 || (top && p.ovr >= 62) || (p.morale != null && p.morale < 40)) addGrudge(L, p, m.from, 'the trade');
       p.morale = Math.max(p.morale || 55, 55); p.tradeReq = null; p.lastTrade = L.season * 1000 + (L.phase === 'regular' ? L.day : 900); srTraded(L, p, p.team); }   // G10
     else if (m.kind === 'cash') moveCash(L, L.teams[m.from], L.teams[m.to], m.amt);
@@ -4966,6 +4967,58 @@ function setupFriends(L) {
       const f = L.fr[duoKey(a.id, b.id)] = { since: gameSeason(L) - 1, why: w >= 2 ? 'years as teammates' : FR_WHY[1 + Math.floor(R() * (FR_WHY.length - 1))] }; n++;
       if (top.has(a.id) && top.has(b.id) && a.ovr >= 74 && b.ovr >= 74) { f.duo = gameSeason(L); f.tid = t.id; }
     }
+  }
+}
+// ---------- G6: new players need time to gel (design claude/g6-gel.md) ----------
+// p.gel = { t: team he is settling into, p: progress 0-1 }. Engine: form -GEL.o / -GEL.d rating points x (1 - p). No record = settled.
+const GEL = { on: true, need: 15, o: 2.5, d: 2.0, camp: 0.35, back: 0.5, sit: 0.4, mentor: 0.25, ego: 0.15, selfEgo: 0.2, know: 0.2, lo: 0.5, hi: 2.0 };
+const GEL_CNT = { start: 0, done: 0 };   // test counters
+// big ego: a hothead rotation player, or a star who doesn't take coaching
+function isEgo(p) { return !!p && !p.retired && ((p.ovr >= 64 && temperOf(p) >= 66) || (p.ovr >= 74 && trv(p, 'cch') < 50)); }
+function gelStart(L, p, tid, from) {
+  if (!GEL.on || !p) return;
+  if (from == null) from = p.team;
+  if (from != null && from !== tid) { const x = p.gex || {}; x[from] = L.season; for (const k in x) if (x[k] < L.season - 3) delete x[k]; p.gex = x; }   // teams he left lately
+  if (tid == null || !L.teams[tid]) return;
+  if (p.gel && p.gel.t === tid) return;
+  delete p.gel;
+  if (!(p.hist && p.hist.length) && !(p.stats && p.stats.rs && p.stats.rs.gp)) return;   // never played a pro season: everyone is new to him
+  const inSeason = (L.phase === 'regular' && L.day > 0) || L.phase === 'playoffs';
+  const last = (p.hist || [])[p.hist.length - 1];
+  if (!inSeason && last && last.tid === tid && last.s >= L.season - 1) return;   // re-signing in free agency with the team he just played for
+  let v = inSeason ? 0 : GEL.camp;   // training camp head start
+  if ((p.hist || []).some(h => h.tid === tid && h.s >= L.season - 3) || (p.gex && p.gex[tid] >= L.season - 3)) v = Math.max(v, GEL.back);   // coming back to a team he knows
+  p.gel = { t: tid, p: v }; GEL_CNT.start++;
+}
+// why he settles faster or slower (for the UI too): list of [label, +-share]
+function gelWhy(L, p, t) {
+  const out = [], mates = (t.roster || []).map(id => L.players[id]).filter(q => q && q.id !== p.id);
+  const men = mates.filter(q => q.pers === 'Mentor').slice(0, 2), egos = mates.filter(isEgo).slice(0, 2);
+  for (const q of men) out.push(['mentor', GEL.mentor, q]);
+  for (const q of egos) out.push(['ego', -GEL.ego, q]);
+  if (isEgo(p)) out.push(['self', -GEL.selfEgo, p]);
+  const k = mates.find(q => (L.fr && L.fr[duoKey(p.id, q.id)]) || duoYears(L, p.id, q.id) > 0);
+  if (k) out.push(['know', GEL.know, k]);
+  return out;
+}
+function gelSpeed(L, p, t) {
+  let s = 1; for (const [, d] of gelWhy(L, p, t)) s *= 1 + d;
+  s *= clamp(1 + 0.2 * trc(p, 'cch'), 0.8, 1.25);
+  return clamp(s, GEL.lo, GEL.hi);
+}
+// games left until settled (about)
+function gelLeft(L, p) { if (!p.gel) return 0; const t = L.teams[p.gel.t]; return t ? Math.ceil((1 - p.gel.p) * GEL.need / gelSpeed(L, p, t)) : 0; }
+// rating points he is playing below right now (offense)
+function gelPen(p, tid) { return GEL.on && p && p.gel && (tid == null || p.gel.t === tid) ? GEL.o * (1 - p.gel.p) : 0; }
+// after each game: a game he played = a full step, a game he sat = GEL.sit of one
+function gelTick(L, teams, box) {
+  if (!GEL.on) return;
+  for (const t of teams) for (const id of t.roster) {
+    const p = L.players[id]; if (!p || !p.gel) continue;
+    if (p.gel.t !== t.id) { delete p.gel; continue; }
+    const r = box.find(x => x[0] === id), played = r && r[2 + IX.min] > 0;
+    p.gel.p = Math.min(1, p.gel.p + (played ? 1 : GEL.sit) * gelSpeed(L, p, t) / GEL.need);
+    if (p.gel.p >= 0.999) { delete p.gel; GEL_CNT.done++; }
   }
 }
 // engine: chemistry from friends sharing the floor (index by id for speed)
@@ -11141,7 +11194,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
+if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }
@@ -11437,7 +11490,7 @@ function xpnRun(L) {
         .sort((a, b) => xpnValue(L, b, true) - xpnValue(L, a, true))[0];
       if (!c) continue;
       const from = c.team;
-      removeFromTeam(L, c); c.team = t.id; t.roster.push(c.id); taken[from]++;
+      gelStart(L, c, t.id); removeFromTeam(L, c); c.team = t.id; t.roster.push(c.id); taken[from]++;
       c.exT = { tid: from, s: S }; c.morale = Math.max(c.morale || 55, 55); c.tradeReq = null;
       c.tx.push({ s: S, t: `Taken by ${t.abbr} from ${L.teams[from].abbr} in the expansion draft` });
       if (c.contracts && c.contract) c.contracts.push({ s: S, tid: t.id, amt: c.contract.amt, yrs: c.contract.exp - S, type: 'expansion', hg: false });

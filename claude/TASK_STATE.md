@@ -8,8 +8,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## G11 Minutes shape growth (current; design `claude/g11-growth.md`)
 - [x] G11.1 (Opus) Design: role, coach-system fit, summer league growth boost, player page line. Doc `claude/g11-growth.md`.
-- [ ] G11.2 (Sonnet) Engine: `GROW` + `growthRead` in src/league.js, season-end hook, summer league flag.
-- [ ] G11.3 (Sonnet) UI: player page growth line + How it works (src/app.js).
+- [x] G11.2 (Sonnet) Engine: `GROW`, `growthRead`, `growFitGap`, `minKOf` in src/league.js; season-end minK x growth k; summerLeague sets `p.slg`. Diag `tools/g11-diag.js` (mean k 1.014).
+- [x] G11.3 (Sonnet) UI: `growLineHtml` player page line "Growth this season" with tooltip + How it works sentence (src/app.js).
 - [ ] G11.4 (Sonnet) Checks: tools/g11-check.js, 10-season balance on vs off, f3-same G11=0 = main, browser-g11.
 - [ ] G11.5 (Haiku) Cache, CHANGELOG, roadmap, PROGRESS. PR for Kenneth.
 

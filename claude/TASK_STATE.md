@@ -6,7 +6,14 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
-## G7 More contract tools (current; design `claude/g7-contracts.md`)
+## H1 Blurry ratings mode (current; design `claude/h1-blurry.md`)
+- [x] H1.1 (Opus) Design: who is blurred, sd, stats pull, AI reads, text. Doc `claude/h1-blurry.md`.
+- [x] H1.2 (Opus engine) src/league.js BLUR block (blurOn, blurProd, blurPull), proFogOn / proSd / proErr / proValK hooks, playerTV AI read, nOvr in news, reveal, hist.rd; src/engine.js newLeague opts.blur.
+- [x] H1.3 (Sonnet) UI: setup Ratings choice, ovrB / chgB sweep (history, progression, lists), staff report + stats line, How it works, Settings off switch (src/fx.js).
+- [x] H1.4 (Sonnet) tools/h1-check.js 11/11, tools/h1-balance.js on vs off, f3-same = main, tools/browser-h1.js ALL PASS.
+- [x] H1.5 (Haiku) Cache v41, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
+
+## G7 More contract tools (done; design `claude/g7-contracts.md`)
 - [x] G7.1 (Opus) Design: trade exceptions + rising / falling pay. Doc `claude/g7-contracts.md`.
 - [x] G7.2 (Sonnet) Trade exceptions engine: make / use / expire, trade checks, AI dumps + contender buys.
   - Done: src/league.js TPE block (tpeList, bandX, tpePre / tpePost), tradeCheck / tradeCheck3 / executeTrade(3), salaryDump (tpeTake), contenderBuy (viaTpe).

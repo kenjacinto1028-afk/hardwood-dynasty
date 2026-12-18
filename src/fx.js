@@ -240,6 +240,7 @@
     <div class="fx-row"><span>Playtime</span><span><strong>${window.PBL.fmtPlay(L.playMs)}</strong> this league · <strong id="fx-ptot">…</strong> all leagues</span></div>
     ${L.econ ? `<div class="fx-row"><span>Salary cap growth</span><span class="seg">${['real', 'slow', 'off'].map(k => `<button class="sm ${(L.econ.mode || 'real') === k ? 'primary' : ''}" data-fxecon="${k}" title="${{ real: 'Cap and salaries grow with league money, about 6% a year; TV deals add a few seasons near the 10% yearly limit', slow: 'About half the growth and smaller TV deals', off: 'The cap stays at its current numbers' }[k]}">${{ real: 'Realistic', slow: 'Slow', off: 'Off' }[k]}</button>`).join('')}</span></div>
     <p class="muted" style="font-size:12px;margin:0 0 6px">The cap, tax line and salaries grow with league money; a TV deal pushes it up for a few seasons, at most 10% a year. Changes future seasons only.</p>
+    ${L.blur ? `<div class="fx-row"><span>Blurry ratings</span><span><strong>On</strong> <button class="sm" id="fx-blur">Turn off</button></span></div><p class="muted" style="font-size:12px;margin:0 0 6px">Every rating you see is your staff's estimate, your own players too. Chosen when the league was made. Turning it off shows real ratings and can't be undone in this league.</p>` : ''}
     <label class="fx-ck"><input type="checkbox" id="fx-mt" ${L.moneyT ? 'checked' : ''}> <span>Show past money in today's dollars<br><span class="muted" style="font-size:12px">Finance history and contract history. Current numbers always show as they are.</span></span></label>` : ''}
     <div class="row" style="gap:8px"><button class="sm" id="fx-tour">Take the tour</button><span class="muted" style="font-size:12px">A quick guide to the main buttons.</span></div>`;
   }
@@ -268,6 +269,7 @@
       m.querySelectorAll('[data-fxs]').forEach(b => b.onclick = () => { S.speed = b.dataset.fxs; saveS(); draw(); });
       m.querySelectorAll('[data-fxt]').forEach(b => b.onclick = () => sfx(b.dataset.fxt));
       m.querySelectorAll('[data-fxecon]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; econMode(L, b.dataset.fxecon); try { window.PBL.save(); } catch (e) { } draw(); });
+      { const b = m.querySelector('#fx-blur'); if (b) b.onclick = () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Turn off for good?'; b.classList.add('primary'); return; } const L = window.PBL.L; if (L) { L.blur = 0; try { window.PBL.save(); window.PBL.render(); } catch (e) { } } draw(); }; }
       { const c = m.querySelector('#fx-mt'); if (c) c.onchange = () => { const L = window.PBL.L; if (L) { L.moneyT = c.checked; try { window.PBL.save(); window.PBL.render(); } catch (e) { } } }; }
       m.querySelectorAll('[data-fxdiff]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; L.diff = b.dataset.fxdiff; try { window.PBL.save(); } catch (e) { } draw(); });
       const pt = m.querySelector('#fx-ptot'); if (pt && window.PBL.playTotal) window.PBL.playTotal().then(v => { pt.textContent = window.PBL.fmtPlay(v); }).catch(() => { });

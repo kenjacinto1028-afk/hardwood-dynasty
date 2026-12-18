@@ -1206,8 +1206,8 @@ function tePlan(L, t) {
   { const nd = teamNeeds(L, t), seen = new Set(), sysOf = k => SYS_WANTS[t.coach.def].includes(k) ? [DEF_SYS[t.coach.def].name.toLowerCase(), 'system'] : [OFF_SYS[t.coach.off].name.toLowerCase(), 'system'];
     for (const k of Object.keys(nd).filter(k => nd[k] >= 0.6).sort((a, b) => (SYS_WANTS[t.coach.off].includes(b) || SYS_WANTS[t.coach.def].includes(b)) - (SYS_WANTS[t.coach.off].includes(a) || SYS_WANTS[t.coach.def].includes(a)) || nd[b] - nd[a])) {
       const [pos, nm] = k.split('|'); if (seen.has(pos) || seen.size >= 2) continue; seen.add(pos); const sy = sysOf(k);
-      const inSys = SYS_WANTS[t.coach.off].includes(k) || SYS_WANTS[t.coach.def].includes(k), cb = CSAY.on && inSys && csC > 0;   // G4: the coach pushes for his system
-      wants.push({ k: 'arch', key: k, w: r1(Math.min(1, nd[k] + (cb ? 0.15 * csC : 0))), why: `${cb ? `say coach ${t.coach.name} wants` : 'need'} a ${nm.charAt(0).toLowerCase() + nm.slice(1)} (${pos}) for the ${sy[0]} ${sy[1]}` }); } }
+      const inSys = SYS_WANTS[t.coach.off].includes(k) || SYS_WANTS[t.coach.def].includes(k), cb = CSAY.on && inSys && csC > 0;   // G4: the coach pushes for his system (text only: a weight boost cut AI trades ~18% in G4.5)
+      wants.push({ k: 'arch', key: k, w: r1(nd[k]), why: `${cb ? `say coach ${t.coach.name} wants` : 'need'} a ${nm.charAt(0).toLowerCase() + nm.slice(1)} (${pos}) for the ${sy[0]} ${sy[1]}` }); } }
   if (win && (ty === 'star' || ty === 'winnow' || t.status === 'allin') && rot.length >= 3 && (rot[0].ovr < 80 || rot[2].ovr < 72)) wants.push({ k: 'star', key: 'star', w: r1(t.status === 'allin' ? 0.9 : 0.75), why: `are ${t.status === 'allin' ? 'all in' : 'contending'} and want a star to go with ${rot[0].name}` });
   if (low || t.status === 'rising') wants.push({ k: 'young', key: 'young', w: r1(low ? 0.7 : 0.55), why: low ? 'are rebuilding and want young players with upside' : 'are on the rise and want more young talent' });
   if (ty === 'builder' || low) wants.push({ k: 'picks', key: 'picks', w: r1(low ? 0.65 : 0.5), why: 'build through the draft and want picks' });

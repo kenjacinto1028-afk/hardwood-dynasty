@@ -50,6 +50,13 @@ ok(!!r.aiOff, 'AI teams use exceptions only in dumps / contender buys');
 ok(r.used, 'exception shrinks by the player taken in');
 ok(r.exp, 'exception runs out after a year');
 ok(!!r.off, 'TPE.on=false: no exception use');
+const y = JSON.parse(run(`(()=>{const L=SL;let g=0;while(L.phase==='regular'&&L.day<85&&g++<200)simDay(L);computeMarket(L);
+ const ps=Object.values(L.players).filter(p=>p.cyr&&p.cyr.s===L.season),S=L.season;
+ const q=ps[0];let mv0=0,mv1=0;if(q){mv1=q.mval;const k=q.cyr;q.cyr=undefined;CYR.on=false;computeMarket(L);mv0=q.mval;CYR.on=true;q.cyr=k;}
+ return JSON.stringify({n:ps.length,allCY:ps.every(p=>p.contract&&p.contract.exp===S&&p.contract.type!=='rookie'),kOK:ps.every(p=>p.cyr.k>0&&p.cyr.k<=0.15+1e-9&&p.cyr.z>1),mv0,mv1,cap:q?maxFor(q):0});})()`));
+console.log('cyr', JSON.stringify(y));
+ok(y.n >= 3 && y.allCY && y.kOK, 'contract-year raise: a few players, only last-year deals, 0-15%');
+ok(y.mv1 > y.mv0 || y.mv0 >= y.cap - 0.05, 'raise lifts his market value');
 if (process.env.SIM === '1') {
   const s = JSON.parse(run(`(()=>{const L=SL,S0=L.season;let g=0;const cnt={made:0,used:0};
    const f0=tpePost;tpePost=function(L,pre){if(pre)for(const x of pre){if(x.use)cnt.used++;}const n0=L.teams.reduce((a,t)=>a+(t.tpe||[]).length,0);f0(L,pre);const n1=L.teams.reduce((a,t)=>a+(t.tpe||[]).length,0);cnt.made+=Math.max(0,n1-n0+(pre?pre.filter(x=>x.use).length:0)*0);};

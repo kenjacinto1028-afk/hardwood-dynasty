@@ -563,7 +563,8 @@ function computeMarket(L) {
     else scale = Math.min(fit(true), f0 * (NBA_ON ? MKT_LIFT_NBA : MKT_LIFT_MAX));   // v36a: NBA may lift further (the rookie fix hit 3.0)
   }
   L.marketScale = r1(scale); L.marketLift = Math.round(scale / Math.max(1e-6, f0) * 100) / 100;
-  for (const p of active(L)) { const b = accBoost(p, L.season); p.accPrem = Math.round(b * 100); const raw = scale * wv(p) * (1 + b + fb(p)) * (p.prone >= L.season - 1 ? 0.95 : 1) * (layoffAhead(L, p) >= 20 ? 1 - 0.35 * Math.min(1, layoffAhead(L, p) / SEASON_GAMES) : 1), v = Math.min(maxFor(p), raw); p.mval = v < mk(1.5) ? MINSAL : r1(v); p.mvalRaw = r1(raw); const rv = rampAmt(L, p, p.mval); if (rv < p.mval) { p.mval = rv; p.mvalRaw = Math.min(p.mvalRaw, rv); } }
+  try { cyrScan(L); } catch (e) { }   // G7: contract-year raise
+  for (const p of active(L)) { const b = accBoost(p, L.season); p.accPrem = Math.round(b * 100); const raw = scale * wv(p) * (1 + b + fb(p)) * cyrMult(L, p) * (p.prone >= L.season - 1 ? 0.95 : 1) * (layoffAhead(L, p) >= 20 ? 1 - 0.35 * Math.min(1, layoffAhead(L, p) / SEASON_GAMES) : 1), v = Math.min(maxFor(p), raw); p.mval = v < mk(1.5) ? MINSAL : r1(v); p.mvalRaw = r1(raw); const rv = rampAmt(L, p, p.mval); if (rv < p.mval) { p.mval = rv; p.mvalRaw = Math.min(p.mvalRaw, rv); } }
 }
 // Players from recent champions and finalists want to be paid like winners (fades over two seasons)
 function recentWinner(L, p) { const c = (p.awards || []).filter(a => a.a === 'Champion').map(a => a.s); const S = L.season; return c.includes(S) ? 2 : p.finalsLoss === S || c.includes(S - 1) ? 1 : p.finalsLoss === S - 1 ? 0.5 : 0; }
@@ -9264,6 +9265,24 @@ function clauseTV(L, t, p, giving, v) {
   if (c.gtd != null && c.gtd < 1 && yrsLeft(L, p) >= 2) v *= 1.02;
   return v;
 }
+
+// ===================== G7: contract-year raise =====================
+// A player in the last year of his deal who clearly outplays his ratings (game score per 36 well above players of his overall)
+// is worth more on his next deal: +5% at 1 standard deviation above, +5% per extra one, up to +15%. Needs 25+ games at 20+ minutes. Kept as
+// p.cyr = { s, k, z } through that summer (re-sign, free agency); ratings-only market value otherwise. Pairs with F1's contract-year form boost.
+const CYR = { on: true, z0: 1, k: 0.05, max: 0.15, gp: 25, mpg: 20 };
+function cyrScan(L) {
+  if (!CYR.on || L.phase !== 'regular' && L.phase !== 'regular-done' && L.phase !== 'playoffs') return;
+  const S = L.season, rows = [];
+  for (const p of active(L)) { const s = p.stats && p.stats.rs; if (!s || p.team == null || s.gp < CYR.gp || s.min / s.gp / 60 < CYR.mpg) continue; rows.push([p, p.ovr, gmsc(seasonLine(s)) / s.min * 36 * 60]); }
+  if (rows.length < 30) return;
+  const n = rows.length, mx = rows.reduce((a, r) => a + r[1], 0) / n, my = rows.reduce((a, r) => a + r[2], 0) / n;
+  let sxy = 0, sxx = 0; for (const r of rows) { sxy += (r[1] - mx) * (r[2] - my); sxx += (r[1] - mx) ** 2; }
+  const b = sxx ? sxy / sxx : 0, res = rows.map(r => r[2] - (my + b * (r[1] - mx))), sd = Math.sqrt(res.reduce((a, x) => a + x * x, 0) / n) || 1;
+  rows.forEach((r, i) => { const p = r[0], c = p.contract; if (!c || c.exp !== S || c.type === 'rookie' || p.ext) return; const z = res[i] / sd;
+    if (z > CYR.z0) p.cyr = { s: S, z: Math.round(z * 100) / 100, k: Math.round(Math.min(CYR.max, CYR.k * (z - CYR.z0 + 1)) * 1000) / 1000 }; else if (p.cyr && p.cyr.s === S) p.cyr = undefined; });
+}
+const cyrMult = (L, p) => CYR.on && p.cyr && p.cyr.s === L.season ? 1 + p.cyr.k : 1;
 
 // ===================== G7: trade exceptions (TPE) =====================
 // A team over the cap that sends out more salary than it takes back in a trade gets a credit (out - in, at most its biggest outgoing salary,

@@ -6423,7 +6423,7 @@ function startOffseason(L) {
     // v20: playing time helps young players develop (minutes this season, 23 and under)
     if (p.age <= 23 && p.team != null) { const h = p.hist.find(x => x.s === S && x.rs && x.rs.gp), dl = p.dl && p.dl.s === S ? p.dl : null; let mpg = h ? h.rs.min / h.rs.gp / 60 : 0; if (dl && dl.gp) mpg = Math.max(mpg, ((h ? h.rs.min / 60 : 0) + 0.5 * dl.min) / ((h ? h.rs.gp : 0) + dl.gp));   /* v21: D-league minutes count half */ const minK = mpg >= 28 ? 1.32 : mpg >= 24 ? 1.24 : mpg >= 16 ? 1.1 : mpg >= 8 ? 1 : 0.85;   /* v26.6 review: stronger (was 1.22 / 1.16 / 1.07 / 1 / 0.9) */   /* v26.6 R1: minutes are their own growth multiplier (was +1.5 / +0.75 / 0 / -0.5 coach dev) */
       const tm = L.teams[p.team], wp = tm && tm.w + tm.l >= 20 ? tm.w / (tm.w + tm.l) : 0.5, cult = wp < 0.25 ? 0.98 : 1;   /* v26.6 review: was < .300 x0.96 (it cancelled most of the minutes edge on rebuilding teams) */   /* a losing culture slows growth a little */
-      pc = { ...(pc || { dev: 0 }), minK: minK * cult }; }
+      pc = { ...(pc || { dev: 0 }), minK: minK * cult * (GROW.on ? growthRead(L, p, S).k : 1) }; }   // G11: role, system fit, summer league
     if (trainSync(L, p) && p.team === L.user && L.user != null) { if (!(L.trainReset || (L.trainReset = [])).includes(p.id)) L.trainReset.push(p.id); logNews(L, `Training reset to default for ${p.name} (new team)`, L.user, 'team'); }   // v25.3: a focus belongs to his team; AI teams keep a focus until its reason is gone
     const r = progressPlayer(p, pc, S);
     if (r.wetChange) trNote(p, S, 'wrk', WET_WRK[r.wetChange[1]] - WET_WRK[r.wetChange[0]], 'wet');   // v25.9
@@ -6613,6 +6613,36 @@ function draftGrades(L) {
   if (best) logNews(L, `Draft grades are in: ${L.teams[best[0]].abbr} get the top mark (${best[1].g})${steals[0] ? `; biggest steal: ${L.players[steals[0].pid].name} at #${steals[0].slot} (mocked #${steals[0].mock})` : ''}`, null, 'draft');
 }
 // ---------- Offseason events ----------
+// G11: minutes shape growth. On top of the minutes factor (season end, 23 and under): a starting role, how his game fits
+// the coach's systems (style, not talent: this coach's systems vs his average over all of them) and a strong summer league.
+const GROW = { on: true, start: 1.04, startGs: 0.5, startMin: 20, fitPer: 0.008, fitLo: -0.05, fitHi: 0.06, fitCut: 3, sl: 1.05, slTop: 10 };
+const MIN_K = [[28, 1.32], [24, 1.24], [16, 1.1], [8, 1]];
+function minKOf(mpg) { for (const [m, k] of MIN_K) if (mpg >= m) return k; return 0.85; }
+// his fit gap for a coach: system value for this coach minus his average over the base systems (about -8..+8)
+function growFitGap(p, c) {
+  if (!c || !c.off || !OFF_SYS[c.off] || !DEF_SYS[c.def]) return 0;
+  const W = slWeights(c), avg = (o) => { const v = Object.values(o).map(x => sysVal(p, x.w)); return v.reduce((a, b) => a + b, 0) / v.length; };
+  return ((sysVal(p, W.o) + sysVal(p, W.d)) - (avg(OFF_SYS) + avg(DEF_SYS))) / 2;
+}
+// this season's line (archived, else live stats) for minutes and starts
+function growLine(L, p, S) {
+  const h = p.hist && p.hist.find(x => x.s === S && x.rs && x.rs.gp), rs = h ? h.rs : p.stats && p.stats.rs && p.stats.rs.gp ? p.stats.rs : null;
+  const dl = p.dl && p.dl.s === S ? p.dl : null; let mpg = rs ? rs.min / rs.gp / 60 : 0;
+  if (dl && dl.gp) mpg = Math.max(mpg, ((rs ? rs.min / 60 : 0) + 0.5 * dl.min) / ((rs ? rs.gp : 0) + dl.gp));
+  return { gp: rs ? rs.gp : 0, gs: rs ? rs.gs || 0 : 0, mpg, dl: !!(dl && dl.gp) };
+}
+// the G11 multiplier (k) and its parts. Used at season end and on the player page.
+function growthRead(L, p, S) {
+  if (S == null) S = L.season;
+  const t = p.team != null ? L.teams[p.team] : null, c = t ? t.coach : null, ln = growLine(L, p, S), parts = [];
+  let k = 1;
+  const starter = ln.gp > 0 && ln.gs / ln.gp >= GROW.startGs && ln.mpg >= GROW.startMin;
+  if (starter) { k *= GROW.start; parts.push({ k: 'start', n: 'Starter', v: GROW.start }); }
+  const gap = growFitGap(p, c), fk = 1 + clamp(gap * GROW.fitPer, GROW.fitLo, GROW.fitHi);
+  k *= fk; parts.push({ k: 'fit', n: gap >= GROW.fitCut ? 'Good fit with the coach\'s system' : gap <= -GROW.fitCut ? 'Poor fit with the coach\'s system' : 'Average fit with the coach\'s system', v: +fk.toFixed(3), gap: +gap.toFixed(1) });
+  if (p.slg === S - 1) { k *= GROW.sl; parts.push({ k: 'sl', n: 'Summer league standout', v: GROW.sl }); }
+  return { k, parts, starter, gap, mpg: ln.mpg, minK: minKOf(ln.mpg), dl: ln.dl };
+}
 // Summer league: rookies, two-way players and young players (22 and under) play 5 games. A strong showing can add a point.
 function summerLeague(L) {
   const S = L.season, lines = [];
@@ -6628,6 +6658,7 @@ function summerLeague(L) {
   lines.sort((a, b) => b.gs - a.gs);
   for (const x of lines.slice(0, 12)) { const p = L.players[x.pid]; if (R() < 0.35) { for (const k of ['fin', 'mid', 'tp', 'hnd', 'pas', 'per', 'iq'].sort(() => R() - 0.5).slice(0, 2)) p[k] = Math.min(99, p[k] + 1); p.ovr = ovr(p); x.boost = true; } }
   for (const x of lines) { const r = lines.indexOf(x); x.note = r < 10 ? 'Looked ready' : x.gs < 10 ? 'Needs time' : 'Solid'; }
+  if (GROW.on) for (const x of lines.slice(0, GROW.slTop)) { const p = L.players[x.pid]; if (p.age <= 23) p.slg = S; }   // G11: a strong summer league speeds up next season's growth
   const mvp = lines[0];
   L.summer = { s: S, lines, mvp: mvp ? mvp.pid : null };
   if (mvp) logNews(L, `Summer league MVP: ${L.players[mvp.pid].name} (${L.teams[mvp.tid].abbr}), ${f1n(mvp.pts)} pts, ${f1n(mvp.reb)} reb, ${f1n(mvp.ast)} ast`, mvp.tid, 'draft');

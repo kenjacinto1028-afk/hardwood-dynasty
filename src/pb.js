@@ -56,7 +56,7 @@ const PB = (function () {
       { el: () => pick('#b-settings', '#b-more'), t: 'Let your staff help', b: 'Settings > Automation (all optional): roster fill, training, lineup and minutes, trade call filter, smart sim stops, weekly digest, draft autopilot, free agent shortlist and re-sign rules.' },
       { el: () => pick('#tabs a[href="#draft"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Draft and free agency', b: 'AI teams move up and down on draft night. Every signing gets an A-F grade, with a day-1 recap. The expansion draft now picks by team needs, with a reason per pick.' },
       { el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Front office', b: 'Trainer, medical director and area scouts with ratings (Front office > Staff). Your owner reacts to big moves (Finances > Owner). Teams can call you for their GM job. Coach mode: trust with your GM both ways.' },
-      { el: () => pick('#todochip', '#tabs a[href="#myteam"]', '#tabs'), t: 'To-do, goals and achievements', b: 'New to-do items for staff, the cap planner, Star watch, job offers and free agency. The owner goal bar shows how he took your big moves. 15 new GM achievements: see your career page.' },
+      { el: () => pick('#todochip', '#tabs a[href="#myteam"]', '#tabs'), t: 'To-do, goals and achievements', b: 'New to-do items for staff, the cap planner, Star watch, job offers and free agency. The owner goal bar shows how he took your big moves. 15 new GM achievements: see Staff > Your GM profile.' },
       { t: "That's everything", b: 'Open this tour again from Settings > What\'s new. Good luck!' }
     ];
     if (mode === 'career') return [

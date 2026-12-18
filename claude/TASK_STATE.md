@@ -11,8 +11,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
 - [x] T1.3 To-do and goals: new to-do items (staff, cap planner, star watch, GM offers, re-sign rules, FA recap, owner reactions) + owner reactions on the goal bar. Done: app.js todoItems s1k s1l s3g s3h s6j s6k s6l t1a + seen flags in todoTick, goalTracker big-moves line.
 - [x] T1.4 Tutorial: GM + coach tour steps for new features, new "What's new" tour (Settings + How it works), How it works "What's new" list. Done: pb.js "new" tour (14 cards, auto once for existing leagues) + GM/coach steps; fx.js What's new button; app.js How it works list; cache v54.
-- [ ] T1.5 Checks: node check (achievements unlock), f3-same = main, FAST autopilot run, browser test + desktop/phone screenshots.
-- [ ] T1.6 Pull main, cover any newly merged roadmap items, cache bump, CHANGELOG, PROGRESS, PR.
+- [x] T1.5 Checks: node check (achievements unlock), f3-same = main, FAST autopilot run, browser test + desktop/phone screenshots. Done: t1-check 8/8, f3-same c6655a71 = main, FAST auto.js same as main (1 old roster fail), a/g17/g22/g18/a2 checks pass, browser-t1 ALL PASS (shots t1/1-6).
+- [x] T1.6 Pull main, cover any newly merged roadmap items, cache bump, CHANGELOG, PROGRESS, PR. Done: no roadmap items merged since PR 82; PR open.
 
 ## A3 + A9 Draft board autopilot + free agent shortlist (design `claude/a3-a9-draft-fa.md`)
 - [x] B.1 (Opus) Design: board check, sim-through rule, 2nd-round settle, director-read shortlist. Doc `claude/a3-a9-draft-fa.md`.

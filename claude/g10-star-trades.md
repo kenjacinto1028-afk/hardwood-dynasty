@@ -111,3 +111,5 @@ Goal: more swaps without more trades. Once an AI deal is agreed, 35% of the time
 instead (0.6x-2.5x), or, if no 2nd is in the deal, add a small swap (at most 15% of what the other team gets). Both gates must still pass.
 20 seasons NBA (`te-g10-nba30-d.txt`): swaps 0.3 -> 6.4 a season, trades 59.9 -> 56.8, protected 1sts 43%. In this run 80+ moved 0.7 (1.4 in run c):
 star counts swing a lot from run to run on one seed.
+Check on 2 more leagues (seeds 22, 23; `te-g10-nba30-d-s22/s23.txt`): 80+ moved 0.8 / 0.9, 78+ moved 2.1 / 1.7, swaps 6.6 / 7.3, trades 58.8 / 56.1.
+So with the swap change, 80+ stars move ~0.8 a season across 3 leagues (a bit under the 1-3 target); 78+ ~1.8.

@@ -8,7 +8,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## A1 Auto lineup and minutes (design `claude/a1-lineup.md`)
 - [x] L.1 (Opus) Design: overlap check, rest rule, stale override clean-up. Doc `claude/a1-lineup.md`.
-- [ ] L.2 (Sonnet) Engine: `autoLineupOn`, `autoLineupFix`, rest rule in `buildSide`, `tools/a1-check.js`.
+- [x] L.2 (Sonnet) Engine: `autoLineupOn`, `autoLineupFix`, rest rule in `buildSide`, `tools/a1-check.js`.
+  - Done: league.js A1 block + hook in autoDay, engine.js buildSide rest rule; tools/a1-check.js 9/9.
 - [ ] L.3 (Sonnet, Haiku text) UI: Settings switch, lineup panel, chart note, to-do, help.
 - [ ] L.4 (Sonnet) Checks: f3-same, a-check, a6-check, franchise sim on vs off.
 - [ ] L.5 (Haiku) Screenshots, cache, CHANGELOG, PROGRESS, PR.

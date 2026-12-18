@@ -1617,7 +1617,8 @@ function buildSide(league, tid, isHome, playoff) {
   // heavy minutes last night sit more; tanking teams rest the most. AI teams stop resting in the last ~2 weeks unless they're tanking.
   // Your team: t.loadMgmt 0 = off, 1 = players 30+ (true in old saves), 2 = the whole rotation.
   if (!playoff && playedYesterday(league, tid)) {
-    const mine = lgU(league) === tid, lvl = mine ? (t.loadMgmt === true ? 1 : +t.loadMgmt || 0) : 2;
+    const al = lgU(league) === tid && typeof autoLineupOn === 'function' && autoLineupOn(league);   // A1: coach runs your rotation = the AI rule
+    const mine = lgU(league) === tid && !al, lvl = mine ? (t.loadMgmt === true ? 1 : +t.loadMgmt || 0) : 2;
     const late = league.day >= league.schedule.length - 14 && t.mode !== 'tank';
     if (lvl && !(late && !mine)) {
       const modeK = mine ? 1 : ({ tank: 1.6, rebuild: 1.25, hopeful: 0.9, push: 0.85, contend: 1, allin: 0.9 })[t.mode] || 1;

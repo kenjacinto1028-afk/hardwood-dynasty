@@ -7,3 +7,17 @@ season 6: trades 33 (reg 18, off 15) last14 4 dlDay 0 zeroTeams 0/16 stars80 0 s
 season 7: trades 36 (reg 21, off 15) last14 3 dlDay 0 zeroTeams 0/16 stars80 2 stars78 2 req 0 walk 2 tml 0 snt 4 prot1 1/4 swaps 0 noGrade 0 nothing 0 mkt 3/1/2 pay/cap 0.842 tax 1 underFloor 5 top3 wheeler,winnow,star noRsn 0 nan 0 [177s]
 season 8: trades 44 (reg 29, off 15) last14 9 dlDay 4 zeroTeams 0/16 stars80 1 stars78 1 req 0 walk 1 tml 0 snt 0 prot1 3/9 swaps 0 noGrade 0 nothing 0 mkt 7/2/4 pay/cap 0.864 tax 0 underFloor 3 top3 winnow,wheeler,builder noRsn 0 nan 0 [196s]
 season 9: trades 35 (reg 26, off 9) last14 6 dlDay 1 zeroTeams 1/16 stars80 0 stars78 0 req 2 walk 0 tml 0 snt 0 prot1 3/5 swaps 0 noGrade 0 nothing 0 mkt 4/0/4 pay/cap 0.802 tax 0 underFloor 10 top3 builder,steady,winnow noRsn 0 nan 0 [217s]
+season 10: trades 32 (reg 20, off 12) last14 3 dlDay 0 zeroTeams 1/16 stars80 0 stars78 0 req 0 walk 0 tml 1 snt 0 prot1 3/3 swaps 0 noGrade 0 nothing 0 mkt 11/2/9 pay/cap 0.857 tax 1 underFloor 4 top3 winnow,wheeler,steady noRsn 0 nan 0 [268s]
+
+== AVERAGES g10-pbl16-c (10 seasons, 16 teams, TE on, seed 21) ==
+trades/season 34.9  regular 22.3 (63.9% of total)  offseason 12.6
+last-14-days share of in-season 20.2%  deadline-day trades 1.1
+zero-trade teams 3.1%  80+ players moved 0.5  TE_CNT.nothing total 0  missing rsn 0
+G10: 80+ moved 0.5  78+ moved 0.9  star requests 0.3  won't re-sign 0.6  timeline 0.8  sign-and-trades 1.2  protected 1sts 46.4%  swaps 0.0  trades without grades 0
+markets opened 6.6 won 1.6 no-deal 4.8 per season
+payroll/cap avg 0.836  teams over tax 0.3  teams under floor 5.6
+top-3 traders GM types (seat count): {"winnow":5,"builder":9,"star":6,"steady":6,"wheeler":4}
+trades per team-season by GM type: star 3.83, steady 3.90, winnow 4.21, builder 5.16, wheeler 4.89
+trades with a prior-partner (earlier-season trade with the same team): 58.2%
+routes (total): {"arch":132,"sell":86,"young":72,"market":16,"star":9,"vet":3,"cap":4,"floor":15,"snt":12}
+NaN count 0  errors 0  time 268s

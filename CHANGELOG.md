@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G5 Quiet vs public shopping (Dec 18 2026)
+
+- Pressing Shop on one of your players now asks how: quietly or publicly.
+- Quietly: you call 3 teams in private and only they can make offers. His price drops a little (5%), his mood dips a little, no rumors. But each week the word can leak (more likely the more teams call and the bigger the name). A leak makes it public, puts it in the news, stings his mood for 3 weeks and costs a little trust in you.
+- Publicly: same as before. Every team knows, more offers and bidding wars, but his price drops more (15%) and his mood takes the bigger hit.
+- "Quiet shop" / "Leaked" pills; "Go public" button on Trades > Trading block. Old saves: players already on the block count as public.
+- Only your own block changes, so AI-to-AI trades are untouched (no extra trades). Check: `node tools/g5-check.js`, `node tools/browser-g5.js`.
+
 ## G10 Star trades + pick deals (Dec 18 2026)
 
 - Stars (78+) now move about 1-2 times a season, like the real league (before: almost never, because every star was protected).

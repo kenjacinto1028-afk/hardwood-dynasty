@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G14 Realistic aging (Dec 18 2026)
+
+- Every player has an aging type read from how he plays: Athletic, Balanced, Shooter or Smart (IQ and passing). Shown on his page with a tooltip.
+- Athletic players start to decline about a year sooner and lose ratings faster. Shooters and smart players start a year later and fade more slowly.
+- The type can change until 27, then it's set. It stacks with career type, work ethic, injuries and heavy minutes.
+- Computer teams know it: an old shooter keeps more trade value than an old dunker.
+- How it works: new Aging section.
+
 ## H1 Blurry ratings mode (Dec 18 2026)
 
 - New-league choice for franchise and head coach leagues: Ratings Exact (default) or Blurry.

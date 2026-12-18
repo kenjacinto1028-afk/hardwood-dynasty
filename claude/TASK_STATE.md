@@ -6,6 +6,13 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## G14 Realistic aging (done; design `claude/g14-aging.md`)
+- [x] G14.1 (Opus) Design: aging type from ratings (athletic / balanced / shooter / smart), decline speed + start, AI value. Doc `claude/g14-aging.md`, diag `tools/g14-diag.js`.
+- [x] G14.2 (Sonnet, Opus review) Engine: `AGE_STY` + `ageStyle` / `regStartOf` in src/engine.js, progressPlayer / regressYear / nbaRegK hooks, playerTV age cut (src/league.js).
+- [x] G14.3 (Sonnet) UI: player page aging type line + How it works (src/app.js); stage labels use regStartOf.
+- [x] G14.4 (Sonnet) g14-check 7/7, browser-g14 ALL PASS, diag + 10-season balance in design doc section 5, f3-same G14=0 = main.
+- [x] G14.5 (Haiku) Cache v42, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
+
 ## H1 Blurry ratings mode (current; design `claude/h1-blurry.md`)
 - [x] H1.1 (Opus) Design: who is blurred, sd, stats pull, AI reads, text. Doc `claude/h1-blurry.md`.
 - [x] H1.2 (Opus engine) src/league.js BLUR block (blurOn, blurProd, blurPull), proFogOn / proSd / proErr / proValK hooks, playerTV AI read, nOvr in news, reveal, hist.rd; src/engine.js newLeague opts.blur.

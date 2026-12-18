@@ -162,7 +162,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## G4 Coach has a say (design `claude/g4-coach-say.md`)
 - [x] G4.1 (Opus) Design. Done: `claude/g4-coach-say.md`.
-- [ ] G4.2 (Sonnet) Your coach: `CSAY`, `csOf/csSet/csAdd/csBand`, trade / sign / release reactions, asks, `csWeek` (results, drift, leaks, leave request), effort in engine `buildSide`, `coachOffseason` renew / leave, `L.coachOut` answer fn.
+- [x] G4.2 (Sonnet) Your coach: `CSAY`, `csOf/csSet/csAdd/csBand`, trade / sign / release reactions, asks, `csWeek` (results, drift, leaks, leave request), effort in engine `buildSide`, `coachOffseason` renew / leave, `L.coachOut` answer fn. Done: league.js G4 section (CSAY, cs* fns), hooks in executeTrade/signContract/release/faDay/realismWeek/coachOffseason, fireCoach quit flag, engine g.ce; `tools/g4-check.js`; f3-same off = HEAD fingerprint 12d338d2...
 - [ ] G4.3 (Sonnet) AI coaches: clout, keep list + want boost in `tePlan`, `t.cgt` GM-coach trust, heat.
 - [ ] G4.4 (Sonnet, Haiku text) UI: coach panel trust block, trade / sign line, leave popup, AI plan keep line, news keys `cs.*`, How it works.
 - [ ] G4.5 (Sonnet -> Opus review) `tools/g4-check.js` + 10-season PBL16 balance on vs off, f3-same off.

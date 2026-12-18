@@ -681,6 +681,7 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
   p.tx.push({ s: L.season, t: `${txt}: ${yrs} yr, ${money(amt)}/yr${os}${hg ? ' (90% cap hit)' : ''}` });
   if (p.tx.length > 60) p.tx.splice(0, p.tx.length - 60);
   if (type === 'signing' || type === 're-sign' || type === 'extension') try { feedSign(L, p, tid, type, amt, yrs); } catch (e) { }   // v26.5
+  if (CSAY.on && type === 'signing' && tid === L.user && joining && csOk(L)) csSign(L, p, amt);   // G4
   if (amt >= mk(8) || tid === L.user || type === 'payroll') logNews(L, flL(L, type === 're-sign' ? 'news.resign' : 'news.sign', { team: t.abbr, name: p.name, ovr: p.ovr, yrs, amt: money(amt), os }), tid, 'tx');
 }
 // Options in AI-made deals: stars and money-first players get player options, young or unproven players team options
@@ -717,6 +718,7 @@ function waiveDead(L, t, giveIds, ex) { const cs = capSeason(L); return ex > 0 ?
 function rosterFits(L, a, b, aGive, bGive) { return [[L.teams[a], aGive, bGive], [L.teams[b], bGive, aGive]].every(([T, give, get]) => T.id === L.user || (() => { const ex = T.roster.length - give.players.length + get.players.length - Math.max(15, T.roster.length); return ex <= 0 || waivable(L, T, give.players).length >= ex; })()); }
 function release(L, p) {
   const t = L.teams[p.team]; if (!t) return;
+  if (CSAY.on && p.team === L.user && csOk(L)) csRelease(L, p);   // G4
   let mvR = null; try { mvR = { why: mvWhyRelease(L, t, p), s0: mvSnap(L, t.id) }; } catch (e) { }   // v30c #5
   if (p.ovr >= 65 && p.morale != null && p.morale < 40) addGrudge(L, p, t.id, 'being released');   // v17
   const cs = capSeason(L);
@@ -1199,12 +1201,13 @@ function tePlan(L, t) {
   const prev = t.te, cs = capSeason(L), ps = rosterOf(L, t), low = t.mode === 'rebuild' || t.mode === 'tank', win = t.mode === 'contend' || t.status === 'allin' || t.status === 'contend' || t.status === 'push';
   const rot = rotationOf(L, t), ty = gmType(L, t), pay = payroll(L, t, cs), ow = t.owner || {}, off = L.phase.startsWith('off');
   const top5 = ps.slice().sort((a, b) => b.ovr - a.ovr).slice(0, 5);
-  const wants = [];
+  const wants = [], csC = CSAY.on && !t.coach.user ? csClout(L, t.coach) : 0;   // G4
   // arch: top needs for the coach's system
   { const nd = teamNeeds(L, t), seen = new Set(), sysOf = k => SYS_WANTS[t.coach.def].includes(k) ? [DEF_SYS[t.coach.def].name.toLowerCase(), 'system'] : [OFF_SYS[t.coach.off].name.toLowerCase(), 'system'];
     for (const k of Object.keys(nd).filter(k => nd[k] >= 0.6).sort((a, b) => (SYS_WANTS[t.coach.off].includes(b) || SYS_WANTS[t.coach.def].includes(b)) - (SYS_WANTS[t.coach.off].includes(a) || SYS_WANTS[t.coach.def].includes(a)) || nd[b] - nd[a])) {
       const [pos, nm] = k.split('|'); if (seen.has(pos) || seen.size >= 2) continue; seen.add(pos); const sy = sysOf(k);
-      wants.push({ k: 'arch', key: k, w: r1(nd[k]), why: `need a ${nm.charAt(0).toLowerCase() + nm.slice(1)} (${pos}) for the ${sy[0]} ${sy[1]}` }); } }
+      const inSys = SYS_WANTS[t.coach.off].includes(k) || SYS_WANTS[t.coach.def].includes(k), cb = CSAY.on && inSys && csC > 0;   // G4: the coach pushes for his system
+      wants.push({ k: 'arch', key: k, w: r1(Math.min(1, nd[k] + (cb ? 0.15 * csC : 0))), why: `${cb ? `say coach ${t.coach.name} wants` : 'need'} a ${nm.charAt(0).toLowerCase() + nm.slice(1)} (${pos}) for the ${sy[0]} ${sy[1]}` }); } }
   if (win && (ty === 'star' || ty === 'winnow' || t.status === 'allin') && rot.length >= 3 && (rot[0].ovr < 80 || rot[2].ovr < 72)) wants.push({ k: 'star', key: 'star', w: r1(t.status === 'allin' ? 0.9 : 0.75), why: `are ${t.status === 'allin' ? 'all in' : 'contending'} and want a star to go with ${rot[0].name}` });
   if (low || t.status === 'rising') wants.push({ k: 'young', key: 'young', w: r1(low ? 0.7 : 0.55), why: low ? 'are rebuilding and want young players with upside' : 'are on the rise and want more young talent' });
   if (ty === 'builder' || low) wants.push({ k: 'picks', key: 'picks', w: r1(low ? 0.65 : 0.5), why: 'build through the draft and want picks' });
@@ -1228,6 +1231,12 @@ function tePlan(L, t) {
     else if (low && p.age >= 29 && p.ovr >= 64) addS(p, 0.7, `are rebuilding and ${p.name} doesn't fit their timeline`);
     else if (p.age >= 24 && p.ovr >= 58 && !rot.slice(0, 8).includes(p) && fitTag(p, t.coach) === 'clash') addS(p, 0.4, `say ${p.name} doesn't fit the coach's system`);
   }
+  // G4: the coach's keep list: players he wants to keep are sold less (unless asked out, won't re-sign, rebuild timeline); builders ignore it when rebuilding, star chasers when they want a star
+  let ck = [];
+  if (CSAY.on && csC > 0 && !(ty === 'builder' && low) && !(ty === 'star' && wants.some(w => w.k === 'star'))) {
+    const kp = csKeep(L, t, rot); ck = kp.map(p => p.id);
+    for (const s of sells) if (ck.includes(s.pid) && !/asked out|walks|timeline/.test(s.why)) s.w = r1(s.w * (1 - 0.6 * csC));
+  }
   sells.sort((a, b) => b.w - a.w); sells.length = Math.min(5, sells.length);
   // heat + pressure (TE2)
   const base = 0.25 * (GM_TYPE[ty] ? GM_TYPE[ty].act : 1), press = []; let tgt = base;
@@ -1243,6 +1252,7 @@ function tePlan(L, t) {
   if (off && pay < MINPAY) add(0.4, 'Under the payroll floor');
   const dec = prev && prev.heat != null ? base + (prev.heat - base) * 0.7 : tgt, heat = Math.max(0.15, Math.min(3, Math.max(tgt, dec)));
   t.te = { d: L.phase === 'regular' ? L.day : L.faDay || 0, s: L.season, ph: L.phase, stat: t.status, wants, sells, heat: Math.round(heat * 100) / 100, press };
+  if (ck.length) { t.te.ck = ck; t.te.ckTxt = `Coach ${t.coach.name} wants to keep ${ck.map(id => L.players[id].name).join(' and ')}`; }   // G4
   return t.te;
 }
 // TE: refresh every AI team's plan when due (every week in season, every 3 FA days) or on force (status reviews)
@@ -2301,6 +2311,7 @@ function addTeamGrudge(L, t, tid, v, k, n) {
 function grudgeList(L, t) { return Object.entries(t.grudge || {}).map(([tid, o]) => ({ tid: +tid, v: o.v, why: o.k === 'fa' ? `lost ${o.n} to them in free agency` : `the ${o.n} trade` })).filter(x => L.teams[x.tid]).sort((a, b) => b.v - a.v); }
 function teamGrudgeSeason(L) {
   if (TE.on) gmRelFade(L);   // TE: GM relationships fade each summer
+  if (CSAY.on) csSummer(L);   // G4
   for (const t of L.teams) if (t.grudge) { const k = 0.35 + 0.5 * foOf(L, t).grd / 100; for (const id in t.grudge) { const o = t.grudge[id]; o.v = Math.round(o.v * k); if (o.v < GRD.drop) delete t.grudge[id]; } }
   const dOvr = (r, id) => { const p = L.players[id], o = r.ov[id]; return p && o != null ? (p.retired ? -5 : p.ovr - o) : 0; };
   for (const r of L.trades || []) {
@@ -2484,6 +2495,7 @@ function tradeGrades(L, a, b, aGive, bGive) {
 }
 function executeTrade(L, tr) {
   const { a, b, aGive, bGive } = tr;
+  const csU = CSAY.on ? csTradePre(L, a, b, aGive, bGive) : null;   // G4
   let grades = null; try { grades = tradeGrades(L, a, b, aGive, bGive); } catch (err) { grades = null; }
   let mvP = null; try { mvP = mvTradePre(L, [{ tid: a, ins: bGive.players, outs: aGive.players, inPicks: bGive.picks.length, wk: tr.wkA || (tr.dump ? 'dump' : null) }, { tid: b, ins: aGive.players, outs: bGive.players, inPicks: aGive.picks.length, wk: tr.wkB || (tr.dump ? 'absorb' : null) }]); } catch (err) { }   // v30c #5
   const move = (ids, to, from) => ids.forEach(id => { const p = L.players[id]; removeFromTeam(L, p); p.team = to; L.teams[to].roster.push(id); p.exT = { tid: from, s: L.season }; famNews(L, p, to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[from].abbr} to ${L.teams[to].abbr}` }); applyKicker(L, p); });
@@ -2495,6 +2507,7 @@ function executeTrade(L, tr) {
   }
   const icons = [...aGive.players.map(id => [id, a]), ...bGive.players.map(id => [id, b])].filter(([id, from]) => iconTier(L, L.players[id], from) >= 1);   // v27 L2
   move(aGive.players, b, a); move(bGive.players, a, b);
+  if (csU) csTradePost(L, csU);   // G4: your coach reacts
   for (const id of aGive.players) assignNumber(L, L.players[id], L.teams[b]); for (const id of bGive.players) assignNumber(L, L.players[id], L.teams[a]);   // v30 review: no two players with one number on a team
   for (const [id, from] of icons) { const p = L.players[id], T = L.teams[from], v = { name: p.name, team: T.name, city: T.city };
     hypeBump(T, -6); logNews(L, `${p.name}, ${(iconLabel(L, p, from) || 'face of the franchise').toLowerCase()} of the ${T.name}, has been traded.`, from, 'trade'); addPost(L, 'icon', 'fan', 'upset', v, { tid: from, pid: id, size: 1.6 }); addPost(L, 'icon', 'beat', 'calm', v, { tid: from, pid: id, size: 1.2 });
@@ -7277,6 +7290,7 @@ function submitFAOffer(L, pid, amt, yrs, opt, extra) {
 function withdrawFAOffer(L, pid) { if (L.faOffers) delete L.faOffers[pid]; const p = L.players[pid]; if (p) p.faTalk = null; }
 function faDay(L) {
   L.faEvents = [];
+  if (CSAY.on) csFaDay(L);   // G4
   if (L.faDay === 1) { try { agFirstCall(L); } catch (e) { } }
   if (L.career && typeof careerFaDay === 'function') { try { careerFaDay(L, false); } catch (e) { console.error(e); } }   // My Career: hold-out / auto-sign
   processPending(L); processOffers(L);
@@ -7797,10 +7811,11 @@ function coachHeat(L, t, c) {
   else if (mine.some(x => x.s >= L.season - 1 && x.po === 'Lost in Finals')) h -= 0.25;
   if (perf > 0.05) h -= 0.2;
   h -= coachYrsLeft(L, c) * 0.08;                                        // money still owed buys patience
+  if (CSAY.on && t.cgtLow) h += 0.15;   // G4: a rift with his GM
   return clamp(h, 0, 0.85);
 }
 // Take a coach off a team: partial-season record, money still owed, back to the pool
-function fireCoach(L, t) {
+function fireCoach(L, t, quit) {   // G4: quit = he resigned (nothing owed, no owner penalty)
   const c = t.coach, st = c.stints[c.stints.length - 1];
   st.to = L.season;
   if (L.phase === 'regular' || L.phase === 'regular-done') {
@@ -7808,9 +7823,9 @@ function fireCoach(L, t) {
     (c.seasons = c.seasons || []).push({ s: L.season, tid: t.id, w: t.w - cf.w, l: t.l - cf.l, po: 'Fired during season', mode: t.mode, exp: t.expW, mid: true });
   }
   const left = coachYrsLeft(L, c);
-  if (left > 0 && !c.interim) (t.coachOwed = t.coachOwed || []).push({ cid: c.id, name: c.name, amt: c.contract.amt, thru: c.contract.exp });
+  if (left > 0 && !c.interim && !quit) (t.coachOwed = t.coachOwed || []).push({ cid: c.id, name: c.name, amt: c.contract.amt, thru: c.contract.exp });
   // owners don't like paying two coaches: firing one with 2+ years left costs trust
-  if (left >= 2 && !c.interim && t.owner) { t.owner.trust = Math.max(0, t.owner.trust - 4); t.owner.fireCost = (t.owner.fireCost || 0) + 4; }
+  if (left >= 2 && !c.interim && !quit && t.owner) { t.owner.trust = Math.max(0, t.owner.trust - 4); t.owner.fireCost = (t.owner.fireCost || 0) + 4; }
   t.coachFired = L.season;
   c.contract = null;
   if (c.interim) { c.interim = false; }
@@ -7861,7 +7876,9 @@ function coachOffseason(L) {
     const expiring = !c.contract || c.contract.exp <= L.season;
     if (t.id === L.user && !retiring) {
       // your coach: an expiring deal is renewed at his current value (you can still fire him any time outside the playoffs)
-      if (expiring) { c.interim = false; giveCoachContract(L, c, t, L.season + 1); notes.push(`${t.abbr} renewed ${c.name}'s contract: ${c.contract.yrs} yr, ${money(c.contract.amt)}/yr`); }
+      const csK = CSAY.on ? csContract(L, c, expiring) : null;   // G4
+      if (csK === 'leave') { L.coachOut = null; const o = c.name; csQuit(L, t, false); notes.push(`${o} left ${t.abbr}: he was done with the way things were going`); continue; }
+      if (expiring) { c.interim = false; giveCoachContract(L, c, t, L.season + 1); if (csK === 'cheap') { c.contract.amt = clamp(r1(c.contract.amt * 0.95), rk(0.5), rk(15)); c.contracts[c.contracts.length - 1].amt = c.contract.amt; } notes.push(`${t.abbr} renewed ${c.name}'s contract: ${c.contract.yrs} yr, ${money(c.contract.amt)}/yr`); }
       continue;
     }
     const heat = retiring ? 1 : coachHeat(L, t, c);
@@ -7942,6 +7959,139 @@ function hireCoach(L, tid, coachId, silent, yrs) {
   t.coach = nc;
   t.coachFrom = L.phase === 'regular' || L.phase === 'regular-done' ? { w: t.w, l: t.l } : { w: 0, l: 0 };
   return null;
+}
+// ---------- G4: your coach has a say (claude/g4-coach-say.md) ----------
+// G4: CSAY.on=false = the old game (every hook is guarded, no extra R()). Trust lives on the coach (c.say); AI coaches keep t.cgt (trust with their GM).
+const CSAY = { on: true, start: 60, low: 30, lowWeeks: 4, leakP: 0.3, askDays: 7, faAskDay: 10, drift: 0.3, mid: 55 };
+// G4: your team's coach says things only when you are the GM of a team with a human-free coach chair
+const csOk = L => CSAY.on && L.user != null && L.mode !== 'coach' && L.mode !== 'commish' && !!L.teams[L.user] && !L.teams[L.user].coach.user;
+function csOf(L) { const c = L.teams[L.user].coach; return c.say = c.say || { v: CSAY.start, s: L.season, log: [], ask: null, stay: null, out: false, low: 0, eff: 0 }; }
+const csBand = v => v >= 75 ? { k: 'bought', name: 'Bought in', eff: 2 } : v >= 45 ? { k: 'fine', name: 'Working fine', eff: 0 } : v >= 30 ? { k: 'frus', name: 'Frustrated', eff: -3 } : { k: 'out', name: 'Checked out', eff: -6 };
+// G4: set trust (clamped), refresh the game effort points, and mark him as leaving if he drops under 20 again after you talked him into staying
+function csSet(L, s, v) { s.v = clamp(Math.round(v * 10) / 10, 0, 100); s.eff = csBand(s.v).eff; if (s.stay === L.season && s.v < 20 && !s.out) { s.out = true; logNews(L, flL(L, 'cs.quit2', { coach: L.teams[L.user].coach.name, team: L.teams[L.user].name }), L.user, 'coach'); } }
+function csAdd(L, d, txt, k) {
+  const s = csOf(L), t = L.teams[L.user]; d = Math.round(d * 10) / 10; if (!d) return;
+  csSet(L, s, s.v + d); s.log.unshift({ s: L.season, d, txt, k }); if (s.log.length > 12) s.log.length = 12;
+  if (Math.abs(d) >= 3) logNews(L, flL(L, d > 0 ? 'cs.up' : 'cs.down', { coach: t.coach.name, team: t.name, txt }), t.id, 'coach');
+}
+function csNote(L, key, extra) { const t = L.teams[L.user]; logNews(L, flL(L, key, Object.assign({ coach: t.coach.name, team: t.name }, extra || {})), t.id, 'coach'); }
+// G4: the top-fit player among his top 5 who really fits the systems (his favorite)
+function csFav(L, t) { const c = t.coach; return rosterOf(L, t).sort((a, b) => b.ovr - a.ovr).slice(0, 5).filter(p => fitTag(p, c) === 'fits').sort((a, b) => fit(b, c) - fit(a, c))[0] || null; }
+// G4: OVR of the 8th best player, leaving out some players (the bar a new player has to reach to matter)
+function csBar(L, t, skip) { const o = rosterOf(L, t).filter(p => !skip.includes(p.id)).map(p => p.ovr).sort((a, b) => b - a); return o.length >= 8 ? o[7] : 0; }
+// G4: his ask (kind 'deadline' in season, 'fa' in the summer). Need first, else keep.
+function csAsk(L, by) {
+  const t = L.teams[L.user], c = t.coach, s = csOf(L); csResolve(L);
+  const nd = teamNeeds0(L, t), ks = Object.keys(nd).filter(k => nd[k] >= 0.6 && (SYS_WANTS[c.off].includes(k) || SYS_WANTS[c.def].includes(k))).sort((a, b) => nd[b] - nd[a]);
+  let ask = null;
+  if (ks.length) { const k = ks[0], [pos, nm] = k.split('|'), sy = SYS_WANTS[c.off].includes(k) ? `${OFF_SYS[c.off].name} offense` : `${DEF_SYS[c.def].name} defense`;
+    ask = { k: 'need', key: k, pid: null, txt: `I need ${/^[aeiou]/i.test(nm) ? 'an' : 'a'} ${nm.charAt(0).toLowerCase() + nm.slice(1)} (${pos}) for our ${sy}.` }; }
+  else { const f = csFav(L, t); if (f) ask = { k: 'keep', key: null, pid: f.id, txt: `Don't trade ${f.name}. He makes my system work.` }; }
+  if (!ask) return null;
+  s.ask = Object.assign(ask, { s: L.season, by, done: null }); csNote(L, 'cs.ask', { txt: ask.txt }); return s.ask;
+}
+// G4: close an open ask: a need not met is missed (-5), a keep still standing is met (+3)
+function csResolve(L) {
+  const s = csOf(L), a = s.ask; if (!a || a.done) return;
+  if (a.k === 'need') { a.done = 'miss'; csAdd(L, -5, 'You did not get me the player I asked for.', 'ask'); csNote(L, 'cs.miss', { txt: a.txt }); }
+  else { a.done = 'met'; csAdd(L, 3, 'You kept my guy. Thanks.', 'ask'); csNote(L, 'cs.met', { txt: a.txt }); }
+}
+// G4: players joined your team (trade or signing): is his need filled?
+function csCheckNeed(L, ids) {
+  const s = csOf(L), a = s.ask; if (!a || a.done || a.k !== 'need') return;
+  const t = L.teams[L.user], bar = csBar(L, t, ids) - 2;
+  if (ids.some(id => { const p = L.players[id]; return p.ovr >= bar && (p.arch || []).some(x => x.p + '|' + x.n === a.key); })) { a.done = 'met'; csAdd(L, 6, 'You got me the player I asked for.', 'ask'); csNote(L, 'cs.met', { txt: a.txt }); }
+}
+// G4: before a trade that involves your team: snapshot his view of the roster. AI teams: their coach's trust with their GM moves right here (no R()).
+function csTradePre(L, a, b, aGive, bGive) {
+  let u = null;
+  for (const [tid, give, get] of [[a, aGive.players, bGive.players], [b, bGive.players, aGive.players]]) {
+    const t = L.teams[tid]; if (t.coach.user) continue;
+    if (tid === L.user) { if (csOk(L)) u = { tid, give, get, fit: coachFitScore(L, t, t.coach), str: teamStrength(L, t), fav: csFav(L, t) }; continue; }
+    const ck = (t.te && t.te.ck) || []; let d = 0;
+    if (give.some(id => ck.includes(id))) d -= 8;
+    if (get.some(id => fitTag(L.players[id], t.coach) === 'fits')) d += 3;
+    if (d) t.cgt = clamp((t.cgt == null ? 60 : t.cgt) + d, 0, 100);
+  }
+  return u;
+}
+function csTradePost(L, u) {
+  const t = L.teams[u.tid], c = t.coach, win = t.mode === 'contend' || t.status === 'push' || t.status === 'allin';
+  let d = (coachFitScore(L, t, c) - u.fit) * 0.5 + (teamStrength(L, t) - u.str) * (win ? 1.2 : 0.8), txt;
+  const lost = u.fav && u.give.includes(u.fav.id);
+  if (lost) d -= 4;
+  if ((c.rdev || 0) >= 70 && (t.mode === 'rebuild' || t.mode === 'tank') && u.get.some(id => L.players[id].age <= 23)) d += 1;
+  d = clamp(d, -10, 8);
+  txt = lost ? `Why trade ${u.fav.name}? He was key to my system.` : d >= 2 ? 'I like this deal. It fits what we run.' : d >= 0.5 ? 'This helps us a little.' : d <= -2 ? 'This trade hurts our team.' : d <= -0.5 ? 'I am not sure about this one.' : '';
+  if (txt) csAdd(L, d, txt, 'trade');
+  const s = csOf(L), a = s.ask;
+  if (a && !a.done && a.k === 'keep' && u.give.includes(a.pid)) { a.done = 'broke'; csAdd(L, -4, 'You traded the player I asked you to keep.', 'ask'); csNote(L, 'cs.miss', { txt: a.txt }); }
+  csCheckNeed(L, u.get);
+}
+function csSign(L, p, amt) {
+  const t = L.teams[L.user], tag = fitTag(p, t.coach), bar = csBar(L, t, [p.id]);
+  let d = tag === 'fits' ? 2 : tag === 'clash' ? -2 : 0; if (p.ovr >= 70) d += 1;
+  if (amt <= MINSAL + 1e-9 && p.ovr < bar) d = 0;
+  d = clamp(d, -2, 3);
+  if (d) csAdd(L, d, d > 0 ? `${p.name} is the kind of player I wanted.` : `${p.name} does not fit how we play.`, 'sign');
+  csCheckNeed(L, [p.id]);
+}
+function csRelease(L, p) { const t = L.teams[L.user]; if (rosterOf(L, t).sort((a, b) => b.ovr - a.ovr).slice(0, 8).includes(p)) csAdd(L, -2, `Cutting ${p.name} leaves us thin.`, 'release'); }
+// G4: weekly: asks, results, drift, leaks, asks to leave
+function csWeek(L) {
+  if (!csOk(L) || L.phase !== 'regular') return;
+  const s = csOf(L), t = L.teams[L.user], g = t.w + t.l;
+  if (L.coachOut && L.day - L.coachOut.day >= CSAY.askDays) csLeaveAnswer(L, 'stay');
+  if (L.day >= tradeOpenDay(L) && L.day < deadlineDay(L) && s.askS !== L.season) { s.askS = L.season; csAsk(L, 'deadline'); }
+  if (s.ask && !s.ask.done && s.ask.by === 'deadline' && L.day >= deadlineDay(L)) csResolve(L);
+  let d = 0;
+  if (g >= 10 && t.expW != null) { const x = t.w / g - t.expW; d = x >= 0.05 ? 0.5 : x <= -0.08 ? -0.5 : 0; }
+  d += Math.sign(CSAY.mid - s.v) * Math.min(CSAY.drift, Math.abs(CSAY.mid - s.v));
+  csSet(L, s, s.v + d);
+  s.low = s.v < CSAY.low ? s.low + 1 : 0;
+  if (s.v < CSAY.low) {
+    if (R() < CSAY.leakP) { t.owner && t.owner.trust != null && (t.owner.trust = clamp(t.owner.trust - 2, 0, 100)); hypeBump(t, -1); csNote(L, 'cs.leak'); }
+    if (s.low >= CSAY.lowWeeks && s.leaveS !== L.season && !L.coachOut) { s.leaveS = L.season; L.coachOut = { s: L.season, cid: t.coach.id, day: L.day, id: L.season + '-' + L.day }; csNote(L, 'cs.out'); }
+  }
+}
+// G4: the open request to leave, or null (UI shows a popup with 'go' / 'stay')
+function csOutOpen(L) { const o = L.coachOut; return o && L.teams[L.user] && L.teams[L.user].coach.id === o.cid ? o : null; }
+function csLeaveAnswer(L, choice) {
+  const o = csOutOpen(L); L.coachOut = null; if (!o || !csOk(L)) return null;
+  const t = L.teams[L.user], s = csOf(L);
+  if (choice === 'go') { csNote(L, 'cs.quit'); return csQuit(L, t, true); }
+  csSet(L, s, Math.max(s.v, 40)); s.stay = L.season; s.low = 0; csNote(L, 'cs.stay'); return null;
+}
+// G4: he resigns: no money owed, no owner penalty. In season an assistant steps in; in the summer a replacement like the AI path.
+function csQuit(L, t, inSeason) {
+  const c = t.coach; fireCoach(L, t, true);
+  const nc = !inSeason && affordableCoach(L, t, c.id) || makeInterim(L, t);
+  if (nc.interim && nc.mentor == null) caMentor(L, nc, c);
+  hireCoach(L, t.id, nc.id, true, nc.interim ? 1 : null);
+  logNews(L, nc.interim ? `${t.abbr} promoted assistant ${nc.name} to head coach after ${c.name} resigned` : `${t.abbr} hired ${nc.name} after ${c.name} resigned: ${nc.contract.yrs} yr, ${money(nc.contract.amt)}/yr`, t.id, 'coach');
+  return nc;
+}
+// G4: free agency day: the summer ask comes on day 1, is judged on day 10
+function csFaDay(L) {
+  if (!csOk(L)) return;
+  const s = csOf(L), k = capSeason(L);
+  if (L.faDay === 1 && s.askF !== k) { s.askF = k; csAsk(L, 'fa'); }
+  if (L.faDay === CSAY.faAskDay && s.ask && !s.ask.done && s.ask.by === 'fa') csResolve(L);
+}
+// G4: contract end for your coach: 'leave' (out, or checked out at contract end), 'cheap' (bought in, renews at 0.95x) or null
+function csContract(L, c, expiring) { if (!csOk(L) || !c.say) return null; return c.say.out || (expiring && c.say.v < CSAY.low) ? 'leave' : expiring && c.say.v >= 75 ? 'cheap' : null; }
+// ---- G4.3: AI coaches weigh in on their GM's plan ----
+function csClout(L, c) { const st = c.stints && c.stints[c.stints.length - 1]; return clamp((c.ovr - 60) / 20 + 0.15 * (c.titles || 0) + 0.05 * (st ? Math.max(1, L.season - st.from + 1) : 1), 0, 1); }
+// keep list: up to 2 top-6 players with fit >= 70 who do not clash
+function csKeep(L, t, rot) { const c = t.coach; return rot.slice(0, 6).filter(p => fit(p, c) >= 70 && fitTag(p, c) !== 'clash').sort((a, b) => fit(b, c) - fit(a, c)).slice(0, 2); }
+// summer: GM-coach trust drifts back to 60 by 30%; a coach under 35 is a rift (more heat, one news line)
+function csSummer(L) {
+  for (const t of L.teams) {
+    if (t.id === L.user || t.coach.user) continue;
+    t.cgtLow = t.cgt != null && t.cgt < 35;
+    if (t.cgtLow) logNews(L, flL(L, 'cs.rift', { coach: t.coach.name, team: t.abbr }), t.id, 'coach');
+    if (t.cgt != null) t.cgt = Math.round((t.cgt + (60 - t.cgt) * 0.3) * 10) / 10;
+  }
 }
 // Bring older saves up to date: playoff consistency, split names, coach contracts, expectations
 // v22: give a 30-team league its divisions, with a little starting rivalry heat between division teams
@@ -9760,7 +9910,7 @@ function fanMood(L, tid) {
 function fanMoodWeek(L) { for (const t of L.teams) { const m = fanMood(L, t.id); t.fanMood = m.n >= 3 ? m.v : 0; if (m.n >= 3 && m.v) hypeBump(t, m.v / 100 * 0.8); } }
 
 // weekly hook (mediaDay, day % 7 === 1)
-function realismWeek(L) { repTrustWeek(L); hotSeatWeek(L); raceWeek(L); fanMoodWeek(L); dramaWeek(L); cyNews(L); }
+function realismWeek(L) { repTrustWeek(L); hotSeatWeek(L); raceWeek(L); fanMoodWeek(L); dramaWeek(L); cyNews(L); if (CSAY.on) csWeek(L); }
 // F1: one news line when a 68+ contract-year player is clearly playing for his next deal (after 15 games)
 function cyNews(L) { for (const p of active(L)) { if (!cyOn(L, p) || p.cyb.news || p.ovr < 68 || !p.stats || !p.stats.rs || p.stats.rs.gp < 15) continue; p.cyb.news = 1; const t = L.teams[p.team]; logNews(L, flL(L, 'cy.news', { name: p.name, abbr: t ? t.abbr : '' }), p.team, 'tx'); } }
 
@@ -10991,7 +11141,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
+if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }

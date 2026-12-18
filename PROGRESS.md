@@ -1,5 +1,8 @@
 # PBL progress
 
+## Blurry ratings mode, H1 (Opus design + engine, Sonnet UI, Haiku docs, Dec 18 2026)
+- [x] New-league choice; every rating a staff read (own players too); stats pull; AI trades and bids on its reads; history / progression / news show reads; Settings off switch. Cache v41. Installer not touched.
+
 ## Coach has a say, G4 (Opus design, Sonnet build, Haiku review, Dec 18 2026)
 - [x] Coach trust, asks, reactions to trades and signings, leave request, AI coaches' keep list. Review fixes, screenshots, cache v38. Balance check (G4.5) still open.
 

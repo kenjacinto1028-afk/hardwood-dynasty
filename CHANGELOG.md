@@ -2,6 +2,17 @@
 
 Old version notes, newest first (moved from README.md).
 
+## H1 Blurry ratings mode (Dec 18 2026)
+
+- New-league choice for franchise and head coach leagues: Ratings Exact (default) or Blurry.
+- Blurry: every rating is your staff's estimate (marked ~), your own players too. Own players read closer, and closer each season they stay. Others miss by more than the normal scouting fog.
+- Reads sharpen with your pro scout, department level, watch list, years in the league and games watched. They also lean toward box stats: a big season reads high, a quiet bench role reads low.
+- Computer teams trade and bid on their own reads, so they can overpay for a fluke year.
+- History, progression report, news and the rookie summer-league verdict show your reads, not the real numbers. Player page: "Staff report" for your own players, plus a line when stats move the read.
+- Settings: turn it off for good (one way). How it works: new section.
+- With Blurry off nothing changes: `tools/f3-same.js` and a 10-season franchise run match main exactly.
+- Check: `node tools/h1-check.js`, `node tools/h1-balance.js`, `node tools/browser-h1.js`.
+
 ## G7 More contract tools (Dec 18 2026)
 
 - Trade exceptions: when you're over the cap and trade away more salary than you take back, you get a credit for the difference (up to the biggest salary sent) for one year. Use it to take in one player whose salary fits, with no salary back for him. Never past the hard cap; not for free agents. Shown on My Team > Salary cap and in the Trade center (with a note when a deal uses one). AI teams use them for salary dumps and contender buys.

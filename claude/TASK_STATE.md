@@ -10,7 +10,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] B.1 (Opus) Design: board check, sim-through rule, 2nd-round settle, director-read shortlist. Doc `claude/a3-a9-draft-fa.md`.
 - [x] B.2 (Sonnet) Engine: `autoDraftOn/autoDraftPick/autoDraftSettle`, `faShortlist/faShortBuild`, hooks in finishDraft + startResign; `tools/a3-check.js`.
   - Done: src/league.js A3/A9 block + coachTargets optional director read (`o`); tools/a3-check.js 15/15.
-- [ ] B.3 (Sonnet, Haiku text) UI: Settings switches, draft controls, shortlist panel + pill + to-do, How it works; `tools/browser-a3.js` + screenshots.
+- [x] B.3 (Sonnet, Haiku text) UI: Settings switches, draft controls, shortlist panel + pill + to-do, How it works; `tools/browser-a3.js` + screenshots.
+  - Done: src/fx.js switches; src/app.js (Sim draft (staff picks), phase note, draft calls don't stop a staff draft, faShortPanel, Shortlist pill, to-do s6i, help); shortlist fills from plan, then win-now / dev lists; browser-a3 ALL PASS, shots a3/1-4.
 - [ ] B.4 (Sonnet) Checks: a3-check, a-check, f3-same = main, franchise sim on vs off (trades + payroll).
 - [ ] B.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.
 

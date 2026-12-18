@@ -7740,8 +7740,10 @@ function dirOvrRead(L, t, p) {
   return clamp(Math.round(p.ovr + clamp(hgauss(p.id, t.id * 613 + (sc ? sc.id : 0) * 17 + 29) * s, -FAL.errMax, FAL.errMax)), 25, 99);
 }
 function faShortlist(L) {
-  const t = L.teams[L.user], out = []; let mle = 0;
-  for (const x of coachTargets(L, t, 'fa', 'plan', { read: p => dirOvrRead(L, t, p), n: 40, noAsk: true })) {
+  const t = L.teams[L.user], out = [], seen = new Set(), o = { read: p => dirOvrRead(L, t, p), n: 40, noAsk: true }; let mle = 0;
+  // the owner's plan first, then win-now and development picks fill the rest
+  for (const x of ['plan', 'now', 'dev'].flatMap(tab => coachTargets(L, t, 'fa', tab, o))) {
+    if (seen.has(x.p.id)) continue; seen.add(x.p.id);
     const mid = /mid-level/.test(x.cap || ''); if (mid && mle >= FAL.mleMax) continue; if (mid) mle++;
     out.push({ pid: x.p.id, read: dirOvrRead(L, t, x.p), est: x.est, ask: x.p.ask, why: x.why, cap: x.cap });
     if (out.length >= FAL.n) break;

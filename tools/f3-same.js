@@ -3,7 +3,7 @@
 const crypto = require('crypto');
 const { run } = require('./load.js')(process.env.SRC || 'src', +process.env.SEED || 21);
 const t0 = Date.now();
-const r = run(`(()=>{ECON.on=${process.env.ECON === '1'};if(typeof GEL!=='undefined')GEL.on=${process.env.GEL !== '0'};const L=newLeague({mode:'commish',games:82,nba:true,size:30});let g=0;while(L.phase==='regular'&&g++<400)simDay(L);processPending(L);
+const r = run(`(()=>{ECON.on=${process.env.ECON === '1'};if(typeof GEL!=='undefined')GEL.on=${process.env.GEL !== '0'};if(typeof TPE!=='undefined'){TPE.on=${process.env.G7 !== '0'};RAMP.on=${process.env.G7 !== '0'};CYR.on=${process.env.G7 !== '0'};}const L=newLeague({mode:'commish',games:82,nba:true,size:30});let g=0;while(L.phase==='regular'&&g++<400)simDay(L);processPending(L);
 const rec=L.teams.map(t=>t.w+'-'+t.l).join(' ');startPlayoffs(L);g=0;while(L.phase==='playoffs'&&g++<400)simPlayoffDay(L);
 startOffseason(L);runLottery(L);startDraft(L);g=0;while(L.phase==='off-draft'&&g++<200)aiDraftPick(L);if(L.phase==='off-resign')startFA(L);g=0;while(L.phase==='off-fa'&&g++<60)faDay(L);processPending(L);startNewSeason(L);
 const ros=L.teams.map(t=>t.roster.slice().sort((a,b)=>a-b).join(',')).join('|');const tx=(L.trades||L.tradeLog||[]).length;

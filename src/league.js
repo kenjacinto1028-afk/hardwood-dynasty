@@ -563,7 +563,8 @@ function computeMarket(L) {
     else scale = Math.min(fit(true), f0 * (NBA_ON ? MKT_LIFT_NBA : MKT_LIFT_MAX));   // v36a: NBA may lift further (the rookie fix hit 3.0)
   }
   L.marketScale = r1(scale); L.marketLift = Math.round(scale / Math.max(1e-6, f0) * 100) / 100;
-  for (const p of active(L)) { const b = accBoost(p, L.season); p.accPrem = Math.round(b * 100); const raw = scale * wv(p) * (1 + b + fb(p)) * (p.prone >= L.season - 1 ? 0.95 : 1) * (layoffAhead(L, p) >= 20 ? 1 - 0.35 * Math.min(1, layoffAhead(L, p) / SEASON_GAMES) : 1), v = Math.min(maxFor(p), raw); p.mval = v < mk(1.5) ? MINSAL : r1(v); p.mvalRaw = r1(raw); const rv = rampAmt(L, p, p.mval); if (rv < p.mval) { p.mval = rv; p.mvalRaw = Math.min(p.mvalRaw, rv); } }
+  try { cyrScan(L); } catch (e) { }   // G7: contract-year raise
+  for (const p of active(L)) { const b = accBoost(p, L.season); p.accPrem = Math.round(b * 100); const raw = scale * wv(p) * (1 + b + fb(p)) * cyrMult(L, p) * (p.prone >= L.season - 1 ? 0.95 : 1) * (layoffAhead(L, p) >= 20 ? 1 - 0.35 * Math.min(1, layoffAhead(L, p) / SEASON_GAMES) : 1), v = Math.min(maxFor(p), raw); p.mval = v < mk(1.5) ? MINSAL : r1(v); p.mvalRaw = r1(raw); const rv = rampAmt(L, p, p.mval); if (rv < p.mval) { p.mval = rv; p.mvalRaw = Math.min(p.mvalRaw, rv); } }
 }
 // Players from recent champions and finalists want to be paid like winners (fades over two seasons)
 function recentWinner(L, p) { const c = (p.awards || []).filter(a => a.a === 'Champion').map(a => a.s); const S = L.season; return c.includes(S) ? 2 : p.finalsLoss === S || c.includes(S - 1) ? 1 : p.finalsLoss === S - 1 ? 0.5 : 0; }
@@ -657,8 +658,10 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
     if (extra.eto && yrs >= 3) p.contract.eto = cs + clamp(Math.round(extra.eto), 1, yrs - 1) - 1;
     if (extra.gtd != null && extra.gtd < 1 && yrs >= 2) p.contract.gtd = extra.gtd;
     if (extra.role) p.contract.role = ROLE_BY[extra.role.k] ? { k: extra.role.k, v: ROLE_BY[extra.role.k].lo, br: [] } : { k: extra.role.k === 'min' ? 'min' : 'starter', v: extra.role.k === 'min' ? (extra.role.v || 24) : null, br: [] }; }   // v32b: a promised role (ROLES key) or the older starter / minutes promise
+  { const rp = extra && extra.ramp ? Math.sign(extra.ramp) : aiMade && type !== 'rookie' && RAMP.on ? rampAI(L, p, tid, yrs, amt) : 0;   // G7: rising / falling pay
+    if (rp && yrs >= 2 && amt > MINSAL + 1e-9) { const sc = rampSched(amt, yrs, rp); Object.assign(p.contract, { ramp: rp, sched: sc, s0: cs, amt: sc[0] }); } }
   try { p.contract.rl = extra && extra.role && ROLE_BY[extra.role.k] ? extra.role.k : rl0 || (extra && extra.rl) || expRole(L, L.teams[tid], p); } catch (e) { }   // v32b: the role he signed for
-  p.contracts.push({ s: cs, tid, amt, yrs, type, hg, opt: opt || null });
+  p.contracts.push({ s: cs, tid, amt, yrs, type, hg, opt: opt || null, ramp: p.contract.ramp || undefined });
   const joining = p.team !== tid;
   // free-agent signings can't be traded until the 25% mark of the next season (in-season signings: 14 days)
   p.noTrade = type === 'signing' && joining ? (L.phase === 'regular' ? { s: L.season, day: L.day + 14 } : { s: capSeason(L), day: -1 }) : null;
@@ -726,6 +729,7 @@ function release(L, p) {
   // Non-minimum deals stay on the cap as dead money until the deal ends, unless another team signs him
   if (p.contract && p.contract.exp >= cs && capHit(L, p, cs) > 0) { const c = p.contract, h = capHit(L, p, cs) - incCap(c);   // v26.1: a partial guarantee only owes that share of the final season
     if (c.gtd != null && c.gtd < 1) { if (c.exp > cs) t.dead.push({ amt: h, exp: c.exp - 1, name: p.name, pid: p.id, s: L.season }); t.dead.push({ amt: r1(h * c.gtd), exp: c.exp, from: c.exp, name: p.name, pid: p.id, s: L.season }); }
+    else if (c.ramp && c.sched && c.s0 != null) { for (let y = cs; y <= c.exp; y++) t.dead.push({ amt: r1(capHit(L, p, y) - incCap(c)), exp: y, from: y, name: p.name, pid: p.id, s: L.season }); }   // G7: each year's scheduled amount
     else t.dead.push({ amt: h, exp: c.exp, name: p.name, pid: p.id, s: L.season }); }
   p.tx.push({ s: L.season, t: `Released by ${t.abbr}` });
   logNews(L, flL(L, 'news.release', { team: t.abbr, name: p.name }), t.id, 'tx');
@@ -2466,7 +2470,7 @@ function tradeCheck(L, a, b, aGive, bGive) {
   const wd = (T, n, give) => T.id === L.user ? 0 : waiveDead(L, T, give.players, n - Math.max(15, T.roster.length));   // dead money from cutting non-minimum players to get back to 15
   const aNew = aPay - aOut + hitTo(bGive.players, a) + wd(A, aN, aGive), bNew = bPay - bOut + hitTo(aGive.players, b) + wd(B, bN, bGive);
   for (const [T, pay, nw] of [[A, aPay, aNew], [B, bPay, bNew]]) if (T.id !== L.user && T.owner && T.owner.tight && nw > pay + 0.5 && nw > T.owner.limit) return `${T.abbr}'s owner is cutting costs and won't add payroll`;
-  const band = salaryBand(A, aPay, aNew, aOut, hitTo(bGive.players, a)) || salaryBand(B, bPay, bNew, bOut, hitTo(aGive.players, b)); if (band) return band;
+  const band = bandX(L, A, aPay, aNew, aOut, tpeIns(L, bGive.players, a, cs)).err || bandX(L, B, bPay, bNew, bOut, tpeIns(L, aGive.players, b, cs)).err; if (band) return band;   // G7: trade exceptions
   // v32h: an AI team doesn't take on salary that leaves next season's committed payroll over the hard cap (it would have to shed it)
   const nx = cs + 1, nHit = (ids, tid) => ids.reduce((x, id) => x + (tid == null ? capHit(L, L.players[id], nx) : inHit(L, L.players[id], tid, nx)), 0);
   for (const [T, inn, out] of [[A, bGive.players, aGive.players], [B, aGive.players, bGive.players]]) {
@@ -2507,7 +2511,9 @@ function executeTrade(L, tr) {
     if (ex > 0) for (const p of waivable(L, T, give).slice(0, ex)) release(L, p);
   }
   const icons = [...aGive.players.map(id => [id, a]), ...bGive.players.map(id => [id, b])].filter(([id, from]) => iconTier(L, L.players[id], from) >= 1);   // v27 L2
+  let tpP = null; TPE.ai = !!(tr.dump || /^buy-/.test(String(tr.id))); try { tpP = tpePre(L, [[a, aGive.players, bGive.players], [b, bGive.players, aGive.players]]); } catch (e) { } TPE.ai = false;   // G7
   move(aGive.players, b, a); move(bGive.players, a, b);
+  try { tpePost(L, tpP); } catch (e) { }
   if (csU) csTradePost(L, csU);   // G4: your coach reacts
   for (const id of aGive.players) assignNumber(L, L.players[id], L.teams[b]); for (const id of bGive.players) assignNumber(L, L.players[id], L.teams[a]);   // v30 review: no two players with one number on a team
   for (const [id, from] of icons) { const p = L.players[id], T = L.teams[from], v = { name: p.name, team: T.name, city: T.city };
@@ -2570,7 +2576,7 @@ function tradeCheck3(L, teams, moves) {
     const out = x.give.players.reduce((sum, id) => sum + capHit(L, L.players[id], cs), 0), inn = hitIn(x.get.players, t), pay = payroll(L, T, cs);
     const nw = pay - out + inn + (t === L.user ? 0 : waiveDead(L, T, x.give.players, n - Math.max(15, T.roster.length)));
     if (t !== L.user && T.owner && T.owner.tight && nw > pay + 0.5 && nw > T.owner.limit) return `${T.abbr}'s owner is cutting costs and won't add payroll`;
-    const band = salaryBand(T, pay, nw, out, inn); if (band) return band;
+    const band = bandX(L, T, pay, nw, out, tpeIns(L, x.get.players, t, cs)).err; if (band) return band;   // G7
     if (t !== L.user) { const nx = cs + 1, before = payNoFloor(L, T, nx), after = before + x.get.players.reduce((a, id) => a + inHit(L, L.players[id], t, nx), 0) - x.give.players.reduce((a, id) => a + capHit(L, L.players[id], nx), 0);   // v33d: next season's hard cap too (as tradeCheck)
       if (after > APRON + 1e-6 && after > before + 0.5) return `${T.abbr} would be over the ${money(APRON)} hard cap next season (${money(after)})`; }
   }
@@ -2601,6 +2607,7 @@ function executeTrade3(L, tr) {
   let mvP = null; try { mvP = mvTradePre(L, teams.map(t => ({ tid: t, ins: S[t].get.players, outs: S[t].give.players, inPicks: S[t].get.picks.length }))); } catch (err) { }   // v30c #5
   const desc = {}; for (const t of teams) desc[t] = describe(L, S[t].get);
   const pickLbl = {}; const lblPicks = () => { for (const m of moves) if (m.kind === 'picks') pickLbl[m.id] = pickLabel(L, L.picks.find(k => k.id === m.id)); }; lblPicks();
+  let tpP = null; try { tpP = tpePre(L, teams.map(t => [t, S[t].give.players, S[t].get.players])); } catch (e) { }   // G7
   for (const t of teams) { if (t === L.user) continue; const T = L.teams[t], x = S[t], ex = T.roster.length - x.give.players.length + x.get.players.length - Math.max(15, T.roster.length); if (ex > 0) for (const p of waivable(L, T, x.give.players).slice(0, ex)) release(L, p); }
   for (const m of moves) {
     if (m.kind === 'players') { const p = L.players[m.id]; const top = rotationOf(L, L.teams[m.from]).slice(0, 5).some(x => x.id === p.id); removeFromTeam(L, p); p.team = m.to; L.teams[m.to].roster.push(p.id); gelStart(L, p, m.to, m.from); famNews(L, p, m.to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[m.from].abbr} to ${L.teams[m.to].abbr} (3-team trade)` }); applyKicker(L, p);
@@ -2610,6 +2617,7 @@ function executeTrade3(L, tr) {
     else { const k = L.picks.find(x => x.id === m.id); k.owner = m.to; const o = draftSlotOf(L, k); if (o && !o.pid) o.owner = k.owner; if (m.prot) applyProt(L, { prot: { [m.id]: m.prot } }); }
   }
   for (const m of moves) if (m.kind === 'players') assignNumber(L, L.players[m.id], L.teams[m.to]);   // v30 review: unique numbers after the 3-team deal
+  try { tpePost(L, tpP); } catch (e) { }   // G7
   if (L.offers && L.offers.length) L.offers = L.offers.filter(o => offerValid(L, o));
   lblPicks();
   const [a, b, c] = teams, inOf = t => ({ players: S[t].get.players.slice(), picks: S[t].get.picks.map(id => pickLbl[id]), cash: S[t].get.cash || 0 });
@@ -3481,7 +3489,8 @@ function processPending(L) {
     const stillOwned = tr.aGive.players.every(id => L.players[id].team === tr.a) && tr.bGive.players.every(id => L.players[id].team === tr.b)
       && tr.aGive.picks.every(pk => L.picks.find(k => k.id === pk && k.owner === tr.a)) && tr.bGive.picks.every(pk => L.picks.find(k => k.id === pk && k.owner === tr.b));
     const iconOut = [[tr.aGive.players, tr.a], [tr.bGive.players, tr.b]].some(([ids, from]) => from !== L.user && ids.some(id => iconTier(L, L.players[id], from) === 2 && L.players[id].tradeReq !== L.season && !starOut(L, L.players[id])));   // v27 L2: an AI team never sends out its franchise icon unless he asked out
-    if (stillOwned && !iconOut && !tradeCheck(L, tr.a, tr.b, tr.aGive, tr.bGive)) executeTrade(L, tr);
+    TPE.ai = !!(tr.dump || /^buy-/.test(String(tr.id))); const te = stillOwned && !iconOut ? tradeCheck(L, tr.a, tr.b, tr.aGive, tr.bGive) : 'x'; TPE.ai = false;   // G7
+    if (stillOwned && !iconOut && !te) executeTrade(L, tr);
   }
 }
 function approveTrade(L, id) {
@@ -4603,7 +4612,7 @@ function financeGame(L, g) {
 }
 // v36a C: the season's scheduled amount (real yearly deals, v35a renegotiated raises), not the base amount
 function schedAmt(c, cs) { const a = c.sched && c.s0 != null ? c.sched[cs - c.s0] : null; return a != null ? a : c.amt; }
-function cashPayroll(L, t, cs) { cs = cs == null ? capSeason(L) : cs; let s = 0; for (const p of rosterOf(L, t)) if (p.contract && p.contract.exp >= cs) s += schedAmt(p.contract, cs); for (const d of t.dead || []) if (d.exp >= cs) s += d.amt; for (const fp of t.floorPaid || []) if (fp.s === cs) s += Math.min(fp.amt, Math.max(0, MINPAY - s)); return s; }
+function cashPayroll(L, t, cs) { cs = cs == null ? capSeason(L) : cs; let s = 0; for (const p of rosterOf(L, t)) if (p.contract && p.contract.exp >= cs) s += schedAmt(p.contract, cs); for (const d of t.dead || []) if (d.exp >= cs && (d.from == null || d.from <= cs)) s += d.amt; for (const fp of t.floorPaid || []) if (fp.s === cs) s += Math.min(fp.amt, Math.max(0, MINPAY - s)); return s; }
 const STAFF_BASE = { 3: 15, 2: 12, 1: 9.5 }, INTERIM_PAY = 0.5;
 // Owner's budget for the head coach, the scouting director and money still owed to fired staff (a hard limit on new hires)
 function staffBudgetFor(L, t) { return r1(clamp(rk(STAFF_BASE[t.market] + (t.owner ? t.owner.wealth * 0.1 : 0)) + Math.max(0, t.cash || 0) * 0.01, rk(7), rk(20))); }
@@ -5237,13 +5246,15 @@ function dumpCandidate(L, t) {
   const cs = capSeason(L);
   return rosterOf(L, t).filter(p => p.contract && p.contract.amt >= mk(6) && p.contract.exp >= cs && p.mval < p.contract.amt * 0.85 && !tradeRestricted(L, p) && (tradeStatus(L, p) || {}).k !== 'protect').sort((a, b) => (b.contract.amt - b.mval) - (a.contract.amt - a.mval))[0];
 }
+// G7: an AI team over the cap can take a dumped contract into a trade exception if it stays under the tax line
+function tpeTake(L, t, hit, cs) { return TPE.on && t.id !== L.user && payroll(L, t, cs) + hit <= TAXLINE && tpeList(L, t).some(x => x.amt + mk(TPE.slack) >= hit); }
 function salaryDump(L, toUser, forceA) {   // TE: forceA = the dumping team
   const cs = capSeason(L);
   const over = L.teams.filter(t => t.id !== L.user && (payroll(L, t, cs) > TAXLINE || ((t.mode === 'rebuild' || t.mode === 'tank') && payroll(L, t, cs) > CAP - 8)));
   if (!over.length || (forceA && !over.includes(forceA))) return null;
   const A = forceA || pick(over), p = dumpCandidate(L, A); if (!p) return null;
   const hit = capHit(L, p, cs);
-  const recv = L.teams.filter(t => t.id !== A.id && (toUser ? t.id === L.user : t.id !== L.user) && CAP - payroll(L, t, cs) >= hit && t.roster.length < 15).sort((a, b) => (payNoFloor(L, a, cs) < MINPAY) !== (payNoFloor(L, b, cs) < MINPAY) ? (payNoFloor(L, b, cs) < MINPAY) - (payNoFloor(L, a, cs) < MINPAY) : (b.mode === 'rebuild' || b.mode === 'tank') - (a.mode === 'rebuild' || a.mode === 'tank'));   // v32g: teams under the payroll floor first
+  const recv = L.teams.filter(t => t.id !== A.id && (toUser ? t.id === L.user : t.id !== L.user) && (CAP - payroll(L, t, cs) >= hit || tpeTake(L, t, hit, cs)) && t.roster.length < 15).sort((a, b) => (payNoFloor(L, a, cs) < MINPAY) !== (payNoFloor(L, b, cs) < MINPAY) ? (payNoFloor(L, b, cs) < MINPAY) - (payNoFloor(L, a, cs) < MINPAY) : (b.mode === 'rebuild' || b.mode === 'tank') - (a.mode === 'rebuild' || a.mode === 'tank'));   // v32g: teams under the payroll floor first
   for (const B of recv) {
     // only attach picks when the contract is a real burden; a useful player on a big deal is moved for nothing
     // v32g: a team under the payroll floor pays the gap anyway, so salary that keeps it under the floor costs it nothing: it asks for less
@@ -5253,7 +5264,7 @@ function salaryDump(L, toUser, forceA) {   // TE: forceA = the dumping team
     for (const k of picks) { if (got >= need || aGive.picks.length >= 2) break; aGive.picks.push(k.id); gv.push(pickTV(L, B, k)); got = bundleSum(gv); }
     if (got < need) continue;
     const bGive = { players: [], picks: [] };
-    if (tradeCheck(L, A.id, B.id, aGive, bGive)) continue;
+    TPE.ai = true; const te = tradeCheck(L, A.id, B.id, aGive, bGive); TPE.ai = false; if (te) continue;   // G7
     const yl = p.contract.exp - cs + 1;
     const reason = payroll(L, A, cs) > TAXLINE ? `${A.abbr} are over the ${money(TAXLINE)} tax line (${money(payroll(L, A, cs))})` : `${A.abbr} are rebuilding and clearing cap space (${money(payroll(L, A, cs))})`;
     return { a: A.id, b: B.id, aGive, bGive, id: 'dump-' + Date.now() + '-' + B.id, dump: true, why: `Salary dump: ${reason}. They'll attach ${aGive.picks.length} pick${aGive.picks.length > 1 ? 's' : ''} for you to take ${p.name}'s ${money(p.contract.amt)}/yr (${yl} season${yl > 1 ? 's' : ''} left).` };
@@ -5268,15 +5279,17 @@ function contenderBuy(L, forceB, forceA) {   // TE: forceB = buying contender, f
   const B = forceB || pick(buyers), rot = rotationOf(L, B), bar = (rot[4] || { ovr: 60 }).ovr;
   const cands = [];
   const room = Math.max(0, CAP - payroll(L, B, cs));
-  const fillCap = rosterOf(L, B).sort((a, b) => b.ovr - a.ovr).slice(5).reduce((a, x) => a + (x.contract ? capHit(L, x, cs) : 0), 0) * 1.25 + room;
-  for (const A of L.teams) { if (A.id === B.id || A.id === L.user || (forceA && A !== forceA) || !(A.mode === 'rebuild' || A.mode === 'tank')) continue; for (const p of rosterOf(L, A)) if (p.age >= 26 && p.ovr >= bar && p.contract && p.contract.amt >= mk(4) && capHit(L, p, cs) <= fillCap && !tradeRestricted(L, p) && !p.protect && p.injury <= 0) cands.push([A, p]); }
+  const fillCap = rosterOf(L, B).sort((a, b) => b.ovr - a.ovr).slice(5).reduce((a, x) => a + (x.contract ? capHit(L, x, cs) : 0), 0) * 1.25 + room
+  const tpeBig = TPE.on ? Math.max(0, ...tpeList(L, B).map(x => x.amt + mk(TPE.slack))) : 0, fillCap2 = Math.max(fillCap, Math.min(tpeBig, APRON - payroll(L, B, cs)));   // G7: a trade exception can absorb him
+  for (const A of L.teams) { if (A.id === B.id || A.id === L.user || (forceA && A !== forceA) || !(A.mode === 'rebuild' || A.mode === 'tank')) continue; for (const p of rosterOf(L, A)) if (p.age >= 26 && p.ovr >= bar && p.contract && p.contract.amt >= mk(4) && capHit(L, p, cs) <= fillCap2 && !tradeRestricted(L, p) && !p.protect && p.injury <= 0) cands.push([A, p]); }
   if (!cands.length) return null;
   cands.sort((x, y) => y[1].ovr - x[1].ovr);
   const [A, p] = cands[Math.min(cands.length - 1, rint(0, 2))];
   const s = capHit(L, p, cs), core = new Set(rosterOf(L, B).sort((a, b) => b.ovr - a.ovr).slice(0, 5).map(x => x.id));
   const fill = rosterOf(L, B).filter(x => !core.has(x.id) && x.contract && !tradeRestricted(L, x) && x.ovr < p.ovr).sort((a, b) => capHit(L, b, cs) - capHit(L, a, cs));
   const bGive = { players: [], picks: [] }; let out = 0;
-  if (s > room) { for (const x of fill) { if (out >= (s - room) / 1.25) break; const h = capHit(L, x, cs); if (out + h > s) continue; bGive.players.push(x.id); out += h; }
+  const viaTpe = s > room && s <= tpeBig && payroll(L, B, cs) + s <= APRON - mk(1);   // G7
+  if (s > room && !viaTpe) { for (const x of fill) { if (out >= (s - room) / 1.25) break; const h = capHit(L, x, cs); if (out + h > s) continue; bGive.players.push(x.id); out += h; }
     if (out < (s - room) / 1.25 - 1e-6) return null; }
   // a contender would rather win now than keep a future first
   const picks = L.picks.filter(k => k.owner === B.id && k.s > L.season && !pickUsed(L, k));
@@ -5284,8 +5297,8 @@ function contenderBuy(L, forceB, forceA) {   // TE: forceB = buying contender, f
   if (p.ovr >= 70 && first) bGive.picks.push(first.id); else if (second) bGive.picks.push(second.id); else if (first) bGive.picks.push(first.id);
   if (p.ovr >= 78 && second && first && !bGive.picks.includes(second.id)) bGive.picks.push(second.id);
   const aGive = { players: [p.id], picks: [] };
-  if (tradeCheck(L, A.id, B.id, aGive, bGive)) return null;
-  return { a: A.id, b: B.id, aGive, bGive, id: 'buy-' + Date.now() + '-' + B.id, why: `${B.abbr} are contending and took on salary to add ${p.name} (${money(s)}/yr) from rebuilding ${A.abbr}${bGive.picks.length ? ', giving up ' + bGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))).join(' and ') : ''}` };
+  TPE.ai = viaTpe; const te = tradeCheck(L, A.id, B.id, aGive, bGive); TPE.ai = false; if (te) return null;   // G7
+  return { a: A.id, b: B.id, aGive, bGive, id: 'buy-' + Date.now() + '-' + B.id, why: `${B.abbr} are contending and ${viaTpe ? 'used a trade exception' : 'took on salary'} to add ${p.name} (${money(s)}/yr) from rebuilding ${A.abbr}${bGive.picks.length ? ', giving up ' + bGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))).join(' and ') : ''}` };
 }
 function runSalaryDumps(L) {
   if (!inTradeWindow(L)) return;
@@ -7081,7 +7094,7 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   if (extra.peek) return tk ? { talk: tkView(tk, up(need * (1 + tk.gap)), yrs, ag) } : {};
   const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= mk(10);
   if (type === 'extension') { if (payroll(L, t, L.season + 1) + contractHit(amt, hg) > APRON + 1e-6 || !futFits(L, t, contractHit(amt, hg))) return { ok: false, msg: `That would put next season's payroll over the ${money(APRON)} hard cap.` }; }
-  else if (!canFit(L, t, amt, hg, type)) return { ok: false, msg: type === 're-sign' ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : V244.b2 && !MLE_REAL ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : `${t.abbr} can't fit that (payroll ${money(payroll(L, t))}${hg ? ', counting 90%' : ''}). Over the ${money(CAP)} cap you can only sign free agents with the mid-level exception (up to ${money(MLE)}, once a season, only while under the ${money(TAXLINE)} tax line${mleOpen(L, t) ? '' : '; already used this season'}) or at the minimum.` };
+  else if (!canFit(L, t, rampY1(amt, yrs, extra.ramp || 0), hg, type)) return { ok: false, msg: type === 're-sign' ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : V244.b2 && !MLE_REAL ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : `${t.abbr} can't fit that (payroll ${money(payroll(L, t))}${hg ? ', counting 90%' : ''}). Over the ${money(CAP)} cap you can only sign free agents with the mid-level exception (up to ${money(MLE)}, once a season, only while under the ${money(TAXLINE)} tax line${mleOpen(L, t) ? '' : '; already used this season'}) or at the minimum.` };
   if (MLE_REAL && type === 'signing' && tid === L.user && extra && extra.mle === false && !extra.quote && contractHit(amt, hg) > 0 && payroll(L, t) + contractHit(amt, hg) > CAP + 1e-6) return { ok: false, msg: `Over the ${money(CAP)} cap this deal needs your mid-level exception: tick "Use mid-level", or offer the minimum.` };   // v32g
   if (type === 'signing' && t.roster.length >= 15 && !(L.phase === 'regular' && false)) return { ok: false, msg: `${t.abbr} already have 15 players. Release someone first.` };
   if (amt + incVal + 0.01 >= need || (p.ask <= MINSAL + 1e-6 && amt >= MINSAL)) {
@@ -7090,7 +7103,7 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
     if (type === 'signing' && tid === L.user && !extra.noOwner) { const oc = ownerCheck(L, amt, 0); if (!oc.ok) { if (oc.ask && extra.ownerPromise) promise = true; else return { ok: false, owner: oc, msg: oc.msg }; } }
     const yy = yrs, oo = opt;   // v32a: he accepts exactly the years offered (before, a deal under 80% of his value was silently cut to 1 year: 4-yr rookie extension, 2-yr minimum). He accepts, counters or refuses; never shortens
     const mleHit = contractHit(amt, false), mleP = payroll(L, t), mleOK = type === 'signing' && mleOpen(L, t) && mleHit > 0 && mleHit <= MLE + 1e-6 && mleP < TAXLINE && mleP + mleHit > CAP + 1e-6;   // v32d
-    const ex = { mle: tid === L.user ? (mleOK && extra.mle !== false) : null, inc: inc || 0, incK: extra.incK || 'gp', ntc: !!extra.ntc, incs: extra.incs || null, kick: extra.kick || 0, eto: extra.eto || null, gtd: extra.gtd != null ? extra.gtd : null, role: extra.role || null };
+    const ex = { mle: tid === L.user ? (mleOK && extra.mle !== false) : null, inc: inc || 0, incK: extra.incK || 'gp', ntc: !!extra.ntc, incs: extra.incs || null, kick: extra.kick || 0, eto: extra.eto || null, gtd: extra.gtd != null ? extra.gtd : null, role: extra.role || null, ramp: extra.ramp || 0 };
     if (type === 'extension') { p.ext = { amt, yrs: yy, hg, opt: oo, x: ex }; p.ask = null; p.tx.push({ s: L.season, t: `Signed an extension with ${t.abbr}: ${yy} yr, ${money(amt)}/yr from next season` }); logNews(L, `${t.abbr} extended ${p.name}: ${yy} yr, ${money(amt)}/yr`, tid, 'tx'); }
     else { signContract(L, p, tid, amt, yy, type, oo, ex); if (type === 're-sign') L.resign = L.resign.filter(id => id !== pid); if (promise) acceptOwnerGoal(L); }
     if (agOn(L, tid)) { agSigned(L, p, tid, type); if (type === 'extension') agBump(L, ag, 'extension', 3, pid); }
@@ -7589,6 +7602,7 @@ function startNewSeason(L) {
     if (t.id === L.user && t.scoutAssign.length < before) logNews(L, `Last season's scouting assignments have expired. Set them again if you still want them.`, L.user, 'team');
   }
   for (const t of L.teams) if (t.id !== L.user && t.coach) slAdapt(L, t);   // v27 K1: AI coaches lean their sliders toward their roster each summer
+  for (const p of active(L)) if (p.contract && p.contract.ramp) rampSync(L, p);   // G7
   if (L.nba && typeof nbaSchedAmt === 'function') for (const p of active(L)) { nbaSchedAmt(L, p); if (p.uf) { p.uf = 1 + (p.uf - 1) * 0.75; if (Math.abs(p.uf - 1) < 0.03) delete p.uf; } if (p.rmb) { p.rmb *= 0.75; if (Math.abs(p.rmb) < 0.5) delete p.rmb; } }   // R1: real usage fades
   L.day = 0; L.games = []; L.po = null; L.offSummary = null; L.draftOrder = null; L.faDay = null;
   try { pruneSave(L); } catch (e) { }   // v32h
@@ -9184,6 +9198,7 @@ function aiClauses(L, p, tid, yrs) {
 function applyKicker(L, p) {
   const c = p.contract; if (!c || !(c.kick > 0) || c.kicked) return;
   const was = c.amt; c.amt = r1(Math.min(Math.max(c.amt, maxFor(p)), c.amt * (1 + c.kick))); c.kicked = true;
+  if (c.sched && c.s0 != null && c.amt > was) { const k = c.amt / was, cs = capSeason(L); for (let i = 0; i < c.sched.length; i++) if (c.s0 + i >= cs && c.sched[i] != null) c.sched[i] = r1(c.sched[i] * k); }   // G7: a scheduled deal rises too (the cap hit reads the schedule)
   if (c.amt > was) { p.tx.push({ s: L.season, t: `Trade kicker: ${money(was)} → ${money(c.amt)}/yr` }); if (p.team === L.user || c.amt - was >= 1) logNews(L, `${p.name}'s trade kicker raised his salary to ${money(c.amt)}/yr`, p.team, 'tx'); }
 }
 function etoDecide(L) {
@@ -9226,6 +9241,7 @@ function clauseMult(L, p, t, yrs, ex) {
   let m = 1;
   if (ex.kick > 0) m *= 1 - 0.4 * Math.min(KICK_MAX, ex.kick);
   if (ex.eto && yrs >= 3) m *= 0.96;
+  if (ex.ramp) m *= rampMult(p, yrs, Math.sign(ex.ramp));   // G7
   if (ex.gtd != null && ex.gtd < 1 && yrs >= 2) m *= 1 + 0.06 * (1 - ex.gtd);
   if (ex.role && ROLE_BY[ex.role.k]) {   // v32b: a promised role vs the role he'd get anyway: a bigger one he takes less for, a smaller one he wants paid for
     const d = roleMid(ex.role.k) - roleMid(expRole(L, t, p)), w = clamp(1 - 0.5 * twp(p, 'mon') + 0.3 * twp(p, 'win'), 0.4, 1.4) * (p.age <= 30 ? 1 : 0.7);
@@ -9249,6 +9265,89 @@ function clauseTV(L, t, p, giving, v) {
   if (c.gtd != null && c.gtd < 1 && yrsLeft(L, p) >= 2) v *= 1.02;
   return v;
 }
+
+// ===================== G7: contract-year raise =====================
+// A player in the last year of his deal who clearly outplays his ratings (game score per 36 well above players of his overall)
+// is worth more on his next deal: +5% at 1 standard deviation above, +5% per extra one, up to +15%. Needs 25+ games at 20+ minutes. Kept as
+// p.cyr = { s, k, z } through that summer (re-sign, free agency); ratings-only market value otherwise. Pairs with F1's contract-year form boost.
+const CYR = { on: true, z0: 1, k: 0.05, max: 0.15, gp: 25, mpg: 20 };
+function cyrScan(L) {
+  if (!CYR.on) return;   // runs with the market (each summer from startOffseason, before re-signing and free agency)
+  const S = L.season, rows = [];
+  for (const p of active(L)) { let s = p.stats && p.stats.rs; if (!s || !s.gp) { const h = (p.hist || []).find(x => x.s === S && x.rs && x.rs.gp); s = h ? h.rs : null; } if (!s || p.team == null || s.gp < CYR.gp || s.min / s.gp / 60 < CYR.mpg) continue; rows.push([p, p.ovr, gmsc(seasonLine(s)) / s.min * 36 * 60]); }
+  if (rows.length < 30) return;
+  const n = rows.length, mx = rows.reduce((a, r) => a + r[1], 0) / n, my = rows.reduce((a, r) => a + r[2], 0) / n;
+  let sxy = 0, sxx = 0; for (const r of rows) { sxy += (r[1] - mx) * (r[2] - my); sxx += (r[1] - mx) ** 2; }
+  const b = sxx ? sxy / sxx : 0, res = rows.map(r => r[2] - (my + b * (r[1] - mx))), sd = Math.sqrt(res.reduce((a, x) => a + x * x, 0) / n) || 1;
+  rows.forEach((r, i) => { const p = r[0], c = p.contract; if (!c || c.exp !== S || c.type === 'rookie' || p.ext) return; const z = res[i] / sd;
+    if (z > CYR.z0) p.cyr = { s: S, z: Math.round(z * 100) / 100, k: Math.round(Math.min(CYR.max, CYR.k * (z - CYR.z0 + 1)) * 1000) / 1000 }; else if (p.cyr && p.cyr.s === S) p.cyr = undefined; });
+}
+const cyrMult = (L, p) => CYR.on && p.cyr && p.cyr.s === L.season ? 1 + p.cyr.k : 1;
+
+// ===================== G7: trade exceptions (TPE) =====================
+// A team over the cap that sends out more salary than it takes back in a trade gets a credit (out - in, at most its biggest outgoing salary,
+// $1M+) for a year. Later it can take in one player whose salary fits in one credit with no salary back for him; the rest of that deal follows
+// the normal rules. Never past the hard cap; not for free agents. t.tpe = [{ amt, s, at, from }] (at = trade stamp; from = player traded away).
+const TPE = { on: true, min: 1, life: 1000, slack: 0.1, ai: false };   // ai: set only while an AI dump / contender buy is checked or made (balance: general AI routes using them added ~30% NBA trades)
+function tpeStamp(L) { return L.season * 1000 + (L.phase === 'regular' ? (L.day || 0) : 900); }
+function tpeList(L, t) { if (!t || !t.tpe || !t.tpe.length) return []; const now = tpeStamp(L); t.tpe = t.tpe.filter(x => now - x.at < TPE.life && x.amt >= mk(0.5)); return t.tpe; }
+function tpeLeft(L, t, x) { const d = x.at + TPE.life, s = Math.floor(d / 1000), day = d % 1000; return { s, day: day >= 900 ? null : day }; }   // when it runs out (season, day or null = that summer)
+// the salary check with exceptions: ins = [[pid, hit]]. Returns { err, use } (use = the player absorbed and the credit used)
+function bandX(L, T, pay, after, out, ins) {
+  const inn = ins.reduce((a, x) => a + x[1], 0), err = salaryBand(T, pay, after, out, inn);
+  if (!err || !TPE.on || after > APRON + 1e-6 || (T.id !== L.user && !TPE.ai)) return { err };
+  const ex = tpeList(L, T); if (!ex.length) return { err };
+  for (const [pid, h] of ins.slice().sort((a, b) => b[1] - a[1])) {
+    const k = ex.filter(x => x.amt + mk(TPE.slack) >= h).sort((a, b) => a.amt - b.amt)[0]; if (!k) continue;
+    if (inn - h <= 1e-6 || !salaryBand(T, pay, after - h, out, inn - h)) return { err: null, use: { pid, h, k } };
+  }
+  return { err };
+}
+const tpeIns = (L, ids, tid, cs) => ids.map(id => [id, inHit(L, L.players[id], tid, cs)]);
+// before players move: what each team sends / takes, and which credit it uses. sides = [[tid, outIds, inIds]]
+function tpePre(L, sides) {
+  if (!TPE.on) return null;
+  const cs = capSeason(L);
+  return sides.map(([tid, outs, ins]) => {
+    const T = L.teams[tid], outH = outs.map(id => capHit(L, L.players[id], cs)), out = outH.reduce((a, x) => a + x, 0), insH = tpeIns(L, ins, tid, cs), pay = payroll(L, T, cs);
+    const after = pay - out + insH.reduce((a, x) => a + x[1], 0), b = bandX(L, T, pay, after, out, insH);
+    const big = outs.length ? outs[outH.indexOf(Math.max(...outH))] : null;
+    return { tid, out, inn: after - pay + out, max: outH.length ? Math.max(...outH) : 0, big, use: b.use || null };
+  });
+}
+// after players move: use credits, then make new ones
+function tpePost(L, pre) {
+  if (!pre) return;
+  const cs = capSeason(L);
+  for (const x of pre) {
+    const T = L.teams[x.tid];
+    if (x.use) { const k = (T.tpe || []).find(e => e === x.use.k); if (k) { k.amt = r1(Math.max(0, k.amt - x.use.h)); const p = L.players[x.use.pid];
+      p.tx.push({ s: L.season, t: `Taken in with a ${money(x.use.h + k.amt)} trade exception` }); if (T.id === L.user) logNews(L, `You used ${money(x.use.h)} of a trade exception to take in ${p.name}${k.amt >= mk(0.5) ? ` (${money(k.amt)} left)` : ''}`, T.id, 'tx'); }
+      tpeList(L, T); }
+    const credit = Math.min(x.max, x.out - (x.inn - (x.use ? x.use.h : 0)));
+    if (credit >= mk(TPE.min) - 1e-6 && payroll(L, T, cs) > CAP + 1e-6) {
+      T.tpe = (T.tpe || []).concat({ amt: r1(credit), s: L.season, at: tpeStamp(L), from: x.big });
+      if (T.id === L.user) logNews(L, `You have a new ${money(r1(credit))} trade exception for a year (from trading ${L.players[x.big] ? L.players[x.big].name : 'salary'})`, T.id, 'tx');
+    }
+  }
+}
+
+// ===================== G7: rising / falling pay =====================
+// A 2+ year deal can rise (+5% of year one each year) or fall (-5%); the average per year stays the agreed amount. Stored like real
+// yearly deals (c.sched, c.s0) plus c.ramp (+1 / -1); c.amt = this season's amount (rampSync each new season). Falling = more money now:
+// he takes ~1.5% less; rising = he asks ~1.5% more (32+: twice that). AI: win-now teams go rising on 3+ year deals, rebuilders falling.
+const RAMP = { on: true, step: 0.05, ask: 0.015, ai: 0.25 };   // ai: share of AI 3+ year deals with a ramp (0.35 with every non-rebuilder rising added ~20% NBA trades: back-loaded pay reads as surplus value)
+function rampSched(amt, yrs, dir) { const f = []; for (let i = 0; i < yrs; i++) f.push(1 + dir * RAMP.step * i); const m = f.reduce((a, x) => a + x, 0) / yrs; return f.map(x => r1(Math.max(MINSAL, amt * x / m))); }
+const rampY1 = (amt, yrs, dir) => dir && yrs >= 2 && amt > MINSAL + 1e-9 ? rampSched(amt, yrs, dir)[0] : amt;
+function rampSync(L, p) { const c = p.contract; if (!c || !c.ramp || !c.sched || c.s0 == null) return; const i = L.season - c.s0; if (i >= 0 && i < c.sched.length) c.amt = c.sched[i]; }
+function rampAI(L, p, tid, yrs, amt) {
+  if (!RAMP.on || yrs < 3 || amt < mk(4) || R() > RAMP.ai) return 0;
+  const t = L.teams[tid], win = t.mode === 'contend' || t.status === 'push' || t.status === 'allin' || (t.fo && t.fo.style === 'win'), reb = t.mode === 'rebuild' || t.mode === 'tank';
+  if (reb && p.age >= 27 && payNoFloor(L, t, capSeason(L)) + rampY1(amt, yrs, -1) + mk(1) <= CAP) return -1;   // easier to trade later; only with room (year one is higher)
+  return win ? 1 : 0;
+}
+const rampMult = (p, yrs, dir) => !dir || yrs < 2 ? 1 : 1 + dir * RAMP.ask * (dir > 0 && p.age >= 32 ? 2 : 1);
+function rampTxt(c) { return c && c.ramp ? (c.ramp > 0 ? 'Rising pay' : 'Falling pay') : ''; }
 
 // v26.1: preseason odds when a season starts
 { const f0 = startNewSeason; startNewSeason = function (L) { const r = f0(L); try { seasonOdds(L, true); } catch (e) { } return r; }; }

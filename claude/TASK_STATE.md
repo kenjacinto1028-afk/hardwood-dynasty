@@ -6,6 +6,19 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## G7 More contract tools (current; design `claude/g7-contracts.md`)
+- [x] G7.1 (Opus) Design: trade exceptions + rising / falling pay. Doc `claude/g7-contracts.md`.
+- [x] G7.2 (Sonnet) Trade exceptions engine: make / use / expire, trade checks, AI dumps + contender buys.
+  - Done: src/league.js TPE block (tpeList, bandX, tpePre / tpePost), tradeCheck / tradeCheck3 / executeTrade(3), salaryDump (tpeTake), contenderBuy (viaTpe).
+- [x] G7.3 (Sonnet) Rising / falling pay engine: schedule at signing, season sync, AI choice, player ask, kicker fix.
+  - Done: src/league.js RAMP block (rampSched, rampSync, rampAI, rampMult), signContract, negotiate fit + ex.ramp, clauseMult, release per-year dead money, cashPayroll respects dead `from`, applyKicker scales schedules.
+- [x] G7.4 (Sonnet + Haiku text) UI: exceptions on the cap page + trade screen, Pay choice in talks, contract pills, How it works.
+  - Done: src/app.js tpeBlock, tpeUseNote, Pay select (neg-ramp) with yearly amounts, rising / falling flag + tooltip, How it works section. tools/browser-g7.js ALL PASS (1280 + 390), screenshots project-files/screenshots/g7/.
+- [x] G7.5 (Sonnet) `tools/g7-check.js` + 10-season balance NBA + PBL vs main + quick tests.
+  - Done: g7-check 12/12; balance in design doc section 4 (NBA +6% trades, PBL +3%, payroll within 1%); f3-same G7=0 = main; text lint PASS.
+- [x] G7.6 (Haiku) Text review, cache bump, CHANGELOG, roadmap. Done: sw.js v40, CHANGELOG G7, roadmap G7 built. PR open for Kenneth.
+- [x] G7.7 (Sonnet) Contract-year raise (Kenneth Dec 18): cyrScan / cyrMult in src/league.js, cyrPill + How it works in src/app.js, g7-check 14/14, balance in design doc section 5.
+
 ## G6 New players need time to gel (current; design `claude/g6-gel.md`)
 - [x] G6.1 (Opus) Design: gel progress per player, mentors / egos / friends, camp head start, engine form penalty. Doc `claude/g6-gel.md`.
 - [x] G6.2 (Opus engine) `GEL` + `gelStart` / `gelSpeed` / `gelTick` in src/league.js, join hooks, engine form + progress.

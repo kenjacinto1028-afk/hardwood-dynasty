@@ -148,8 +148,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## G3-G9 GM realism (later, order in roadmap)
 - [x] G3 + G9 New trade engine: see section below
-- [ ] G5 Quiet vs public shopping
-- [ ] G4 Coach has a say
+- [x] G5 Quiet vs public shopping (PR 65)
+- [ ] G4 Coach has a say: see section below
 - [ ] G6 New players need time to gel (with or after F2)
 - [ ] G7 More contract tools
 
@@ -159,3 +159,11 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [ ] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`.
 - [ ] T1.4 (Opus) Read results, tune types that act the same or break balance.
 - [ ] T1.5 (Sonnet -> Haiku review) Re-run, notes for Kenneth.
+
+## G4 Coach has a say (design `claude/g4-coach-say.md`)
+- [x] G4.1 (Opus) Design. Done: `claude/g4-coach-say.md`.
+- [ ] G4.2 (Sonnet) Your coach: `CSAY`, `csOf/csSet/csAdd/csBand`, trade / sign / release reactions, asks, `csWeek` (results, drift, leaks, leave request), effort in engine `buildSide`, `coachOffseason` renew / leave, `L.coachOut` answer fn.
+- [ ] G4.3 (Sonnet) AI coaches: clout, keep list + want boost in `tePlan`, `t.cgt` GM-coach trust, heat.
+- [ ] G4.4 (Sonnet, Haiku text) UI: coach panel trust block, trade / sign line, leave popup, AI plan keep line, news keys `cs.*`, How it works.
+- [ ] G4.5 (Sonnet -> Opus review) `tools/g4-check.js` + 10-season PBL16 balance on vs off, f3-same off.
+- [ ] G4.6 (Haiku review) Browser check, sw bump, CHANGELOG, PROGRESS, PR.

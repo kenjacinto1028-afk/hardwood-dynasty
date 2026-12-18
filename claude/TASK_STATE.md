@@ -6,6 +6,13 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## A1 Auto lineup and minutes (design `claude/a1-lineup.md`)
+- [x] L.1 (Opus) Design: overlap check, rest rule, stale override clean-up. Doc `claude/a1-lineup.md`.
+- [ ] L.2 (Sonnet) Engine: `autoLineupOn`, `autoLineupFix`, rest rule in `buildSide`, `tools/a1-check.js`.
+- [ ] L.3 (Sonnet, Haiku text) UI: Settings switch, lineup panel, chart note, to-do, help.
+- [ ] L.4 (Sonnet) Checks: f3-same, a-check, a6-check, franchise sim on vs off.
+- [ ] L.5 (Haiku) Screenshots, cache, CHANGELOG, PROGRESS, PR.
+
 ## A6 Weekly front office digest (design `claude/a6-digest.md`)
 - [x] D.1 (Opus) Design: quiet stops, digest sections, timing. Doc `claude/a6-digest.md`.
 - [x] D.2 (Sonnet) Engine: `DGST`, `dgOn/dgReset/dgDue/dgData` in src/league.js, season-start reset; `tools/a6-check.js`.

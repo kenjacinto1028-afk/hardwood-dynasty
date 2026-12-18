@@ -6,6 +6,14 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## T1 Tutorial, to-do/goals and achievements for Dec 17+ features (Opus thread, Dec 18 2026)
+- [ ] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth.
+- [ ] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG).
+- [ ] T1.3 To-do and goals: new to-do items (staff, cap planner, star watch, GM offers, re-sign rules, FA recap, owner reactions) + owner reactions on the goal bar.
+- [ ] T1.4 Tutorial: GM + coach tour steps for new features, new "What's new" tour (Settings + How it works), How it works "What's new" list.
+- [ ] T1.5 Checks: node check (achievements unlock), f3-same = main, FAST autopilot run, browser test + desktop/phone screenshots.
+- [ ] T1.6 Pull main, cover any newly merged roadmap items, cache bump, CHANGELOG, PROGRESS, PR.
+
 ## A3 + A9 Draft board autopilot + free agent shortlist (design `claude/a3-a9-draft-fa.md`)
 - [x] B.1 (Opus) Design: board check, sim-through rule, 2nd-round settle, director-read shortlist. Doc `claude/a3-a9-draft-fa.md`.
 - [x] B.2 (Sonnet) Engine: `autoDraftOn/autoDraftPick/autoDraftSettle`, `faShortlist/faShortBuild`, hooks in finishDraft + startResign; `tools/a3-check.js`.

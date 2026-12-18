@@ -156,7 +156,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
 - [ ] G14 (Sonnet, Opus review) Realistic aging by player type
 - [ ] G11 (Opus design, Sonnet) Minutes shape growth
-- [ ] A1 (Sonnet) Assistant GM handles small stuff (+ any AU ideas Kenneth picks)
+- [ ] AGM (Sonnet) Assistant GM handles small stuff (+ the A1-A7 ideas Kenneth picks)
 - [ ] G15 (Sonnet, Haiku text) Living storylines
 - [ ] G13 (Opus) League eras
 - [ ] G12 (Sonnet, Haiku text) Season-end front office report

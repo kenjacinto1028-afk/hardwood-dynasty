@@ -7,7 +7,7 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## G11 Minutes shape growth (current; design `claude/g11-growth.md`)
-- [ ] G11.1 (Opus) Design: role, coach-system fit, summer league growth boost, player page line. Doc `claude/g11-growth.md`.
+- [x] G11.1 (Opus) Design: role, coach-system fit, summer league growth boost, player page line. Doc `claude/g11-growth.md`.
 - [ ] G11.2 (Sonnet) Engine: `GROW` + `growthRead` in src/league.js, season-end hook, summer league flag.
 - [ ] G11.3 (Sonnet) UI: player page growth line + How it works (src/app.js).
 - [ ] G11.4 (Sonnet) Checks: tools/g11-check.js, 10-season balance on vs off, f3-same G11=0 = main, browser-g11.

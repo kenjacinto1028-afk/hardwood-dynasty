@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Auto re-sign rules: A2 (Dec 18 2026)
+
+- Settings > Automation > **Staff re-signs by your rules** (off by default): when re-signing opens, your staff talks to expiring players who fit your rules and picks up team options the same way. Rules: who (starters / rotation / anyone worth his price), age limit, most per player as a share of the cap, payroll line to stay under this season and next (cap / tax line / hard cap), longest deal, always keep Core players.
+- Free agency > Overview panel: the rules, who was re-signed and who was left for you (with the reason). "Staff: …" news notes. AI teams unchanged. Cache v50.
+
 ## 3-year cap planner: G16 (Dec 18 2026)
 
 - Your team > Salary cap > **3-year cap planner**: signed salaries, dead money, planned re-signs and first-round pick holds for the next 3 seasons, with room under the cap, tax line, hard cap, open roster spots and "room for a max free agent?".

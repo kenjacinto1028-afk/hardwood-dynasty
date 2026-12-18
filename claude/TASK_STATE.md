@@ -252,7 +252,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - [x] G19.4 (Sonnet -> Haiku review) Checks: g19-check, balance on vs off (trades + payroll), browser screenshots
   - [x] G19.5 (Haiku) Cache, CHANGELOG, PROGRESS, PR
 - [x] G16 (Sonnet) 3-year cap planner. Done: league.js CPL/capPlan/cplEst/cplPicks, app.js capPlanPanel (Salary cap tab), tools/g16-check.js 12/12, browser-g16 ALL PASS, f3-same = main. Doc `claude/g16-planner.md`.
-- [ ] A2 (Opus) Auto re-sign rules
+- [x] A2 (Opus) Auto re-sign rules. Done: league.js RSR/rsRules/rsRuleWhy/autoResign (hook in startResign), app.js rsPanel + rsRulesHtml (FA overview), fx.js switch + rules; tools/a2-check.js 12/12, browser-a2 ALL PASS, a2-balance 2 seeds. Doc `claude/a2-resign-rules.md`.
 - [ ] G18 (Opus) Staff that matters
 - [ ] G22 (Opus) Owner reacts to big moves
 - [ ] G17 (Opus) GM career mode + G23 (Opus, Sonnet) coach mode trust both ways

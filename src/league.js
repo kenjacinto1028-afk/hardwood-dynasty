@@ -657,8 +657,10 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
     if (extra.eto && yrs >= 3) p.contract.eto = cs + clamp(Math.round(extra.eto), 1, yrs - 1) - 1;
     if (extra.gtd != null && extra.gtd < 1 && yrs >= 2) p.contract.gtd = extra.gtd;
     if (extra.role) p.contract.role = ROLE_BY[extra.role.k] ? { k: extra.role.k, v: ROLE_BY[extra.role.k].lo, br: [] } : { k: extra.role.k === 'min' ? 'min' : 'starter', v: extra.role.k === 'min' ? (extra.role.v || 24) : null, br: [] }; }   // v32b: a promised role (ROLES key) or the older starter / minutes promise
+  { const rp = extra && extra.ramp ? Math.sign(extra.ramp) : aiMade && type !== 'rookie' && RAMP.on ? rampAI(L, p, tid, yrs, amt) : 0;   // G7: rising / falling pay
+    if (rp && yrs >= 2 && amt > MINSAL + 1e-9) { const sc = rampSched(amt, yrs, rp); Object.assign(p.contract, { ramp: rp, sched: sc, s0: cs, amt: sc[0] }); } }
   try { p.contract.rl = extra && extra.role && ROLE_BY[extra.role.k] ? extra.role.k : rl0 || (extra && extra.rl) || expRole(L, L.teams[tid], p); } catch (e) { }   // v32b: the role he signed for
-  p.contracts.push({ s: cs, tid, amt, yrs, type, hg, opt: opt || null });
+  p.contracts.push({ s: cs, tid, amt, yrs, type, hg, opt: opt || null, ramp: p.contract.ramp || undefined });
   const joining = p.team !== tid;
   // free-agent signings can't be traded until the 25% mark of the next season (in-season signings: 14 days)
   p.noTrade = type === 'signing' && joining ? (L.phase === 'regular' ? { s: L.season, day: L.day + 14 } : { s: capSeason(L), day: -1 }) : null;
@@ -726,6 +728,7 @@ function release(L, p) {
   // Non-minimum deals stay on the cap as dead money until the deal ends, unless another team signs him
   if (p.contract && p.contract.exp >= cs && capHit(L, p, cs) > 0) { const c = p.contract, h = capHit(L, p, cs) - incCap(c);   // v26.1: a partial guarantee only owes that share of the final season
     if (c.gtd != null && c.gtd < 1) { if (c.exp > cs) t.dead.push({ amt: h, exp: c.exp - 1, name: p.name, pid: p.id, s: L.season }); t.dead.push({ amt: r1(h * c.gtd), exp: c.exp, from: c.exp, name: p.name, pid: p.id, s: L.season }); }
+    else if (c.ramp && c.sched && c.s0 != null) { for (let y = cs; y <= c.exp; y++) t.dead.push({ amt: r1(capHit(L, p, y) - incCap(c)), exp: y, from: y, name: p.name, pid: p.id, s: L.season }); }   // G7: each year's scheduled amount
     else t.dead.push({ amt: h, exp: c.exp, name: p.name, pid: p.id, s: L.season }); }
   p.tx.push({ s: L.season, t: `Released by ${t.abbr}` });
   logNews(L, flL(L, 'news.release', { team: t.abbr, name: p.name }), t.id, 'tx');
@@ -4607,7 +4610,7 @@ function financeGame(L, g) {
 }
 // v36a C: the season's scheduled amount (real yearly deals, v35a renegotiated raises), not the base amount
 function schedAmt(c, cs) { const a = c.sched && c.s0 != null ? c.sched[cs - c.s0] : null; return a != null ? a : c.amt; }
-function cashPayroll(L, t, cs) { cs = cs == null ? capSeason(L) : cs; let s = 0; for (const p of rosterOf(L, t)) if (p.contract && p.contract.exp >= cs) s += schedAmt(p.contract, cs); for (const d of t.dead || []) if (d.exp >= cs) s += d.amt; for (const fp of t.floorPaid || []) if (fp.s === cs) s += Math.min(fp.amt, Math.max(0, MINPAY - s)); return s; }
+function cashPayroll(L, t, cs) { cs = cs == null ? capSeason(L) : cs; let s = 0; for (const p of rosterOf(L, t)) if (p.contract && p.contract.exp >= cs) s += schedAmt(p.contract, cs); for (const d of t.dead || []) if (d.exp >= cs && (d.from == null || d.from <= cs)) s += d.amt; for (const fp of t.floorPaid || []) if (fp.s === cs) s += Math.min(fp.amt, Math.max(0, MINPAY - s)); return s; }
 const STAFF_BASE = { 3: 15, 2: 12, 1: 9.5 }, INTERIM_PAY = 0.5;
 // Owner's budget for the head coach, the scouting director and money still owed to fired staff (a hard limit on new hires)
 function staffBudgetFor(L, t) { return r1(clamp(rk(STAFF_BASE[t.market] + (t.owner ? t.owner.wealth * 0.1 : 0)) + Math.max(0, t.cash || 0) * 0.01, rk(7), rk(20))); }
@@ -7089,7 +7092,7 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
   if (extra.peek) return tk ? { talk: tkView(tk, up(need * (1 + tk.gap)), yrs, ag) } : {};
   const hg = (type === 're-sign' || type === 'extension') && p.draftTid === tid && amt >= mk(10);
   if (type === 'extension') { if (payroll(L, t, L.season + 1) + contractHit(amt, hg) > APRON + 1e-6 || !futFits(L, t, contractHit(amt, hg))) return { ok: false, msg: `That would put next season's payroll over the ${money(APRON)} hard cap.` }; }
-  else if (!canFit(L, t, amt, hg, type)) return { ok: false, msg: type === 're-sign' ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : V244.b2 && !MLE_REAL ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : `${t.abbr} can't fit that (payroll ${money(payroll(L, t))}${hg ? ', counting 90%' : ''}). Over the ${money(CAP)} cap you can only sign free agents with the mid-level exception (up to ${money(MLE)}, once a season, only while under the ${money(TAXLINE)} tax line${mleOpen(L, t) ? '' : '; already used this season'}) or at the minimum.` };
+  else if (!canFit(L, t, rampY1(amt, yrs, extra.ramp || 0), hg, type)) return { ok: false, msg: type === 're-sign' ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : V244.b2 && !MLE_REAL ? `That would put ${t.abbr} over the ${money(APRON)} hard cap (payroll ${money(payroll(L, t))}).` : `${t.abbr} can't fit that (payroll ${money(payroll(L, t))}${hg ? ', counting 90%' : ''}). Over the ${money(CAP)} cap you can only sign free agents with the mid-level exception (up to ${money(MLE)}, once a season, only while under the ${money(TAXLINE)} tax line${mleOpen(L, t) ? '' : '; already used this season'}) or at the minimum.` };
   if (MLE_REAL && type === 'signing' && tid === L.user && extra && extra.mle === false && !extra.quote && contractHit(amt, hg) > 0 && payroll(L, t) + contractHit(amt, hg) > CAP + 1e-6) return { ok: false, msg: `Over the ${money(CAP)} cap this deal needs your mid-level exception: tick "Use mid-level", or offer the minimum.` };   // v32g
   if (type === 'signing' && t.roster.length >= 15 && !(L.phase === 'regular' && false)) return { ok: false, msg: `${t.abbr} already have 15 players. Release someone first.` };
   if (amt + incVal + 0.01 >= need || (p.ask <= MINSAL + 1e-6 && amt >= MINSAL)) {
@@ -7098,7 +7101,7 @@ function negotiate(L, pid, amt, yrs, tid, type, opt, extra) {
     if (type === 'signing' && tid === L.user && !extra.noOwner) { const oc = ownerCheck(L, amt, 0); if (!oc.ok) { if (oc.ask && extra.ownerPromise) promise = true; else return { ok: false, owner: oc, msg: oc.msg }; } }
     const yy = yrs, oo = opt;   // v32a: he accepts exactly the years offered (before, a deal under 80% of his value was silently cut to 1 year: 4-yr rookie extension, 2-yr minimum). He accepts, counters or refuses; never shortens
     const mleHit = contractHit(amt, false), mleP = payroll(L, t), mleOK = type === 'signing' && mleOpen(L, t) && mleHit > 0 && mleHit <= MLE + 1e-6 && mleP < TAXLINE && mleP + mleHit > CAP + 1e-6;   // v32d
-    const ex = { mle: tid === L.user ? (mleOK && extra.mle !== false) : null, inc: inc || 0, incK: extra.incK || 'gp', ntc: !!extra.ntc, incs: extra.incs || null, kick: extra.kick || 0, eto: extra.eto || null, gtd: extra.gtd != null ? extra.gtd : null, role: extra.role || null };
+    const ex = { mle: tid === L.user ? (mleOK && extra.mle !== false) : null, inc: inc || 0, incK: extra.incK || 'gp', ntc: !!extra.ntc, incs: extra.incs || null, kick: extra.kick || 0, eto: extra.eto || null, gtd: extra.gtd != null ? extra.gtd : null, role: extra.role || null, ramp: extra.ramp || 0 };
     if (type === 'extension') { p.ext = { amt, yrs: yy, hg, opt: oo, x: ex }; p.ask = null; p.tx.push({ s: L.season, t: `Signed an extension with ${t.abbr}: ${yy} yr, ${money(amt)}/yr from next season` }); logNews(L, `${t.abbr} extended ${p.name}: ${yy} yr, ${money(amt)}/yr`, tid, 'tx'); }
     else { signContract(L, p, tid, amt, yy, type, oo, ex); if (type === 're-sign') L.resign = L.resign.filter(id => id !== pid); if (promise) acceptOwnerGoal(L); }
     if (agOn(L, tid)) { agSigned(L, p, tid, type); if (type === 'extension') agBump(L, ag, 'extension', 3, pid); }
@@ -7597,6 +7600,7 @@ function startNewSeason(L) {
     if (t.id === L.user && t.scoutAssign.length < before) logNews(L, `Last season's scouting assignments have expired. Set them again if you still want them.`, L.user, 'team');
   }
   for (const t of L.teams) if (t.id !== L.user && t.coach) slAdapt(L, t);   // v27 K1: AI coaches lean their sliders toward their roster each summer
+  for (const p of active(L)) if (p.contract && p.contract.ramp) rampSync(L, p);   // G7
   if (L.nba && typeof nbaSchedAmt === 'function') for (const p of active(L)) { nbaSchedAmt(L, p); if (p.uf) { p.uf = 1 + (p.uf - 1) * 0.75; if (Math.abs(p.uf - 1) < 0.03) delete p.uf; } if (p.rmb) { p.rmb *= 0.75; if (Math.abs(p.rmb) < 0.5) delete p.rmb; } }   // R1: real usage fades
   L.day = 0; L.games = []; L.po = null; L.offSummary = null; L.draftOrder = null; L.faDay = null;
   try { pruneSave(L); } catch (e) { }   // v32h
@@ -9192,6 +9196,7 @@ function aiClauses(L, p, tid, yrs) {
 function applyKicker(L, p) {
   const c = p.contract; if (!c || !(c.kick > 0) || c.kicked) return;
   const was = c.amt; c.amt = r1(Math.min(Math.max(c.amt, maxFor(p)), c.amt * (1 + c.kick))); c.kicked = true;
+  if (c.sched && c.s0 != null && c.amt > was) { const k = c.amt / was, cs = capSeason(L); for (let i = 0; i < c.sched.length; i++) if (c.s0 + i >= cs && c.sched[i] != null) c.sched[i] = r1(c.sched[i] * k); }   // G7: a scheduled deal rises too (the cap hit reads the schedule)
   if (c.amt > was) { p.tx.push({ s: L.season, t: `Trade kicker: ${money(was)} → ${money(c.amt)}/yr` }); if (p.team === L.user || c.amt - was >= 1) logNews(L, `${p.name}'s trade kicker raised his salary to ${money(c.amt)}/yr`, p.team, 'tx'); }
 }
 function etoDecide(L) {
@@ -9234,6 +9239,7 @@ function clauseMult(L, p, t, yrs, ex) {
   let m = 1;
   if (ex.kick > 0) m *= 1 - 0.4 * Math.min(KICK_MAX, ex.kick);
   if (ex.eto && yrs >= 3) m *= 0.96;
+  if (ex.ramp) m *= rampMult(p, yrs, Math.sign(ex.ramp));   // G7
   if (ex.gtd != null && ex.gtd < 1 && yrs >= 2) m *= 1 + 0.06 * (1 - ex.gtd);
   if (ex.role && ROLE_BY[ex.role.k]) {   // v32b: a promised role vs the role he'd get anyway: a bigger one he takes less for, a smaller one he wants paid for
     const d = roleMid(ex.role.k) - roleMid(expRole(L, t, p)), w = clamp(1 - 0.5 * twp(p, 'mon') + 0.3 * twp(p, 'win'), 0.4, 1.4) * (p.age <= 30 ? 1 : 0.7);
@@ -9305,6 +9311,23 @@ function tpePost(L, pre) {
     }
   }
 }
+
+// ===================== G7: rising / falling pay =====================
+// A 2+ year deal can rise (+5% of year one each year) or fall (-5%); the average per year stays the agreed amount. Stored like real
+// yearly deals (c.sched, c.s0) plus c.ramp (+1 / -1); c.amt = this season's amount (rampSync each new season). Falling = more money now:
+// he takes ~1.5% less; rising = he asks ~1.5% more (32+: twice that). AI: win-now teams go rising on 3+ year deals, rebuilders falling.
+const RAMP = { on: true, step: 0.05, ask: 0.015, ai: 0.35 };
+function rampSched(amt, yrs, dir) { const f = []; for (let i = 0; i < yrs; i++) f.push(1 + dir * RAMP.step * i); const m = f.reduce((a, x) => a + x, 0) / yrs; return f.map(x => r1(Math.max(MINSAL, amt * x / m))); }
+const rampY1 = (amt, yrs, dir) => dir && yrs >= 2 && amt > MINSAL + 1e-9 ? rampSched(amt, yrs, dir)[0] : amt;
+function rampSync(L, p) { const c = p.contract; if (!c || !c.ramp || !c.sched || c.s0 == null) return; const i = L.season - c.s0; if (i >= 0 && i < c.sched.length) c.amt = c.sched[i]; }
+function rampAI(L, p, tid, yrs, amt) {
+  if (!RAMP.on || yrs < 3 || amt < mk(4) || R() > RAMP.ai) return 0;
+  const t = L.teams[tid], win = t.mode === 'contend' || t.status === 'push' || t.status === 'allin' || (t.fo && t.fo.style === 'win'), reb = t.mode === 'rebuild' || t.mode === 'tank';
+  if (reb && p.age >= 27 && payNoFloor(L, t, capSeason(L)) + rampY1(amt, yrs, -1) + mk(1) <= CAP) return -1;   // easier to trade later; only with room (year one is higher)
+  return win || !reb ? 1 : 0;
+}
+const rampMult = (p, yrs, dir) => !dir || yrs < 2 ? 1 : 1 + dir * RAMP.ask * (dir > 0 && p.age >= 32 ? 2 : 1);
+function rampTxt(c) { return c && c.ramp ? (c.ramp > 0 ? 'Rising pay' : 'Falling pay') : ''; }
 
 // v26.1: preseason odds when a season starts
 { const f0 = startNewSeason; startNewSeason = function (L) { const r = f0(L); try { seasonOdds(L, true); } catch (e) { } return r; }; }

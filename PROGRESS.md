@@ -1,5 +1,8 @@
 # PBL progress
 
+## Draft board autopilot + free agent shortlist, A3 + A9 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
+- [x] Optional switches: scouts draft for you through Sim draft and settle your picks after; scouting director's free agent shortlist (director skill shapes the reads). Settings > Automation, FA Overview panel. Cache v47. Installer not touched.
+
 ## Coach runs lineup and minutes, A1 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
 - [x] Optional switch: coach rests players on back-to-backs and clears stale lineup picks (chart / starters with a player out 10+ games or gone); your picks still win. Settings > Automation + lineup panel. Cache v46. Installer not touched.
 

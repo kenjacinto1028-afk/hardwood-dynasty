@@ -1,5 +1,10 @@
 # PBL progress
 
+## Draft night deals + free agency grades + expansion draft, G19 + G20 + G24 (Opus design + engine, Sonnet build, Haiku docs, Dec 18 2026)
+- [x] AI teams move up, move down and trade out on draft night (~3 deals a 16-team draft, was 0), with pick swaps and protected future 1sts; your pick also gets future-pick offers. Draft > Overview panel.
+- [x] A-F grades on signings and re-signs above the minimum (Roster moves, contract history) and a free agency day-1 recap (FA > Overview, news).
+- [x] Expansion draft: AI teams protect and new teams pick by team value (needs, status, GM type, coach fit), each pick with a reason. Cache v48. Installer not touched.
+
 ## Draft board autopilot + free agent shortlist, A3 + A9 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
 - [x] Optional switches: scouts draft for you through Sim draft and settle your picks after; scouting director's free agent shortlist (director skill shapes the reads). Settings > Automation, FA Overview panel. Cache v47. Installer not touched.
 

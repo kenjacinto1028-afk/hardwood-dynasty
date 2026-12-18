@@ -2,6 +2,12 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Weekly front office digest: A6 (Dec 18 2026)
+
+- Settings > Automation > **Weekly front office digest** (off by default): one popup a week with results, new injuries, trade offers waiting (grade for you, "Big" tag), calls your staff turned down, rumors, coach mood, staff moves, big games and open to-do items.
+- With it on, small trade offers and starter injuries wait for the digest instead of stopping the sim. Big offers, trade requests, locker room issues, meetings and deadline reminders still stop it.
+- Sim ▾ > Front office digest opens it any time. Replaces the multi-game sim summary while on. How it works updated. Cache v45.
+
 ## Automation quick wins: A7, A4, A5, A8, G25 (Dec 18 2026)
 
 - Settings > Automation (each optional, off by default): **Auto roster fill** signs the best minimum-deal free agents when your roster drops under 13 and fills empty two-way slots; **Coach runs training** lets your coach set and update every training focus; **Trade call filter** turns down offers graded D or F for you (or anything under B). Bids on a player you shop always reach you.

@@ -1,5 +1,8 @@
 # PBL progress
 
+## Weekly front office digest, A6 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
+- [x] One weekly popup (results, injuries, offers, rumors, coach mood, staff moves, big games, to-do); small offers and starter injuries wait for it. Settings > Automation. Cache v45. Installer not touched.
+
 ## Automation quick wins, A7 + A4 + A5 + A8 + G25 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
 - [x] Auto roster fill + two-way slots, coach runs training, trade call filter, smart sim stops (big offers, trade requests, starter injuries), to-do items for coach trust / trade requests / trading block. Settings > Automation. Cache v44. Installer not touched.
 

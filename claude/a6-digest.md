@@ -34,3 +34,13 @@ One summary a week instead of many small popups. Optional switch, off by default
 
 ## 4. Steps (TASK_STATE.md)
 D.1 design (Opus) · D.2 engine + `tools/a6-check.js` (Sonnet) · D.3 UI + browser check + screenshots (Sonnet, Haiku text) · D.4 checks: f3-same, a-check, sim stops on vs off (Sonnet) · D.5 cache, CHANGELOG, roadmap, PROGRESS, PR (Haiku)
+
+## 5. Results (Dec 18, `tools/a6-balance.js`, PBL16 franchise, seed 21, 5 seasons, your team idle with fill + call filter on)
+| Run | Trades / season | Avg payroll | Sim stops for offers / injuries a season | Digests a season |
+|---|---|---|---|---|
+| digest off | 17.8 | 163.3 | 11 | 0 |
+| digest on | 17.8 | 163.3 | 10 | 21.8 |
+
+- Same league both ways (identical trades and payroll every season): the digest only reads, it never changes the sim.
+- Stops drop only a little here because the call filter already turns down most weak calls and an idle team gets few offers; a real player shopping players will see more offers wait for the digest.
+- `tools/f3-same.js` = main (b5388519...). `tools/a6-check.js` 11/11, `tools/a-check.js` 12/12, `tools/browser-a6.js` ALL PASS, text lint PASS.

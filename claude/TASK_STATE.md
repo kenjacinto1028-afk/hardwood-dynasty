@@ -12,8 +12,10 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
   - Done: src/league.js A6 block (dgBase resets lazily on a new season, before each sim); tools/a6-check.js 11/11.
 - [x] D.3 (Sonnet, Haiku text) UI: Settings switch, quiet offers / injury stops, `digestDialog` replaces sim summary, sim-menu "Open digest", How it works; `tools/browser-a6.js` + screenshots.
   - Done: src/app.js (digestDialog, interruptKind quiet stops, afterRun, Sim ▾ > Front office digest, How it works), src/fx.js switch; tools/browser-a6.js ALL PASS (1280 + 390), shots in project-files/screenshots/a6/.
-- [ ] D.4 (Sonnet) Checks: a6-check, a-check, f3-same = main, franchise sim stops on vs off.
-- [ ] D.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.
+- [x] D.4 (Sonnet) Checks: a6-check, a-check, f3-same = main, franchise sim stops on vs off.
+  - Done: tools/a6-balance.js 5 seasons on vs off: identical trades (17.8) and payroll (163.3), stops 11 -> 10, ~22 digests; f3-same b5388519 = main; a6 11/11, a 12/12. Results in design doc section 5.
+- [x] D.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.
+  - Done: sw v45, CHANGELOG, PROGRESS, roadmap A6 built. PR open for Kenneth.
 
 ## A7 + A4 + A5 + A8 + G25 Automation quick wins (done; design `claude/a-quick-wins.md`)
 - [x] A.1 (Opus) Design: switches, rules, staff note. Doc `claude/a-quick-wins.md`.
@@ -216,7 +218,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G14 (Sonnet, Opus review) Realistic aging by player type (PR 71 merged)
 - [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR 72 merged)
 - [x] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
-- [ ] A6 (Haiku) Weekly front office digest
+- [x] A6 (Haiku) Weekly front office digest
 - [ ] A1 (Sonnet) Auto lineup and minutes
 - [ ] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
 - [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades; G24 (Sonnet) expansion draft

@@ -9,7 +9,7 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 ## A7 + A4 + A5 + A8 + G25 Automation quick wins (current; design `claude/a-quick-wins.md`)
 - [x] A.1 (Opus) Design: switches, rules, staff note. Doc `claude/a-quick-wins.md`.
 - [x] A.2 (Sonnet) Engine: `AUTO` block in src/league.js (autoRoster, autoTrainSet, callScreen, bigOffer, autoAlert / injAlert, autoDay); hooks in afterDay, faDay end, startNewSeason, srAsk, injuries, trainSync. `tools/a-check.js` 12/12.
-- [ ] A.3 (Sonnet, Haiku text) UI: Settings > Automation + new stops (src/fx.js), interruptKind + alert popup, to-do items (src/app.js).
+- [x] A.3 (Sonnet, Haiku text) UI: Settings > Automation + 3 stops (src/fx.js); alert popup, big-offer stop, G25 to-do items, training switch, Trades call-filter line, How it works (src/app.js). `tools/browser-auto.js` ALL PASS.
 - [ ] A.4 (Sonnet) tools/a-check.js, franchise sim on vs off (trades, payroll), f3-same = main, browser screenshots.
 - [ ] A.5 (Haiku) Cache, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
 

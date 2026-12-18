@@ -205,6 +205,7 @@
     ${ck('draftTimer', 'Auto-pick when your draft clock runs out', 'Off: the clock is just for fun')}
     ${ck('stories', 'Story popups', 'Illustrated story cards for big moments: rivalries, injuries, streaks, press conferences')}
     ${gameHtml()}
+    ${autoHtml()}
     ${stopHtml()}
     ${installHtml()}
     <div class="row" style="margin-top:14px;gap:8px"><button class="primary" id="fx-done">Done</button><button id="fx-reset">Reset to default</button><button id="fx-demo">Preview a win</button></div>`;
@@ -212,6 +213,9 @@
   // I2: every "stop the sim for this" switch in one place. These are saved with the league (L.pause*), not with the sound / animation settings.
   const STOPS = [
     ['pauseOffers', 'Trade offers for you', 'New offers wait on the Trades page instead', L => L.pauseOffers !== false, (L, v) => { L.pauseOffers = v ? true : false; }],
+    ['offBig', 'Only big trade offers', 'Stop only when an offer has one of your top 5 players or a first-round pick in it, or brings back a player as good as your 5th best', L => L.pauseOffers === 'big', (L, v) => { L.pauseOffers = v ? 'big' : true; }],
+    ['pauseSreq', 'A player asks for a trade', 'One of your players asks out (star trade requests)', L => L.pauseSreq !== false, (L, v) => { L.pauseSreq = !!v; }],
+    ['pauseInj', 'Starter injured', 'One of your top 5 players is out 10+ games', L => L.pauseInj !== false, (L, v) => { L.pauseInj = !!v; }],
     ['pauseIv', 'Interviews', 'Open interview questions wait for you', L => L.pauseIv !== false, (L, v) => { L.pauseIv = v ? true : false; }],
     ['pauseDrama', 'Locker room issues', 'Issues settle themselves after a week', L => L.pauseDrama !== false, (L, v) => { L.pauseDrama = v ? true : false; }],
     ['pauseMtg', 'Player meeting requests', 'A player asks to talk to you', L => L.pauseMtg !== false, (L, v) => { L.pauseMtg = v ? true : false; }],
@@ -244,6 +248,18 @@
     <label class="fx-ck"><input type="checkbox" id="fx-mt" ${L.moneyT ? 'checked' : ''}> <span>Show past money in today's dollars<br><span class="muted" style="font-size:12px">Finance history and contract history. Current numbers always show as they are.</span></span></label>` : ''}
     <div class="row" style="gap:8px"><button class="sm" id="fx-tour">Take the tour</button><span class="muted" style="font-size:12px">A quick guide to the main buttons.</span></div>`;
   }
+  // A7 / A8 / A5: automation (saved with the league). Each is optional; you can always override.
+  function autoHtml() {
+    const L = window.PBL && window.PBL.L; if (!L || L.user == null || L.mode !== 'team' || typeof autoRoster !== 'function') return '';
+    const cf = L.callFilter || 0, b = (k, t, ti) => `<button class="sm ${cf === k ? 'primary' : ''}" data-fxcall="${k}" title="${ti}">${t}</button>`;
+    const log = (L.autoLog || []).slice(0, 5), esc = window.PBL.esc;
+    return `<h3 style="margin-top:14px">Automation</h3><p class="muted" style="font-size:12px;margin:0 0 6px">Your staff handles these for you. Every move shows in News as "Staff: …".</p>
+    <label class="fx-ck"><input type="checkbox" data-fxauto="autoFill" ${L.autoFill ? 'checked' : ''}><span><strong>Auto roster fill</strong><br><span class="muted" style="font-size:12px">Fills empty spots to 13 with the best minimum-deal free agents, and empty two-way slots, when free agency closes and during the season</span></span></label>
+    <label class="fx-ck"><input type="checkbox" data-fxauto="autoTrain" ${L.autoTrain ? 'checked' : ''}><span><strong>Coach runs training</strong><br><span class="muted" style="font-size:12px">Your coach sets every player's training focus and updates it each summer. You can still change one</span></span></label>
+    <div class="fx-row"><span>Trade call filter</span><span class="seg">${b(0, 'Off', 'Every offer reaches you')}${b(1, 'C or better', 'Your staff turns down offers graded D or F for you')}${b(2, 'B or better', 'Only good offers reach you')}</span></div>
+    <p class="muted" style="font-size:12px;margin:0 0 6px">Low-value AI calls are turned down for you, graded for your side like trade grades. Bids on a player you are shopping always reach you.</p>
+    ${log.length ? `<details class="fx-autolog"><summary class="muted" style="font-size:12px;cursor:pointer">Recent staff moves (${log.length})</summary>${log.map(x => `<div style="font-size:12px;margin:3px 0">${esc(x.t.charAt(0).toUpperCase() + x.t.slice(1))}</div>`).join('')}</details>` : ''}`;
+  }
   function stopHtml() {
     const L = window.PBL && window.PBL.L; if (!L || L.user == null) return '';
     return `<h3 style="margin-top:14px">Stop the sim for…</h3><p class="muted" style="font-size:12px;margin:0 0 6px">Checked = the sim stops and asks you. Unchecked = it keeps going (things wait for you on their page). Your roster being over 15 players always stops it.</p>${STOPS.map(([k, t, d, get]) => { let on = true; try { on = get(L); } catch (e) { } return `<label class="fx-ck"><input type="checkbox" data-stop="${k}" ${on ? 'checked' : ''}><span><strong>${t}</strong><br><span class="muted" style="font-size:12px">${d}</span></span></label>`; }).join('')}${L.teams && L.teams[L.user] ? `<label class="fx-ck"><input type="checkbox" data-cgpause="1" ${L.teams[L.user].cgPause ? 'checked' : ''}><span><strong>Pause at quarter breaks and clutch time</strong><br><span class="muted" style="font-size:12px">Live games you coach: the game stops and opens the huddle (F2)</span></span></label>` : ''}`;
@@ -264,13 +280,15 @@
       const mv = m.querySelector('#fx-mvol');
       mv.oninput = () => { S.mvol = +mv.value / 100; m.querySelector('#fx-mvolv').textContent = mv.value + '%'; saveS(); };
       const ib = m.querySelector('#fx-install'); if (ib) ib.onclick = () => { const e = installEv; installEv = null; if (e) { e.prompt(); e.userChoice.finally(draw); } };
-      m.querySelectorAll('[data-stop]').forEach(c => c.onchange = () => { const L = window.PBL.L, d = STOPS.find(x => x[0] === c.dataset.stop); if (!L || !d) return; d[4](L, c.checked); try { window.PBL.save(); } catch (e) { } });
+      m.querySelectorAll('[data-stop]').forEach(c => c.onchange = () => { const L = window.PBL.L, d = STOPS.find(x => x[0] === c.dataset.stop); if (!L || !d) return; d[4](L, c.checked); try { window.PBL.save(); } catch (e) { } if (/^(offBig|pauseOffers)$/.test(c.dataset.stop)) draw(); });
       m.querySelectorAll('[data-fxc]').forEach(c => c.onchange = () => { S[c.dataset.fxc] = c.checked; saveS(); });
       m.querySelectorAll('[data-fxs]').forEach(b => b.onclick = () => { S.speed = b.dataset.fxs; saveS(); draw(); });
       m.querySelectorAll('[data-fxt]').forEach(b => b.onclick = () => sfx(b.dataset.fxt));
       m.querySelectorAll('[data-fxecon]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; econMode(L, b.dataset.fxecon); try { window.PBL.save(); } catch (e) { } draw(); });
       { const b = m.querySelector('#fx-blur'); if (b) b.onclick = () => { if (b.dataset.sure !== '1') { b.dataset.sure = '1'; b.textContent = 'Turn off for good?'; b.classList.add('primary'); return; } const L = window.PBL.L; if (L) { L.blur = 0; try { window.PBL.save(); window.PBL.render(); } catch (e) { } } draw(); }; }
       { const c = m.querySelector('#fx-mt'); if (c) c.onchange = () => { const L = window.PBL.L; if (L) { L.moneyT = c.checked; try { window.PBL.save(); window.PBL.render(); } catch (e) { } } }; }
+      m.querySelectorAll('[data-fxauto]').forEach(c => c.onchange = () => { const L = window.PBL.L; if (!L) return; L[c.dataset.fxauto] = c.checked; try { if (c.checked && c.dataset.fxauto === 'autoTrain') autoTrainSet(L, true); if (c.checked && c.dataset.fxauto === 'autoFill' && !L.auto) autoRoster(L); window.PBL.save(); window.PBL.render(); } catch (e) { } draw(); });
+      m.querySelectorAll('[data-fxcall]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; L.callFilter = +b.dataset.fxcall; try { window.PBL.save(); window.PBL.render(); } catch (e) { } draw(); });
       m.querySelectorAll('[data-fxdiff]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; L.diff = b.dataset.fxdiff; try { window.PBL.save(); } catch (e) { } draw(); });
       const pt = m.querySelector('#fx-ptot'); if (pt && window.PBL.playTotal) window.PBL.playTotal().then(v => { pt.textContent = window.PBL.fmtPlay(v); }).catch(() => { });
       const tb = m.querySelector('#fx-tour'); if (tb) tb.onclick = () => { close(); if (window.PB) PB.tour(true); };

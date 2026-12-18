@@ -7643,6 +7643,7 @@ function callScreen(L) {
     if (ok.includes(g)) return true;
     out.push([o, g]); return false;
   });
+  if (out.length) { const c = L.callN && L.callN.s === L.season ? L.callN : (L.callN = { s: L.season, n: 0 }); c.n += out.length; }
   for (const [o, g] of out) autoNote(L, `turned down ${L.teams[o.a === L.user ? o.b : o.a].abbr}'s trade call (grade ${g} for you): they wanted ${describe(L, o.a === L.user ? o.aGive : o.bGive)}`, 'call');
   return out.length;
 }

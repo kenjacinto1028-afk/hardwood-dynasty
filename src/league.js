@@ -7962,7 +7962,7 @@ function hireCoach(L, tid, coachId, silent, yrs) {
 }
 // ---------- G4: your coach has a say (claude/g4-coach-say.md) ----------
 // G4: CSAY.on=false = the old game (every hook is guarded, no extra R()). Trust lives on the coach (c.say); AI coaches keep t.cgt (trust with their GM).
-const CSAY = { on: true, start: 60, low: 30, lowWeeks: 4, leakP: 0.3, askDays: 7, faAskDay: 10, drift: 0.3, mid: 55 };
+const CSAY = { on: true, start: 60, low: 30, lowWeeks: 4, leakP: 0.3, askDays: 7, faAskDay: 10, drift: 0.3, mid: 55, effK: 0.0012 };   // G4.5: shot make per effort point (0.0005 gave ~0.2 pts a game at -6, 0.0015 ~2.4; 0.0012 ~2-3 wins a season)
 // G4: your team's coach says things only when you are the GM of a team with a human-free coach chair
 const csOk = L => CSAY.on && L.user != null && L.mode !== 'coach' && L.mode !== 'commish' && !!L.teams[L.user] && !L.teams[L.user].coach.user;
 function csOf(L) { const c = L.teams[L.user].coach; return c.say = c.say || { v: CSAY.start, s: L.season, log: [], ask: null, stay: null, out: false, low: 0, eff: 0 }; }

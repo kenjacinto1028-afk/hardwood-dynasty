@@ -2354,7 +2354,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
             if (off.isHome && off.run >= F2.crowdRun) pm += F2.crowd;
             if (clutchTime) { pm += F2.clutchK * (playoff ? F2.clutchPo : 1) * (((shooter.iq || 58) - 58) / 40 + ((shooter.tcl || 55) - 55) / 50); if (playoff && !off.isHome) pm -= F2.roadPo; }
             if (off.isHome) pm += 0.008 + ((off.t.hype == null ? 50 : off.t.hype) - 50) * 0.0001;   // a hyped crowd helps a little
-            pm += (off.coach.ro + off.ce - 60) * 0.0005 - (def.coach.rd + def.ce - 60) * 0.0005;   // G4: a checked-out or bought-in coach (c.say.eff)
+            pm += (off.coach.ro - 60) * 0.0005 - (def.coach.rd - 60) * 0.0005 + (off.ce - def.ce) * CSAY.effK;   // G4: a checked-out or bought-in coach (c.say.eff)
             { const dd = slD(def.coach); pm += (inside ? -SL_FX.help.rimMk * dd.help : type === 'tp' ? SL_FX.help.tpMk * dd.help : 0) + SL_FX.gamble.mk * Math.max(0, dd.gamble) + SL_FX.ball.defIso * Math.max(0, -dd.ball); if (quarter >= 4) pm += SL_FX.depth.q4 * (slDep(off.coach) - slDep(def.coach)); }   // v27 K2: pack the paint vs run off the line; gambling breakdowns; iso teams' role players drift on defense
             if (playoff) { pm -= PHY.shot; if (inside) pm += (shooter.str - defender.str) * PHY.str; }
             const dEff = ENG.slope * (type === 'mid' ? -(perD - 58) * 0.0025 : type === 'tp' ? -(perD - 58) * 0.0022 : -0.4 * ((0.4 * eff(def, defender, 'pdf', true) + 0.2 * eff(def, defender, 'blk', true) + 0.15 * defender.str + 0.15 * (60 + z.h * 10) + 0.1 * defender.iq - dLoad) - 55) * (type === 'dunk' ? 0.0022 : 0.0035)) - (contest - 1) * 0.15;

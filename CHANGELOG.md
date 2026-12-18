@@ -2,6 +2,21 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G10 Star trades + pick deals (Dec 18 2026)
+
+- Stars (78+) now move about 1-2 times a season, like the real league (before: almost never, because every star was protected).
+- Star trade requests: an unhappy star on a losing or rebuilding team asks out and names 2-3 teams he likes. Each week it drags on, his team's price drops. Teams he named pay more; others pay less.
+- "Won't re-sign": a star in the last year of his deal can tell his team he'll test free agency. They trade him or lose him (you can't re-sign yours once he says it).
+- Timeline: rebuilding teams listen to offers for stars aged 28+.
+- Consolidation deals: contenders offer 2-3 good players plus picks for one star.
+- Protected picks and pick swaps: AI teams protect about half the 1sts they trade and use swaps to close gaps; AI GMs can counter your offer by asking for a pick swap.
+- Pick swaps show up in about 6 AI trades a season, added to deals that already happen (no extra trades).
+- Sign-and-trade: a good player leaving in free agency can be signed-and-traded to the team he picked, so his old team gets something back (new team must end under the hard cap).
+- Trade grades and reactions: every trade saves an A-F grade per team (a bug had stopped this for AI trades), the media grades big deals, fans react, and the star says if he got his wish. Grade pills on Completed trades.
+- New: Trades > Market > Star watch, "Asked out" / "Won't re-sign" / "Timeline" pills, How it works sections.
+- Fixed: a rare crash when every bid in a bidding war was worth nothing to the seller.
+- Cache v36. Installer not touched.
+
 ## G3 + G9 New trade engine (Dec 17 2026)
 
 - No trade quota anymore. Each AI team has a plan: a wish list (what it needs) and a for-sale list, and trades come from matches. Pressure makes teams eager (injury to a key player, losing streak, owner hot seat, a player asking out, tax bill, star about to walk); calm teams sit still. Busy times: trade window opening, deadline rush, start of free agency.

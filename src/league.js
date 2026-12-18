@@ -4070,7 +4070,7 @@ const PRO_FOG = { on: true, ai: true, max: 6, valK: 0.5 };
 // players and the AI's own players too. Misses are bigger than the normal fog (k), smaller for your own players (own, tighter each
 // season with you), and reads drift toward box-score production (statW of the gap, max statMax): a fluke 20 / 10 season reads high.
 // AI teams trade and bid on their own reads (playerTV, proValK), so they can overpay too. True ratings still run the games.
-const BLUR = { k: 1.6, own: 0.55, yr: 0.1, max: 10, sdMax: 7, statW: 0.45, statMax: 7, ownStat: 0.6, valMin: 0.7, valMax: 1.4 };
+const BLUR = { k: 1.6, own: 0.55, yr: 0.1, max: 10, sdMax: 7, statW: 0.3, statMax: 6, ownStat: 0.6, valMin: 0.7, valMax: 1.4 };
 const blurOn = L => !!(L && L.blur);
 let BLUR_FIT = null;
 // production per game (game score): this season's games blended with his last full season (this season counts fully after 30 games)
@@ -4145,7 +4145,8 @@ function proReport(L, tid, p) {
   if (tid === L.user && isWatched(L, p)) why.push('on the watch list');
   const seen = (p.hist || []).filter(h => h.rs && h.rs.gp >= 10).length; if (seen === 0) why.push('little league film'); else if (seen >= 4) why.push('a long track record');
   if (p.abroad || p.club) why.push('playing abroad');
-  return { ovr: o, lo: Math.max(25, o - w), hi: Math.min(99, o + w), sd, role, conf, why, strengths: reads.slice(0, 2).filter(r => r.v > 2).map(r => r.n), concerns: reads.slice(-2).filter(r => r.v < -2).map(r => r.n).reverse(), by: sc ? sc.name : null };
+  let stat = 0; if (blurOn(L)) { if (p.team === tid) why.unshift('he plays for us'); stat = Math.round(blurPull(L, p) * (p.team === tid ? BLUR.ownStat : 1)); if (stat >= 2) why.push('his numbers push our read up'); else if (stat <= -2) why.push('his numbers pull our read down'); }   // H1
+  return { stat, ovr: o, lo: Math.max(25, o - w), hi: Math.min(99, o + w), sd, role, conf, why, strengths: reads.slice(0, 2).filter(r => r.v > 2).map(r => r.n), concerns: reads.slice(-2).filter(r => r.v < -2).map(r => r.n).reverse(), by: sc ? sc.name : null };
 }
 // v34: how the mocks and your board did: for each draft class two or more seasons back, the rank correlation of each list (three outlets,
 // consensus, your board, the real draft order) with peak OVR so far, and how many of each list's top 10 are top 10 by peak
@@ -4299,7 +4300,7 @@ function teamPotEst(L, tid, p) {
   const bias = sc && sc.bias && p.prospect && biasMatch(sc.bias, p) ? 2.5 * tf : 0;
   // a fixed read on the player plus a part that changes each season as he's seen more
   const err = clamp((0.75 * hgauss(p.id, tid * 131 + 7) + 0.66 * hgauss(p.id, tid * 131 + 7 + 1009 * L.season)) * s, -DIR_MAXERR, DIR_MAXERR);
-  return { est: Math.round(clamp(p.pot + err + bias, ovrRead(L, tid, p), 99)), sd: Math.max(1, Math.round(s)) };
+  return { est: Math.round(clamp(p.pot + err + bias, blurOn(L) ? teamOvr(L, tid, p) : ovrRead(L, tid, p), 99)), sd: Math.max(1, Math.round(s)) };
 }
 // Director's board for a draft class: his potential read, current level, and the team's needs
 // v25.1: youth in boards and mocks, by draft-day age: a little per year under 21, and a steeper drop for 23-24

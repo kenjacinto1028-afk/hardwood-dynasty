@@ -32,3 +32,16 @@ Checked once a day in the regular season (`autoDay`) and before each game day. N
 | L.3 UI: Settings, lineup panel, chart note, help text | Sonnet (Haiku for text) |
 | L.4 Checks: f3-same, a-check, a6-check, 5-season franchise sim on vs off | Sonnet |
 | L.5 Screenshots, cache bump, CHANGELOG, PR | Haiku |
+
+## 5. Results (Dec 18, `tools/a1-balance.js`, PBL16 franchise, 5 seasons, your team idle with a lineup + chart picked once each season)
+| Run | Trades / season | Avg payroll | Rests a season (your team) | Coach clean-ups a season | Games your chart used a stand-in |
+|---|---|---|---|---|---|
+| off, seed 21 | 19.2 | 162.9 | 0 | 0 | 41.6 |
+| on, seed 21 | 22.2 | 165.9 | 1.2 | 1.4 | 25.4 |
+| off, seed 22 | 23.2 | 161.7 | 0 | 0 | 45.6 |
+| on, seed 22 | 21.4 | 161.1 | 1.4 | 0.8 | 25.8 |
+
+- Trades +16% / -8% by seed (average 21.2 vs 21.8): noise, no direction. Payroll within 2%.
+- Stale charts get cleared: games where one stand-in played a missing player's blocks drop ~40%.
+- Rests are few in PBL16 because only 64+ players can rest (same rule as AI teams).
+- `tools/f3-same.js` = main (b5388519...): commissioner sims unchanged. a1-check 9/9, a-check 12/12, a6-check 11/11, browser-a1 ALL PASS.

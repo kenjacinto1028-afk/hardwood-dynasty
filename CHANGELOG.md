@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Coach runs lineup and minutes: A1 (Dec 18 2026)
+
+- Settings > Automation > **Coach runs lineup and minutes** (off by default; also on the Lineup & rotation panel): your coach rests tired players on back-to-backs the way AI coaches do (never in the playoffs), and takes back stale picks: your saved rotation chart goes back to his pattern when a player in it is out 10+ games or leaves, and a picked starter out 10+ games hands that spot back.
+- Your other picks (starters, bench order, rotation size, playing-hurt calls) still win. Each change shows in News as "Staff: …" and on the lineup panel. Load management shows "Coach decides" while on. How it works updated. Cache v46.
+
 ## Weekly front office digest: A6 (Dec 18 2026)
 
 - Settings > Automation > **Weekly front office digest** (off by default): one popup a week with results, new injuries, trade offers waiting (grade for you, "Big" tag), calls your staff turned down, rumors, coach mood, staff moves, big games and open to-do items.

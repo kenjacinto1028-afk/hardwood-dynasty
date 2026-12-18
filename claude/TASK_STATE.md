@@ -12,8 +12,10 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
   - Done: league.js A1 block + hook in autoDay, engine.js buildSide rest rule; tools/a1-check.js 9/9.
 - [x] L.3 (Sonnet, Haiku text) UI: Settings switch, lineup panel, chart note, to-do, help.
   - Done: fx.js switch, app.js lineup panel switch + note + locked load setting, chart note, to-do s1f, help; tools/browser-a1.js ALL PASS (screens a1/1-3).
-- [ ] L.4 (Sonnet) Checks: f3-same, a-check, a6-check, franchise sim on vs off.
-- [ ] L.5 (Haiku) Screenshots, cache, CHANGELOG, PROGRESS, PR.
+- [x] L.4 (Sonnet) Checks: f3-same, a-check, a6-check, franchise sim on vs off.
+  - Done: f3-same b5388519 = main, a-check 12/12, a6-check 11/11, a1-check 9/9, text lint pass; tools/a1-balance.js results in a1-lineup.md section 5.
+- [x] L.5 (Haiku) Screenshots, cache, CHANGELOG, PROGRESS, PR.
+  - Done: screenshots a1/1-3, sw v46, CHANGELOG, PROGRESS, roadmap. PR open for Kenneth.
 
 ## A6 Weekly front office digest (design `claude/a6-digest.md`)
 - [x] D.1 (Opus) Design: quiet stops, digest sections, timing. Doc `claude/a6-digest.md`.
@@ -228,7 +230,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR 72 merged)
 - [x] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
 - [x] A6 (Haiku) Weekly front office digest
-- [ ] A1 (Sonnet) Auto lineup and minutes
+- [x] A1 (Sonnet) Auto lineup and minutes
 - [ ] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
 - [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades; G24 (Sonnet) expansion draft
 - [ ] G16 (Sonnet) 3-year cap planner

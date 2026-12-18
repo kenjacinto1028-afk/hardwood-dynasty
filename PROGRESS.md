@@ -1,5 +1,8 @@
 # PBL progress
 
+## Coach runs lineup and minutes, A1 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
+- [x] Optional switch: coach rests players on back-to-backs and clears stale lineup picks (chart / starters with a player out 10+ games or gone); your picks still win. Settings > Automation + lineup panel. Cache v46. Installer not touched.
+
 ## Weekly front office digest, A6 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
 - [x] One weekly popup (results, injuries, offers, rumors, coach mood, staff moves, big games, to-do); small offers and starter injuries wait for it. Settings > Automation. Cache v45. Installer not touched.
 

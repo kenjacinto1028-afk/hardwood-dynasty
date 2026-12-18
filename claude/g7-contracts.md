@@ -1,0 +1,25 @@
+# G7 More contract tools (design, Dec 18 2026)
+
+Two tools: **trade exceptions** and **rising / falling pay**. Kenneth's earlier note (contract-year season raising the next deal) is left for later.
+
+## 1. Trade exceptions (TPE)
+- **Made:** a trade where a team sends out more salary than it takes back, and the team is over the cap after the deal.
+  Credit = outgoing - incoming, capped at its biggest outgoing salary. Under $1M: none. Lasts one year (to the same point next season).
+- **Used:** an over-the-cap team can take in **one player** whose salary fits in one exception without sending salary back for him.
+  The rest of the deal follows the normal rules (125% / tax-line match). Never past the hard cap. The exception shrinks by his salary (the rest stays).
+- **Not for:** free agents (as in the NBA). Not combined (one exception per player).
+- **AI:** salary dumps can go to a team with an exception big enough (not only cap room); a contender with an exception can buy a vet without sending filler.
+- Code: `TPE` block in src/league.js (`tpeList`, `tpeFit`, `tpeMake`, `tpeUse`), hooks in `salaryBand` callers (tradeCheck, tradeCheck3, starPkg), executeTrade / executeTrade3, salaryDump, contenderBuy. Data: `t.tpe = [{ amt, s, at, from }]` (at = trade stamp like p.lastTrade).
+
+## 2. Rising / falling pay
+- A deal of 2+ years can be **Flat**, **Rising** (+5% of year one each year) or **Falling** (-5% each year). The average per year stays the negotiated amount.
+- Stored like real NBA deals: `c.sched` (yearly amounts), `c.s0`, `c.ramp` (+1 / -1). `c.amt` = this season's amount (synced each new season, as NBA deals already do).
+- Cap hit, cash payroll, cap outlook and the G8 cap-share value already read `c.sched`, so value over the deal's life is right with no new math.
+- **Player view:** falling = more money now, he takes ~1.5% less a year; rising = he asks ~1.5% more (older players 32+ dislike rising more, x2).
+- **Team view (AI):** win-now / contending teams pick rising for 3+ year deals (cheap now, and the moving cap makes later years a smaller share); rebuilders signing vets pick falling (easier to trade later). About 35% of AI deals of 3+ years use a ramp.
+- **You:** a "Pay" choice in the contract talks (Flat / Rising / Falling) with the year-by-year amounts.
+- Fix on the way: a trade kicker now raises the yearly amounts of a scheduled deal too (before, the cap hit ignored it for scheduled deals).
+
+## 3. Checks
+- `tools/g7-check.js`: TPE made / used / expires / not for under-cap teams; ramps build the right schedule, sync each season, cap hit follows it.
+- Balance: `tools/te-balance.js` 10 seasons NBA + PBL, main vs G7 (trades a season, tax teams, payroll / cap). Target: trades within ~10%, payroll within a few %.

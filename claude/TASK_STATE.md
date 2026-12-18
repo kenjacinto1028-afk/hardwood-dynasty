@@ -6,6 +6,14 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## G7 More contract tools (current; design `claude/g7-contracts.md`)
+- [x] G7.1 (Opus) Design: trade exceptions + rising / falling pay. Doc `claude/g7-contracts.md`.
+- [ ] G7.2 (Sonnet) Trade exceptions engine: make / use / expire, trade checks, AI dumps + contender buys.
+- [ ] G7.3 (Sonnet) Rising / falling pay engine: schedule at signing, season sync, AI choice, player ask, kicker fix.
+- [ ] G7.4 (Sonnet + Haiku text) UI: exceptions on the cap page + trade screen, Pay choice in talks, contract pills, How it works.
+- [ ] G7.5 (Sonnet) `tools/g7-check.js` + 10-season balance NBA + PBL vs main + quick tests.
+- [ ] G7.6 (Haiku) Text review, cache bump, CHANGELOG, roadmap.
+
 ## G6 New players need time to gel (current; design `claude/g6-gel.md`)
 - [x] G6.1 (Opus) Design: gel progress per player, mentors / egos / friends, camp head start, engine form penalty. Doc `claude/g6-gel.md`.
 - [x] G6.2 (Opus engine) `GEL` + `gelStart` / `gelSpeed` / `gelTick` in src/league.js, join hooks, engine form + progress.

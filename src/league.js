@@ -638,7 +638,7 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
   if (p.club) try { pipeLeave(L, p, tid); } catch (e) { }   // v29 P8: in-season signing from an international club (EABL buyout)
   if (extra && extra.callUp) extra = null;
   let rl0 = null; if (extra && extra.rl && Object.keys(extra).length === 1) { rl0 = extra.rl; extra = null; }   // v32b: an AI offer's role is info only, not a clause
-  let mvS = null; try { mvS = mvSignPre(L, p, tid, type, amt); } catch (e) { }   // v30c #5
+  let mvS = null; try { mvS = mvSignPre(L, p, tid, type, amt, yrs); } catch (e) { }   // v30c #5   // G20: yrs for the grade
   const aiMade = !extra && tid !== L.user;   // v26.1 review: AI deals get clauses too (aiClauses)
   amt = Math.max(MINSAL, r1(amt));
   if (amt > maxFor(p) + 1e-6) { p.superUsed = L.season; logNews(L, `${p.name} signed a supermax with ${L.teams[tid].abbr}: ${money(amt)}/yr`, tid, 'tx'); }   // v16: one per career
@@ -4410,7 +4410,7 @@ function tradeUpOffer(L, idx, avoid) {
 }
 // ===================== G19: draft night deals (trade up, trade down, trade out) =====================
 // DN.on=false keeps the older trade-up-only draft night. rate = chance per AI pick that a deal is tried (16-team scale as before).
-const DN = { on: true, rate: 0.14, need: 1.06, want: 1.2, sell: 1.06, yrs: 3, downGM: 0.5, outMin: 0.4, outK: 0.45, prot: 1.08, cnt: { up: 0, down: 0, out: 0, prot: 0, swap: 0 } };
+const DN = { on: true, rate: 0.5, need: 1.06, want: 1.25, sell: 1.06, yrs: 3, downGM: 0.5, outMin: 0.4, outK: 0.45, prot: 1.08, cnt: { up: 0, down: 0, out: 0, prot: 0, swap: 0 } };
 // close the price gap: A pays B. aGive holds A's main pick(s); need is B's price (B's view); cur = the pick on the clock (goes to A).
 // Order: cash for a small gap, future 2nds, a pick swap right, then a future 1st (protected when it overpays).
 function dnFill(L, A, B, aGive, need, cur) {
@@ -7538,6 +7538,7 @@ function faDay(L) {
     for (let i = 0; i < 4; i++) { const tr = ycTry(L, false); if (tr) commitAITrade(L, tr); } }
   runSalaryDumps(L); runSalaryDumps(L);
   try { floorFill(L, L.faDay >= 10); } catch (e) { }   // v33d
+  if (L.faDay === 1 && FAG.on) { try { faRecapMake(L); } catch (e) { console.error(e); } }   // G20
   L.faDay++; try { watchScan(L); } catch (e) { }
   if (L.faDay > 10) { if ((L.summer || {}).s !== L.season) { try { summerLeague(L); } catch (e) { } } revealRookies(L);   // v16: summer league and the reveal come after free agency
     for (const id of L.fa.slice()) { const q = L.players[id]; if (q && q.sheet && isRFA(L, q)) { if (q.rfa.tid === L.user) sheetDecide(L, q, false, 'you didn\'t match in time'); else resolveSheet(L, q, true); } }
@@ -11721,17 +11722,54 @@ function mvTradePost(L, pre, rec) {
   return wu;
 }
 // signings: mvSignPre before the contract is set / he joins, mvSignPost after addToTeam
-function mvSignPre(L, p, tid, type, amt) {
+function mvSignPre(L, p, tid, type, amt, yrs) {
   if (type !== 'signing' && type !== 're-sign') return null;
-  if (type === 're-sign') return { type, why: { k: 'resign', v: {} } };
+  let gr = null; try { gr = faGrade(L, p, tid, amt, yrs); } catch (e) { }   // G20: graded before he joins (needs read on the roster without him)
+  if (type === 're-sign') return { type, why: { k: 'resign', v: {} }, gr };
   const t = L.teams[tid]; let why;
   try { why = amt <= MINSAL + 1e-9 && p.ovr < 55 ? { k: 'min', v: {} } : mvNeed(L, t, [p]); } catch (e) { why = { k: 'depthpiece', v: {} }; }
-  return { type, why, s0: mvSnap(L, tid) };
+  return { type, why, s0: mvSnap(L, tid), gr };
 }
 function mvSignPost(L, p, tid, pre, amt, yrs) {
   if (!pre) return;
   const wu = [mvWU(L, tid, 'sign', pre.why, pre.s0, pre.type === 're-sign' ? null : mvSnap(L, tid), false)];
-  mvRec(L, { kind: pre.type === 're-sign' ? 'resign' : 'sign', tids: [tid], pid: p.id, name: p.name, amt, yrs, wu });
+  const e = mvRec(L, { kind: pre.type === 're-sign' ? 'resign' : 'sign', tids: [tid], pid: p.id, name: p.name, amt, yrs, wu });
+  if (pre.gr) { e.gr = pre.gr.g; e.grw = pre.gr.why; e.grs = pre.gr.sc; const c = p.contracts && p.contracts[p.contracts.length - 1]; if (c && c.tid === tid) c.gr = pre.gr.g; }   // G20
+}
+// ===================== G20: free agency grades + first-day recap =====================
+// A media view of each signing and re-sign above the minimum: value for the money, length vs age, fit, the team's plan. AI decisions never read it.
+const FAG = { on: true, late: 0.06, need: 0.2, needMax: 0.1, fits: 0.05, clash: 0.08, plan: 0.1, win: 0.05 };
+const gradeOf = r => r >= 1.25 ? 'A' : r >= 1.08 ? 'B' : r >= 0.92 ? 'C' : r >= 0.75 ? 'D' : 'F';   // same scale as trade grades
+function faGrade(L, p, tid, amt, yrs) {
+  if (!FAG.on || !(amt > MINSAL + 1e-9) || !(p.mval > 0)) return null;
+  const t = L.teams[tid]; if (!t) return null;
+  // a short deal that only lifts a team to the payroll floor costs nothing real: that part of the pay doesn't count against him
+  let eff = amt, floor = false; if (yrs <= 2 && p.team !== tid) { const gap = Math.max(0, MINPAY - payroll(L, t)); if (gap > 0 && amt > p.mval) { eff = Math.max(p.mval, amt - gap * (yrs === 1 ? 1 : 0.5)); floor = eff < amt; } }
+  const r = p.mval / eff, why = [[r >= 1.12 || r <= 0.88 ? r - 1 : 0, r >= 1.12 ? 'good value for the money' : r <= 0.88 ? 'paid above his market value' : 'a fair price']];
+  if (floor) why.push([0, 'a short deal to reach the payroll floor']);
+  let adj = 0; const add = (v, w) => { adj += v; why.push([v, w]); };
+  const late = Math.max(0, p.age + yrs - 1 - 32); if (yrs >= 3 && late) add(-FAG.late * late, `a long deal for a ${p.age}-year-old`);
+  try { const nm = needMult(L, t, p); if (nm > 1.1) add(Math.min(FAG.needMax, (nm - 1) * FAG.need), 'fills a need'); } catch (e) { }
+  const ft = t.coach ? fitTag(p, t.coach) : null; if (ft === 'fits') add(FAG.fits, "fits the coach's system"); else if (ft === 'clash') add(-FAG.clash, "doesn't fit the coach's system");
+  if ((t.mode === 'rebuild' || t.mode === 'tank') && p.age >= 30 && yrs >= 3) add(-FAG.plan, 'a long veteran deal for a rebuilding team');
+  else if (t.mode === 'contend' && p.ovr >= 72) add(FAG.win, 'helps a contender now');
+  const sc = floor ? Math.min(1, r * (1 + adj)) : r * (1 + adj), g = gradeOf(sc);   // floor deals: harmless, never good value
+  // the reason matches the grade: the biggest plus for A / B, the biggest minus for D / F, else the price line
+  const pick = g <= 'B' ? why.filter(x => x[0] > 0).sort((a, b) => b[0] - a[0])[0] : g >= 'D' ? why.filter(x => x[0] < 0).sort((a, b) => a[0] - b[0])[0] : null;
+  const txt = floor ? 'a short deal to reach the payroll floor' : pick ? pick[1] : g <= 'B' ? 'good value for the money' : g >= 'D' ? 'paid above his market value' : 'a fair price';
+  return { g, sc: Math.round(sc * 100) / 100, why: txt };
+}
+// end of free agency day 1: the day's deals, the money, the best and worst days by grade
+function faRecapMake(L) {
+  const S = L.season, signs = (L.mv || []).filter(e => e.s === S && e.ph === 'off-fa' && e.kind === 'sign');
+  const top = signs.slice().sort((a, b) => b.amt - a.amt).slice(0, 8).map(e => ({ pid: e.pid, name: e.name, tid: e.tids[0], amt: e.amt, yrs: e.yrs, gr: e.gr || null, grw: e.grw || '' }));
+  const by = {}; for (const e of signs) if (e.grs != null) { const x = by[e.tids[0]] = by[e.tids[0]] || { n: 0, sc: 0, amt: 0 }; x.n++; x.sc += e.grs; x.amt += e.amt; }
+  const rows = Object.entries(by).map(([tid, x]) => ({ tid: +tid, n: x.n, sc: x.sc / x.n, g: gradeOf(x.sc / x.n) })).sort((a, b) => b.sc - a.sc || b.n - a.n);
+  const total = r1(signs.reduce((a, e) => a + e.amt * e.yrs, 0));
+  L.faRecap = { s: S, n: signs.length, total, top, best: rows.length >= 2 ? rows[0] : null, worst: rows.length >= 2 ? rows[rows.length - 1] : null };
+  const R0 = L.faRecap;
+  logNews(L, R0.n ? `Free agency day 1: ${R0.n} signing${R0.n > 1 ? 's' : ''}, ${money(total)} committed.${top[0] ? ` Biggest: ${top[0].name} to ${L.teams[top[0].tid].abbr} (${money(top[0].amt)}/yr${top[0].gr ? ', grade ' + top[0].gr : ''}).` : ''}${R0.best ? ` Best day: ${L.teams[R0.best.tid].abbr} (${R0.best.g}). Toughest: ${L.teams[R0.worst.tid].abbr} (${R0.worst.g}).` : ''}` : 'Free agency day 1: a quiet start, no signings yet.', null, 'tx');
+  return R0;
 }
 function mvList(L, tid, kind) { return (L.mv || []).filter(e => (tid == null || e.tids.includes(tid)) && (!kind || e.kind === kind)); }
 Object.assign(FLAVOR, {
@@ -11880,7 +11918,33 @@ function xpnValue(L, p, forNew) {
   const amt = (p.contract && p.contract.amt) || 0, mv = p.mval != null ? p.mval : amt, over = Math.max(0, amt - mv) * (forNew ? 0.5 : 0.25);
   return p.ovr + young - old - over;
 }
-function xpnAutoProtect(L, t, n) { return xpnPool(L, t).sort((a, b) => xpnValue(L, b, false) - xpnValue(L, a, false)).slice(0, n).map(p => p.id); }
+function xpnAutoProtect(L, t, n) {
+  if (XG.on && t.id !== L.user) { try { const pool = xpnPool(L, t), k = new Map(pool.map(p => [p.id, xpnKeepV(L, t, p)])); return pool.sort((a, b) => k.get(b.id) - k.get(a.id)).slice(0, n).map(p => p.id); } catch (e) { } }   // G24
+  return xpnPool(L, t).sort((a, b) => xpnValue(L, b, false) - xpnValue(L, a, false)).slice(0, n).map(p => p.id);
+}
+// ===================== G24: smarter expansion draft =====================
+// AI teams protect by their own team value (status, GM type, coach fit, contract, youth for rebuilders: playerTV giving), a bit more for
+// the only rotation player at a position. New teams pick by their own value on the roster they have so far (needs and coach fit change as
+// they pick), more for an open position. XG.on=false = rating, age and contract only (xpnValue).
+const XG = { on: true, onlyPos: 1.1, openPos: 1.15 };
+function xpnKeepV(L, t, p) {
+  let v = playerTV(L, t, p, true);
+  const rot = rotationOf(L, t).slice(0, 8); if (rot.some(x => x.id === p.id) && rot.filter(x => x.pos === p.pos).length === 1) v *= XG.onlyPos;
+  return v;
+}
+function xpnTakeV(L, nt, p, posN) {
+  let v = playerTV(L, nt, p, false); if (!posN[p.pos]) v *= XG.openPos;
+  return v;
+}
+function xpnWhy(L, nt, p, posN) {
+  const sp = p.scout != null ? p.scout : p.pot;
+  if (p.age <= 24 && sp - p.ovr >= 6) return 'young, with upside';
+  if (nt.coach && fitTag(p, nt.coach) === 'fits') return "fits the coach's system";
+  if (!posN[p.pos]) return `needed a ${POS[p.pos]}`;
+  try { if (needMult(L, nt, p) > 1.15) return 'fills a need'; } catch (e) { }
+  if (p.contract && p.mval && p.contract.amt < p.mval * 0.85) return 'good value contract';
+  return 'best player left';
+}
 // your protected list (franchise mode): set it on the Expansion page; missing or short lists are filled with your best players
 function xpnSetMine(L, ids) {
   if (!L.xpnPlan) return 'No expansion is planned.';
@@ -11941,8 +12005,10 @@ function xpnRun(L) {
     for (const t of row) {
       if (t.roster.length >= XPN_PER_DRAFT + 2) continue;
       const pay = payroll(L, t), pc = posN(t);
-      const c = avail.filter(p => p.team != null && taken[p.team] < lose && L.teams[p.team] && !news.some(n => n.id === p.team) && pay + ((p.contract && p.contract.amt) || 0) <= cap && pc[p.pos] < 4)
-        .sort((a, b) => xpnValue(L, b, true) - xpnValue(L, a, true))[0];
+      const cands = avail.filter(p => p.team != null && taken[p.team] < lose && L.teams[p.team] && !news.some(n => n.id === p.team) && pay + ((p.contract && p.contract.amt) || 0) <= cap && pc[p.pos] < 4);
+      let c = null, why = null;
+      if (XG.on) { try { const v = new Map(cands.map(p => [p.id, xpnTakeV(L, t, p, pc)])); c = cands.sort((a, b) => v.get(b.id) - v.get(a.id))[0] || null; if (c) why = xpnWhy(L, t, c, pc); } catch (e) { c = null; } }   // G24
+      if (!c) c = cands.sort((a, b) => xpnValue(L, b, true) - xpnValue(L, a, true))[0];
       if (!c) continue;
       const from = c.team;
       gelStart(L, c, t.id); removeFromTeam(L, c); c.team = t.id; t.roster.push(c.id); taken[from]++;
@@ -11950,7 +12016,7 @@ function xpnRun(L) {
       c.tx.push({ s: S, t: `Taken by ${t.abbr} from ${L.teams[from].abbr} in the expansion draft` });
       if (c.contracts && c.contract) c.contracts.push({ s: S, tid: t.id, amt: c.contract.amt, yrs: c.contract.exp - S, type: 'expansion', hg: false });
       assignNumber(L, c, t);
-      picks.push({ tid: t.id, pid: c.id, from, name: c.name, ovr: c.ovr, age: c.age, pos: c.pos, no: picks.length + 1 });
+      picks.push({ tid: t.id, pid: c.id, from, name: c.name, ovr: c.ovr, age: c.age, pos: c.pos, no: picks.length + 1, why: why || undefined });
       avail.splice(avail.indexOf(c), 1);
     }
   }

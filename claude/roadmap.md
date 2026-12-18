@@ -40,6 +40,10 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | G19 | **Draft night deals** (Kenneth Dec 18) | AI teams also trade down, and pick swaps and protected picks happen on the clock, using the new trade engine. Today AI only sometimes trades up (`draftTrades`); you can trade up or down. | Opus |
 | G20 | **Free agency grades** (Kenneth Dec 18) | Grades for signings (trades already have them) and a first-day free agency recap. Builds on the signing feed (`feedSign`). | Sonnet |
 | G21 | **All-Star snubs** (Kenneth Dec 18) | "Snub" stories when a deserving player misses out. Fan votes already use fame, market and record (`allStarVotes`). | Haiku |
+| G22 | **Owner reacts to big moves** (Kenneth Dec 18) | Trade grades, a star asking out and your coach quitting change owner trust, for you and AI GMs. No new goals. Today `ownerReview` judges goals, playoffs, profit and payroll only. | Opus |
+| G23 | **Coach mode: trust both ways** (Kenneth Dec 18) | Your AI GM uses the G4 coach trust system: honors your keep list and requests when trust is high, ignores you when low. Today `coach-mode.js` has no link to it. | Opus design, Sonnet build |
+| G24 | **Smarter expansion draft** (Kenneth Dec 18) | Teams protect and pick by needs, GM type and coach fit (G9 team value). Today `xpnValue` uses rating, age and contract only. | Sonnet |
+| G25 | **Season to-do list knows new systems** (Kenneth Dec 18) | To-dos for low coach trust, a star asking out, a player on the block. | Haiku |
 | T1 | **Long team-building test** (last, after G1-G8 + H1) | 20-30 season sim test of how team status, GM types and coach types shape how teams are built: roster age / stars / depth, offseason signings, trades (who buys, who sells, grudges). Report per type, flag types that act the same or break balance, then tune. Tool `tools/t1-teambuild.js`, results `claude/t1-teambuild.md`. | Opus design + review, Sonnet build |
 | T2 | **50-season parity check** (Kenneth Dec 18; very last) | 50-season sim test that dynasties rise and fall naturally (title spread, longest runs, how fast bad teams recover), run after everything else. Tool `tools/t2-parity.js`, results `claude/t2-parity.md`. | Sonnet build, Opus review + tune |
 
@@ -81,20 +85,21 @@ Re-run the F3 speed test after F1 and F2. Live step list: `claude/TASK_STATE.md`
 12. H1 (any time; UI-heavy, low risk)
 13. G14 aging (small; changes balance, so before G11 and G13)
 14. G11 minutes shape growth
-15. A7 + A4 + A5 + A8 (quick wins: mostly extend what exists)
+15. A7 + A4 + A5 + A8 + G25 (quick wins: mostly extend what exists)
 16. A6 weekly digest
 17. A1 auto lineup and minutes
 18. A3 + A9 draft board autopilot + free agent shortlist (same scouting logic)
-19. G19 draft night deals + G20 free agency grades
+19. G19 draft night deals + G20 free agency grades + G24 expansion draft
 20. G16 3-year cap planner
 21. A2 auto re-sign rules (uses G8 cap share + G16)
 22. G18 staff that matters (balance change, before the long tests)
-23. G17 GM career mode
-24. G15 living storylines + G21 All-Star snubs
-25. G13 league eras (big balance change)
-26. G12 season-end report (late, so it can report on everything above)
-27. T1 (long team-building test after everything)
-28. T2 (very last: 50-season parity check)
+23. G22 owner reacts to big moves
+24. G17 GM career mode + G23 coach mode trust
+25. G15 living storylines + G21 All-Star snubs
+26. G13 league eras (big balance change)
+27. G12 season-end report (late, so it can report on everything above)
+28. T1 (long team-building test after everything)
+29. T2 (very last: 50-season parity check)
 
 ## Rules
 - Each feature: Opus writes plan + `TASK_STATE.md` steps, Sonnet builds one step at a time, Haiku reviews.

@@ -243,7 +243,14 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] A6 (Haiku) Weekly front office digest
 - [x] A1 (Sonnet) Auto lineup and minutes
 - [x] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
-- [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades; G24 (Sonnet) expansion draft
+- [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades; G24 (Sonnet) expansion draft (design `claude/g19-g20-g24.md`)
+  - [x] G19.1 (Opus) Design. Done: `claude/g19-g20-g24.md`, `tools/g19-balance.js` (baseline runs).
+  - [ ] G19.2 (Opus) Engine: trade down / trade out, swaps + protections in draft deals, your pick offers
+  - [ ] G20.1 (Sonnet) Engine: `faGrade`, `faRecap`
+  - [ ] G24.1 (Sonnet) Engine: expansion protect / pick by team value
+  - [ ] G19.3 (Sonnet, Haiku text) UI: draft deals panel, grade pills, day-1 recap, expansion why, help
+  - [ ] G19.4 (Sonnet -> Haiku review) Checks: g19-check, balance on vs off (trades + payroll), browser screenshots
+  - [ ] G19.5 (Haiku) Cache, CHANGELOG, PROGRESS, PR
 - [ ] G16 (Sonnet) 3-year cap planner
 - [ ] A2 (Opus) Auto re-sign rules
 - [ ] G18 (Opus) Staff that matters

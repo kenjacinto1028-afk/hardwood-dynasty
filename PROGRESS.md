@@ -1,5 +1,8 @@
 # PBL progress
 
+## GM career mode + coach mode trust, G17 + G23 (Opus design, Sonnet UI, Haiku review, Dec 18 2026)
+- [x] Teams can call you for their GM job while employed (move or stay). Coach mode: GM trust both ways, keep list and one request on My job. Coach-mode sims on vs off, 4 seeds. Cache v53. Installer not touched.
+
 ## Owner reacts to big moves, G22 (Opus design, Sonnet UI, Haiku review, Dec 18 2026)
 - [x] Owner trust moves during the season on big trades, signings, trade requests and coach trouble (±12 cap). Owner panel + News. 10-season sims on vs off, 2 seeds: trades and payroll unchanged. Cache v52. Installer not touched.
 

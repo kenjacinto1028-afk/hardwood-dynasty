@@ -97,6 +97,8 @@ function cmAfter(L) {
       }
     }
   }
+  if (t && L.phase === 'regular' && L.day % 7 === 0 && cm.twk !== L.day) { cm.twk = L.day; cmTrustWeek(L); }   // G23
+  if (L.phase.startsWith('off') && cm.tsum !== L.season) { cm.tsum = L.season; cmSummerTrust(L); }
   // offseason: job offers (once per offseason, after the coaching carousel)
   if (L.phase.startsWith('off') && cm.offS !== L.season) { cm.offS = L.season; cm.offers = cmMakeOffers(L); if (cm.offers.length) { cm.pop = { k: 'offers', s: L.season, n: cm.offers.length }; cmNews(L, `${cm.offers.length} team${cm.offers.length > 1 ? 's want' : ' wants'} to talk to you about their head coaching job`); } }
   if (L.auto && cm.jobless && cm.offers.length) cmTakeJob(L, cm.offers[0].tid);   // autopilot: take the best offer
@@ -150,6 +152,41 @@ function cmTakeJob(L, tid) {
 }
 // Stay put (employed) or keep waiting (jobless)
 function cmDecline(L, tid) { L.cm.offers = (L.cm.offers || []).filter(x => x.tid !== tid); }
+// G23: coach mode, trust both ways. Your AI GM's trust in you (t.cgt, the same G4 coach-GM trust AI coaches have) follows your job security;
+// your trust in him (L.cm.yt) drops when he trades a player on your keep list and rises when he gets you the player type you asked for.
+// High GM trust: he protects your keep list (up to 3) and goes after your request; low trust (under 35): he ignores both.
+const CMT = { on: true, keepMax: 3, drift: 0.15, ask: -2, kept: 6, broke: -10, met: 6 };
+const cmT = L => CMT.on && typeof cmOn === 'function' && cmOn(L) && L.cm && !L.cm.jobless ? L.teams[L.cm.tid] : null;
+function cmGmK(L, t) { if (!t || !cmT(L) || cmT(L) !== t) return 0; const v = t.cgt == null ? 60 : t.cgt; return clamp((v - 35) / 40, 0, 1); }
+function cmTrustWeek(L) {
+  const t = cmT(L); if (!t) return;
+  const s = typeof cmSecurity === 'function' ? cmSecurity(L) : null, tgt = s ? 30 + s.v * 0.6 : 60;
+  t.cgt = Math.round(clamp((t.cgt == null ? 60 : t.cgt) + (tgt - (t.cgt == null ? 60 : t.cgt)) * CMT.drift, 0, 100) * 10) / 10;
+  if (L.cm.yt == null) L.cm.yt = 60;
+  cmKeepApply(L, t);   // trust crossed 75 (or fell under it): your keep list protection follows this week
+}
+function cmSetKeep(L, ids) { const t = cmT(L); if (!t) return; L.cm.keep = ids.filter(id => t.roster.includes(id)).slice(0, CMT.keepMax); cmKeepApply(L, t); }
+// update only your team's trade status for the keep list (a full refreshTradeStatus would re-plan every AI team mid-week)
+function cmKeepApply(L, t) {
+  const st = t.tstat || (t.tstat = {}), why = 'The coach wants to keep him', hi = cmGmK(L, t) >= 0.75;
+  for (const id of Object.keys(st)) if (st[id] && st[id].cm && (!hi || !(L.cm.keep || []).includes(+id))) { if (st[id].why === why) delete st[id]; else delete st[id].cm; }
+  if (hi) for (const id of L.cm.keep || []) { const p = L.players[id]; if (p && p.team === t.id && p.tradeReq !== L.season) { if (st[id] && st[id].k === 'protect') st[id].cm = 1; else st[id] = { k: 'protect', why, cm: 1 }; } }
+}
+function cmSetAsk(L, key, txt) {
+  const t = cmT(L); if (!t) return;
+  if (!key) { L.cm.ask = null; return; }
+  L.cm.ask = { key, txt, s: L.season, day: L.day }; t.cgt = clamp((t.cgt == null ? 60 : t.cgt) + CMT.ask, 0, 100);   // asking costs a little
+  if (t.te) try { tePlan(L, t); } catch (e) { }
+}
+// your trust in your GM: after each trade by your team
+function cmTradeSeen(L, tid, outs, ins) {
+  const t = cmT(L); if (!t || t.id !== tid) return;
+  const cm = L.cm; if (cm.yt == null) cm.yt = 60;
+  const broke = (cm.keep || []).filter(id => outs.includes(id));
+  if (broke.length) { cm.yt = clamp(cm.yt + CMT.broke * broke.length, 0, 100); cm.keep = cm.keep.filter(id => !broke.includes(id)); cmNews(L, `Your GM ${gmName(t)} traded ${broke.map(id => L.players[id].name).join(' and ')}, who you asked him to keep. Your trust in him: ${Math.round(cm.yt)}.`); }
+  if (cm.ask) { const [pos, nm] = cm.ask.key.split('|'), bar = Math.max(55, (rotationOf(L, t)[7] || { ovr: 55 }).ovr - 2); const got = ins.map(id => L.players[id]).find(p => p && p.ovr >= bar && (p.arch || []).some(a => a.p + '|' + a.n === cm.ask.key)); if (got) { cm.yt = clamp(cm.yt + CMT.met, 0, 100); cmNews(L, `Your GM got you the ${nm.toLowerCase()} (${pos}) you asked for: ${got.name}.`); cm.ask = null; } }
+}
+function cmSummerTrust(L) { const cm = L.cm; if (!cm || cm.yt == null) return; cm.yt = Math.round((cm.yt + (60 - cm.yt) * 0.3) * 10) / 10; if (cm.keep) cm.keep = cm.keep.filter(id => { const p = L.players[id]; return p && p.team === cm.tid; }); }
 // Career summary for the coach page
 function cmCareer(L) {
   const c = cmCoach(L); if (!c) return null;
@@ -183,6 +220,21 @@ const CMUI = (function () {
       ${rows ? `<div class="tblwrap"><table class="sortable" data-sid="cmcar"><thead><tr><th>Season</th><th>Team</th><th class="num">W-L</th><th class="num">Expected W</th><th>Playoffs</th></tr></thead><tbody>${rows}</tbody></table></div>` : '<p class="muted">No finished seasons yet. Your first one is under way.</p>'}
       <h4 style="margin:14px 0 6px">Timeline</h4><ul class="cm-log">${L.cm.log.slice().reverse().map(x => `<li><span class="muted">${seasonName(x.s)}</span> ${esc(x.t)}</li>`).join('')}</ul></section>`;
   }
+  // G23: trust both ways, keep list, request
+  function trustPanel(L, t) {
+    if (!CMT.on) return '';
+    const gt = Math.round(t.cgt == null ? 60 : t.cgt), yt = Math.round(L.cm.yt == null ? 60 : L.cm.yt), k = cmGmK(L, t);
+    const bar = (v, lab) => `<div style="margin:6px 0"><span class="k">${lab} · ${v}/100</span><div class="capbar"><i class="${v < 35 ? 'over' : ''}" style="width:${Math.max(3, v)}%"></i></div></div>`;
+    const keep = (L.cm.keep || []).map(id => L.players[id]).filter(Boolean);
+    const ros = t.roster.map(id => L.players[id]).filter(p => !keep.includes(p)).sort((a, b) => b.ovr - a.ovr).slice(0, 12);
+    const nd = (() => { try { return teamNeeds(L, t); } catch (e) { return {}; } })(), keys = Object.keys(nd).sort((a, b) => nd[b] - nd[a]).slice(0, 8);
+    const lab = key => { const [pos, nm] = key.split('|'); return `${nm} (${pos})`; };
+    const mode = k <= 0 ? 'He ignores your keep list and requests right now (trust under 35).' : k >= 0.75 ? 'He protects your keep list from trades and chases your request.' : 'He tries to keep your list and looks for your request, but may still deal.';
+    return `<section class="panel" id="cmtrust"><h3>You and your GM</h3>${bar(gt, `${esc(gmName(t))}'s trust in you`)}${bar(yt, `Your trust in ${esc(gmName(t))}`)}<p class="muted" style="margin:4px 0 10px">${mode} His trust follows your job security; each request costs a little. Yours drops when he trades a player you asked him to keep and rises when he gets you what you asked for.</p>
+      <h4 style="margin:8px 0 4px">Keep list (${keep.length}/${CMT.keepMax})</h4><div class="row" style="flex-wrap:wrap;gap:6px">${keep.map(p => `<span class="pill prot">${esc(p.name)} <button class="sm" data-cmkeepdel="${p.id}" aria-label="Remove ${esc(p.name)}">×</button></span>`).join('') || '<span class="muted">Nobody yet.</span>'}</div>
+      ${keep.length < CMT.keepMax ? `<div class="row" style="margin-top:6px"><select id="cm-keepsel">${ros.map(p => `<option value="${p.id}">${esc(p.name)} · ${p.ovr}</option>`).join('')}</select><button class="sm" data-cmkeepadd="1">Add</button></div>` : ''}
+      <h4 style="margin:12px 0 4px">Request</h4>${L.cm.ask ? `<p>You asked for a <strong>${esc(lab(L.cm.ask.key))}</strong>. <button class="sm" data-cmask="-">Withdraw</button></p>` : `<div class="row"><select id="cm-asksel">${keys.map(x => `<option value="${esc(x)}">${esc(lab(x))}</option>`).join('')}</select><button class="sm" data-cmask="+">Ask your GM</button></div>`}</section>`;
+  }
   window.P3V.cmjob = function () {
     const L = Lg(); if (!cmOn(L)) return '<section class="panel"><p class="muted">This page is for Head Coach leagues.</p></section>';
     const c = cmCoach(L), t = cmTeam(L);
@@ -195,7 +247,7 @@ const CMUI = (function () {
       <div class="cm-sec"><h3>Job security</h3>${meter(s)}<ul class="cm-why">${s.why.map(w => `<li>${esc(w)}</li>`).join('') || '<li>Nothing unusual. Keep winning.</li>'}</ul></div></section>`;
     const gmP = `<section class="panel"><h3>Your general manager</h3><p><strong>${gm ? `<a class="lk" href="#coaches" data-gm="${gm.id}">${esc(gm.name)}</a>` : 'The front office'}</strong>${gm && gm.since != null ? ` <span class="muted">· GM since ${seasonName(gm.since)}</span>` : ''}</p><p>The GM makes the trades, signings, re-signs and draft picks. You set the lineup, minutes, playbook and coaching style, and you coach games live.</p><div class="cm-kv"><div><span>Team plan</span><strong>${esc((typeof MODE_LABEL !== 'undefined' && MODE_LABEL[t.mode]) || t.mode || '—')}</strong></div><div><span>Expected wins</span><strong>${exW != null ? exW : '—'}</strong></div><div><span>Preseason rank</span><strong>${t.expRank ? '#' + t.expRank : '—'}</strong></div></div>
       <p class="row" style="margin-top:10px"><a class="lk" href="#myteam">Lineup & minutes</a> · <a class="lk" href="#" data-coach="${c.id}">Coaching style & sliders</a> · <a class="lk" href="#trades">GM's trades</a></p></section>`;
-    return hero + offersPanel(L) + gmP + careerPanel(L);
+    return hero + offersPanel(L) + gmP + trustPanel(L, t) + careerPanel(L);
   };
 
   function popDialog() {
@@ -216,6 +268,13 @@ const CMUI = (function () {
     const L = Lg(); if (!cmOn(L)) return;
     const b = e.target.closest(GM_ONLY);
     if (b && !e.target.closest('#cm-ok')) { e.preventDefault(); e.stopImmediatePropagation(); toast('You are the coach. Your GM makes trades, signings and draft picks.'); return; }
+    const g = e.target.closest('[data-cmkeepadd],[data-cmkeepdel],[data-cmask]');
+    if (g) { e.preventDefault(); const d = g.dataset, cur = (L.cm.keep || []).slice();
+      if (d.cmkeepadd) { const v = +document.getElementById('cm-keepsel').value; if (v && !cur.includes(v)) cmSetKeep(L, cur.concat(v)); }
+      else if (d.cmkeepdel) cmSetKeep(L, cur.filter(id => id !== +d.cmkeepdel));
+      else if (d.cmask === '+') { const v = document.getElementById('cm-asksel').value; cmSetAsk(L, v, v); toast('Your GM heard you.'); }
+      else cmSetAsk(L, null);
+      P.save(); P.render(); return; }
     const a = e.target.closest('[data-cmtake],[data-cmno],[data-cmclose]'); if (!a) return;
     const d = a.dataset;
     if (d.cmclose) { e.preventDefault(); P.closeDialog(); if (d.cmclose === 'go') location.hash = '#cmjob'; return; }

@@ -1,0 +1,23 @@
+season 1: trades 37 (reg 26, off 11) last14 2 dlDay 1 zeroTeams 0/16 stars80 2 stars78 3 req 0 walk 2 tml 2 snt 1 prot1 0/6 swaps 9 noGrade 0 nothing 0 mkt 7/2/5 pay/cap 0.819 tax 0 underFloor 7 top3 star,winnow,steady noRsn 0 nan 0 [23s]
+season 2: trades 27 (reg 12, off 15) last14 3 dlDay 0 zeroTeams 0/16 stars80 1 stars78 1 req 0 walk 1 tml 0 snt 6 prot1 2/5 swaps 4 noGrade 0 nothing 0 mkt 5/3/2 pay/cap 0.849 tax 0 underFloor 6 top3 builder,steady,steady noRsn 0 nan 0 [45s]
+season 3: trades 38 (reg 18, off 20) last14 2 dlDay 0 zeroTeams 0/16 stars80 3 stars78 4 req 1 walk 1 tml 1 snt 5 prot1 4/6 swaps 3 noGrade 0 nothing 0 mkt 5/1/4 pay/cap 0.855 tax 0 underFloor 3 top3 builder,star,builder noRsn 0 nan 0 [70s]
+season 4: trades 38 (reg 27, off 11) last14 9 dlDay 3 zeroTeams 4/16 stars80 2 stars78 2 req 0 walk 0 tml 0 snt 1 prot1 2/4 swaps 4 noGrade 0 nothing 0 mkt 8/1/7 pay/cap 0.867 tax 0 underFloor 3 top3 steady,winnow,builder noRsn 0 nan 0 [91s]
+season 5: trades 44 (reg 30, off 14) last14 7 dlDay 4 zeroTeams 0/16 stars80 0 stars78 0 req 0 walk 0 tml 1 snt 0 prot1 5/6 swaps 5 noGrade 0 nothing 0 mkt 12/4/8 pay/cap 0.865 tax 0 underFloor 6 top3 winnow,builder,steady noRsn 0 nan 0 [113s]
+season 6: trades 40 (reg 21, off 19) last14 3 dlDay 1 zeroTeams 0/16 stars80 2 stars78 2 req 0 walk 1 tml 0 snt 1 prot1 1/2 swaps 3 noGrade 0 nothing 0 mkt 8/0/7 pay/cap 0.859 tax 0 underFloor 5 top3 steady,winnow,wheeler noRsn 0 nan 0 [135s]
+season 7: trades 47 (reg 31, off 16) last14 7 dlDay 1 zeroTeams 0/16 stars80 0 stars78 0 req 0 walk 1 tml 0 snt 0 prot1 0/3 swaps 3 noGrade 0 nothing 0 mkt 9/4/5 pay/cap 0.772 tax 0 underFloor 9 top3 winnow,builder,steady noRsn 0 nan 0 [172s]
+season 8: trades 28 (reg 19, off 9) last14 1 dlDay 1 zeroTeams 0/16 stars80 0 stars78 0 req 0 walk 0 tml 0 snt 1 prot1 2/5 swaps 2 noGrade 0 nothing 0 mkt 1/0/1 pay/cap 0.778 tax 0 underFloor 9 top3 steady,winnow,builder noRsn 0 nan 0 [192s]
+season 9: trades 48 (reg 34, off 14) last14 11 dlDay 2 zeroTeams 0/16 stars80 0 stars78 0 req 2 walk 0 tml 1 snt 1 prot1 2/6 swaps 6 noGrade 0 nothing 0 mkt 6/0/6 pay/cap 0.807 tax 0 underFloor 6 top3 steady,builder,wheeler noRsn 0 nan 0 [224s]
+season 10: trades 29 (reg 16, off 13) last14 3 dlDay 0 zeroTeams 2/16 stars80 0 stars78 0 req 0 walk 0 tml 0 snt 2 prot1 2/2 swaps 2 noGrade 0 nothing 0 mkt 2/1/1 pay/cap 0.874 tax 0 underFloor 4 top3 steady,builder,wheeler noRsn 0 nan 0 [245s]
+
+== AVERAGES g7-new5-pbl-s22 (10 seasons, 16 teams, TE on, seed 22) ==
+trades/season 37.6  regular 23.4 (62.2% of total)  offseason 14.2
+last-14-days share of in-season 20.5%  deadline-day trades 1.3
+zero-trade teams 3.8%  80+ players moved 1.0  TE_CNT.nothing total 0  missing rsn 0
+G10: 80+ moved 1.0  78+ moved 1.2  star requests 0.3  won't re-sign 0.6  timeline 0.5  sign-and-trades 1.8  protected 1sts 44.4%  swaps 4.1  trades without grades 0
+markets opened 6.3 won 1.6 no-deal 4.6 per season
+payroll/cap avg 0.835  teams over tax 0.0  teams under floor 5.8
+top-3 traders GM types (seat count): {"star":2,"winnow":6,"steady":10,"builder":9,"wheeler":3}
+trades per team-season by GM type: star 6.00, steady 4.98, winnow 4.81, builder 5.16, wheeler 3.44
+trades with a prior-partner (earlier-season trade with the same team): 59.8%
+routes (total): {"young":112,"sell":83,"vet":4,"arch":116,"snt":18,"star":7,"market":16,"floor":20}
+NaN count 0  errors 0  time 245s

@@ -1,6 +1,6 @@
 # G7 More contract tools (design, Dec 18 2026)
 
-Two tools: **trade exceptions** and **rising / falling pay**. Kenneth's earlier note (contract-year season raising the next deal) is left for later.
+Three tools: **trade exceptions**, **rising / falling pay** and (added Dec 18 on Kenneth's ask) the **contract-year raise**.
 
 ## 1. Trade exceptions (TPE)
 - **Made:** a trade where a team sends out more salary than it takes back, and the team is over the cap after the deal.
@@ -34,3 +34,9 @@ Two tools: **trade exceptions** and **rising / falling pay**. Kenneth's earlier 
 
 Tuning on the way: first version had NBA at 65 trades a season. Two causes: AI teams using exceptions in every trade route (now only salary dumps and contender buys, `TPE.ai`), and AI rising pay on ~35% of all 3+ year deals (back-loaded pay looks like surplus value to buyers; now 25% and only win-now teams). Ramps-only run before the fix: ~61; exceptions-only: ~51.
 `G7=0 node tools/f3-same.js` = main fingerprint (f4bb38a4...).
+
+## 5. Contract-year raise (added Dec 18)
+- `cyrScan` (with the market each summer): fit game score per 36 vs overall over players with 25+ games at 20+ minutes. A player in the last year of a non-rookie deal with no extension and a residual z > 1 gets `p.cyr = { s, z, k }`, k = 0.05 x (z - 1 + 1), max 0.15.
+- `computeMarket` multiplies his market value by 1 + k (so his ask and every team's view of him rise). Lasts through that summer. "Raise +X%" pill next to his contract.
+- About 7 players a season in PBL16. Pairs with F1's contract-year form boost (play above ratings → stats → raise).
+- Final balance (10 seasons): NBA s21 49.5 → 53.7 trades, payroll/cap 1.007 → 0.986; PBL s21 35.3 → 40.6, s22 35.4 → 37.6 (payroll/cap within 1%). One-seed swings run ±15% (season values 27-54), so treated as noise. `G7=0 node tools/f3-same.js` = main.

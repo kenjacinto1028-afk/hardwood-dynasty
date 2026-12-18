@@ -90,3 +90,18 @@ Player page + rows: "Asked out" pill with preferred teams, "Won't re-sign" pill.
 | AI-traded 1sts with protection | 25-45% |
 | Pick swaps | 2-6 |
 | Total trades | still 35-60, nothing-back 0, payroll / cap within 10% |
+
+## 12. Results (G10.8, 20 seasons NBA-30, seed 21; `tools/runs32/te-g10-nba30-c.txt`, before = `te-final-nba30-on.txt`)
+| Per season | Before (main) | After | Target |
+|---|---|---|---|
+| 80+ players traded | 0.1 | **1.4** | 1-3 |
+| 78+ players traded | - | 2.0 | - |
+| Star trade requests / won't re-sign / timeline | - | 1.0 / 1.4 / 0.6 | 1-2 / 1-3 |
+| Sign-and-trades | ~0.05 | 1.0 | 1-3 |
+| AI-traded 1sts with protection | ~2% | 46% | 25-45% |
+| Pick swaps | ~0.2 | 0.3 | 2-6 (missed: swaps need both teams' own unprotected 1st) |
+| Total trades | 51.3 | 59.9 | 35-60 (top edge) |
+| Trades sending nothing back / without a reason / without grades | 0 / 0 / all | 0 / 0 / 0 | 0 |
+| Payroll / cap | 0.99 | 0.99 | within 10% |
+Tuning (Opus): SR.k 0.03 -> 0.22, SR.kw 0.03 -> 0.15, protection chances lowered twice, overpay protections only past +20% and half the time,
+sign-and-trade chance 0.8 x 30/teams for 66+, TE.rate 1.3 -> 1.2. Bug fixes found on the way: trade grades not saved (F1.4), market crash when every bid is worth 0.

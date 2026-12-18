@@ -1,5 +1,11 @@
 # PBL progress
 
+## Star trades + pick deals, G10 (Opus design + star logic + tuning, Dec 18 2026)
+- [x] Star trade requests (preferred teams, pressure), won't re-sign, timeline mismatch, consolidation deals.
+- [x] More protected picks + pick swaps (AI), swap counter for you, sign-and-trade under the hard cap.
+- [x] Trade grades fix + media / fan / player reactions, grade pills, Star watch, pills, How it works.
+- [x] 20-season NBA test: 80+ players traded 1.4 a season (was 0.1). Cache v36. Installer not touched.
+
 ## New trade engine, G3 + G9 (Opus design + tuning, Sonnet build, Haiku review, Dec 17 2026)
 - [x] Team plans (wish / for-sale lists), pressure, trade calendar, team-based player value, GM relationships.
 - [x] Organic trade loop (no quota), both plans must improve, no trades for nothing, a reason on every AI trade.

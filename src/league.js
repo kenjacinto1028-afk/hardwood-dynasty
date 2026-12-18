@@ -1563,7 +1563,8 @@ function mkDay(L, m) {
   for (const b of m.bids.slice()) if (!m.user && b.v < mkTop(m) && !b.raised && R() < 0.35) mkRaise(L, m, b, mkTop(m) * 1.02);   // an outbid team may raise once
   const top = mkTop(m), lead = m.bids.find(b => b.v === top);
   if (m.user) { for (const o of L.offers) if (o.mkt === m.id) o.best = !!lead && o.a === lead.tid; }
-  if (m.bids.length >= 2 && !m.rum) { m.rum = 1; m.lead = lead.tid; logNews(L, `${mkNames(L, m.bids.map(b => b.tid))} are calling about ${p.name} (${S.abbr})`, S.id, 'trade'); }
+  if (m.bids.length >= 2 && !m.rum) { m.rum = 1; m.lead = lead ? lead.tid : null;   // G10: all bids can be worth 0 to the seller (no leader)
+    logNews(L, `${mkNames(L, m.bids.map(b => b.tid))} are calling about ${p.name} (${S.abbr})`, S.id, 'trade'); }
   else if (lead && top > top0 && m.lead !== lead.tid && m.bids.length >= 2) { m.lead = lead.tid; logNews(L, `${L.teams[lead.tid].abbr} now have the top bid for ${p.name}`, lead.tid, 'trade'); }
 }
 function teMarket(L) {
@@ -2078,7 +2079,7 @@ function aiProt(L, A, k) {
   if (k.rd !== 1 || k.prot || k.orig !== A.id || draftSlotOf(L, k)) return 0;
   { const nx = L.picks.find(x => x.s === k.s + 1 && x.rd === 1 && x.orig === k.orig); if (nx && nx.owner !== k.orig) return 0; }
   if (A.mode === 'rebuild' || A.mode === 'tank') return protOpts(L)[1];
-  if (A.mode === 'hopeful' && k.s === nextDraftS(L)) return protOpts(L)[2];
+  if (A.mode === 'hopeful' && k.s === nextDraftS(L) && !SR.on) return protOpts(L)[2];
   // G10: most traded 1sts carry some protection. Teams in the middle protect their next two 1sts; contenders often add a light (top-3/5) protection. Stable per pick and season.
   if (SR.on && k.s <= nextDraftS(L) + 1) {
     const h = hrand(k.orig * 31 + k.s, L.season, 57), ty = gmType(L, A);
@@ -2092,7 +2093,7 @@ function protTune(L, giver, give, vbOf, need, cashV) {
   if (!SR.on || !give.picks.length) return 0;
   const val = () => bundleSum([...give.players.map(id => vbOf(id, 0)), ...give.picks.map(id => vbOf(id, (give.prot && give.prot[id]) || 0))]) + (cashV || 0);
   let got = val(), n = 0;
-  if (got <= need * 1.1) return 0;
+  if (got <= need * 1.2 || hrand(giver * 17 + give.picks.length, L.season * 1000 + (L.day || 0) + (L.faDay || 0), 61) < 0.5) return 0;   // G10 tune: a clear overpay, and only half the time
   for (const id of give.picks) {
     const k = L.picks.find(x => x.id === id); if (!k || k.rd !== 1 || k.prot || (give.prot && give.prot[id])) continue;
     for (const N of protOpts(L).slice().reverse()) {

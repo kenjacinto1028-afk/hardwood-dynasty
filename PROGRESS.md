@@ -1,5 +1,8 @@
 # PBL progress
 
+## Realistic aging, G14 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
+- [x] Aging type (Athletic / Balanced / Shooter / Smart) sets when and how fast a player declines; AI trade value knows it; player page line + How it works. Cache v42. Installer not touched.
+
 ## Blurry ratings mode, H1 (Opus design + engine, Sonnet UI, Haiku docs, Dec 18 2026)
 - [x] New-league choice; every rating a staff read (own players too); stats pull; AI trades and bids on its reads; history / progression / news show reads; Settings off switch. Cache v41. Installer not touched.
 

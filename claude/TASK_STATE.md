@@ -6,7 +6,14 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
-## G11 Minutes shape growth (current; design `claude/g11-growth.md`)
+## A7 + A4 + A5 + A8 + G25 Automation quick wins (done; design `claude/a-quick-wins.md`)
+- [x] A.1 (Opus) Design: switches, rules, staff note. Doc `claude/a-quick-wins.md`.
+- [x] A.2 (Sonnet) Engine: `AUTO` block in src/league.js (autoRoster, autoTrainSet, callScreen, bigOffer, autoAlert / injAlert, autoDay); hooks in afterDay, faDay end, startNewSeason, srAsk, injuries, trainSync. `tools/a-check.js` 12/12.
+- [x] A.3 (Sonnet, Haiku text) UI: Settings > Automation + 3 stops (src/fx.js); alert popup, big-offer stop, G25 to-do items, training switch, Trades call-filter line, How it works (src/app.js). `tools/browser-auto.js` ALL PASS.
+- [x] A.4 (Sonnet) a-check 12/12, browser-auto ALL PASS, tools/a-balance.js 2 seeds on vs off (trades avg 22.6 vs 22.2, payroll within 1%), f3-same = main. Results in design doc section 5.
+- [x] A.5 (Haiku) Cache v44, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
+
+## G11 Minutes shape growth (done; design `claude/g11-growth.md`)
 - [x] G11.1 (Opus) Design: role, coach-system fit, summer league growth boost, player page line. Doc `claude/g11-growth.md`.
 - [x] G11.2 (Sonnet) Engine: `GROW`, `growthRead`, `growFitGap`, `minKOf` in src/league.js; season-end minK x growth k; summerLeague sets `p.slg`. Diag `tools/g11-diag.js` (mean k 1.014).
 - [x] G11.3 (Sonnet) UI: `growLineHtml` player page line "Growth this season" with tooltip + How it works sentence (src/app.js).
@@ -198,8 +205,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
 - [x] G14 (Sonnet, Opus review) Realistic aging by player type (PR 71 merged)
-- [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR open)
-- [ ] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
+- [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR 72 merged)
+- [x] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
 - [ ] A6 (Haiku) Weekly front office digest
 - [ ] A1 (Sonnet) Auto lineup and minutes
 - [ ] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist

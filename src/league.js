@@ -1698,6 +1698,7 @@ function srAsk(L, t, p, summer) {
   addPost(L, 'sreq', 'nat', 'calm', v, { tid: t.id, pid: p.id, size: 2 }); addPost(L, 'sreq', 'fan', 'upset', v, { tid: t.id, pid: p.id, size: 1 });
   if (t.tstat) t.tstat[p.id] = { k: 'block', why: 'Requested a trade' };
   if (t.id !== L.user && TE.on) tePlan(L, t);
+  if (t.id === L.user) autoAlert(L, 'sreq', p);   // A4
   SR_CNT.req++;
 }
 function swScore(L, t, p) {
@@ -3635,6 +3636,7 @@ function recordGame0(L, g) {
     if (!g.playoff && p.contract && p.contract.amt >= mk(10) && inj.games >= SEASON_GAMES - (t.w + t.l) && p.contract.exp >= L.season) { p.capRelief = L.season; extra = '. Out for the season: 50% cap relief'; }
     logNews(L, flL(L, 'news.injury', { name: p.name, team: t.abbr, injury: inj.name || 'injury', games: inj.games, s: inj.games > 1 ? 's' : '', ce: ce ? '. The injury may end his career' : '', extra }), inj.tid, 'inj');
     try { feedInjury(L, p, inj.tid, inj.games, inj.name); } catch (e) { }   // v26.5
+    try { injAlert(L, p, inj.tid, inj.games, g.playoff); } catch (e) { }   // A4
   }  // v24.7: players who played through a day-to-day injury: counted, and sometimes it gets worse (a few more games out)
   for (const pid of g.hurt || []) {
     const p = L.players[pid]; if (!p || g.inj.some(x => x.pid === pid)) continue;
@@ -5618,6 +5620,7 @@ function afterDay(L) {
   try { mediaDay(L); } catch (e) { }   // v26.5: rumors, beat reports, power-ranking blurbs, features, press expiry
   try { storyUpdate(L); } catch (e) { }
   rosterMaintenance(L);
+  try { autoDay(L); } catch (e) { console.error(e); }   // A7 / A5
 }
 // In-season extensions: allowed for players in the final year of a deal that was originally 3+ years, until the trade deadline (70% mark)
 function canExtend(L, p) {
@@ -6386,7 +6389,7 @@ function trainSync(L, p) {
   let reset = false;
   if (p.focus && p.focusTid !== p.team) { p.focus = null; p.focusTid = null; reset = true; }
   if (p.team == null) { p.focus = null; p.focusTid = null; return reset; }
-  if (p.team !== L.user || L.user == null) { if (p.focus === 'bal') p.focus = null; const sf = sysFocus(L, p); if (sf && p.focus !== sf) setFocus(L, p, sf); else if (!p.focus || aiFocusGone(L, p)) setFocus(L, p, aiFocus(L, p)); }   // v26.6: a system plan overrides
+  if (p.team !== L.user || L.user == null || autoTrainOn(L)) { if (p.focus === 'bal') p.focus = null; const sf = sysFocus(L, p); if (sf && p.focus !== sf) setFocus(L, p, sf); else if (!p.focus || aiFocusGone(L, p)) setFocus(L, p, aiFocus(L, p)); }   // v26.6: a system plan overrides
   return reset;
 }
 function startOffseason(L) {
@@ -7444,6 +7447,7 @@ function faDay(L) {
     for (const id of L.fa.slice()) { const q = L.players[id]; if (q && q.sheet && isRFA(L, q)) { if (q.rfa.tid === L.user) sheetDecide(L, q, false, 'you didn\'t match in time'); else resolveSheet(L, q, true); } }
     L.phase = 'off-ready'; L.faOffers = {}; for (const id of L.fa) { const q = L.players[id]; if (q) { q.rfa = null; q.sheet = null; } } for (const id of L.fa) { const q = L.players[id]; if (q) q.faTalk = null; } }
   if (L.career && typeof careerFaDay === 'function') { try { careerFaDay(L, true); } catch (e) { console.error(e); } }
+  try { callScreen(L); if (L.phase === 'off-ready') autoRoster(L, 'as free agency closed'); } catch (e) { console.error(e); }   // A5 / A7
 }
 // Fill AI rosters to 13-15 with position coverage; report problems for the user's team
 function finalizeRosters(L) {
@@ -7591,6 +7595,83 @@ function autoFillUser(L) {
   let g = 0;
   while (t.roster.length < 13 && g++ < 20) { const c = coverage(L, t); const need = c.findIndex(x => x < 2); const p = bestFA(L, need >= 0 ? need : null); if (!p) { topUpFA(L, 40); continue; } signContract(L, p, t.id, MINSAL, 1, 'signing'); }
 }
+// ===== A7 + A4 + A5 + A8 (Dec 18): automation switches, saved with the league; franchise mode only, never during autopilot =====
+// L.autoFill (A7 roster + two-way fill), L.autoTrain (A8 coach sets training), L.callFilter 0/1/2 (A5), L.pauseOffers 'big' (A4),
+// L.pauseSreq / L.pauseInj (A4, on unless false). No random numbers in fill / filter / alerts, so a league with the switches off plays as before.
+const AUTO = { on: true, injGames: 10, top: 5, logMax: 12, alertMax: 6, twValMin: 48 };
+const autoOK = L => AUTO.on && L.user != null && L.mode === 'team' && !L.auto && !L.jobless && !!L.teams[L.user];
+function autoNote(L, t, k) {
+  L.autoLog = [{ s: L.season, ph: L.phase, d: L.phase === 'regular' ? L.day : null, t, k }].concat(L.autoLog || []).slice(0, AUTO.logMax);
+  logNews(L, 'Staff: ' + t, L.user, 'team');
+}
+// A7: fill to 13 with minimum deals (same pick as the Auto-fill button), then empty two-way slots (same rule as AI teams)
+function autoRoster(L, why) {
+  if (!autoOK(L) || !L.autoFill) return 0;
+  const t = L.teams[L.user], got = [], tw = [], ph = ['regular', 'off-fa', 'off-ready'].includes(L.phase);
+  if (ph && t.roster.length < 13) {
+    let g = 0; while (t.roster.length < 13 && g++ < 20) { const c = coverage(L, t), need = c.findIndex(x => x < 2); const p = bestFA(L, need >= 0 ? need : null); if (!p) { topUpFA(L, 40); continue; } signContract(L, p, t.id, MINSAL, 1, 'signing'); got.push(p); }
+    if (got.length) autoNote(L, `signed ${got.map(p => `${p.name} (${nOvr(L, p)})`).join(', ')} to minimum deal${got.length > 1 ? 's' : ''} to fill the roster to ${t.roster.length}${why ? ' ' + why : ''}`, 'fill');
+  }
+  t.twoWay = t.twoWay || [];
+  if (ph && t.twoWay.length < TW_MAX) {
+    const cs = L.fa.map(id => L.players[id]).filter(p => twEligible(L, p)).map(p => ({ p, v: 0.6 * teamPotEst(L, t.id, p).est + 0.4 * p.ovr })).filter(x => x.v >= AUTO.twValMin).sort((a, b) => b.v - a.v);
+    for (const c of cs) { if (t.twoWay.length >= TW_MAX) break; if (twEligible(L, c.p) && !signTwoWay(L, c.p, t.id)) tw.push(c.p); }
+    if (tw.length) autoNote(L, `signed ${tw.map(p => `${p.name} (${nOvr(L, p)})`).join(', ')} to a two-way deal`, 'tw');
+  }
+  return got.length + tw.length;
+}
+// A8: your coach sets training like AI teams do (sticks until the reason is gone); `all` re-picks every player now
+const autoTrainOn = L => autoOK(L) && !!L.autoTrain;
+function autoTrainSet(L, all) {
+  if (!autoTrainOn(L)) return 0;
+  let n = 0;
+  for (const p of rosterOf(L, L.teams[L.user])) { if (p.prospect) continue; const f0 = p.focus || null;
+    if (all) { const sf = sysFocus(L, p); setFocus(L, p, sf || aiFocus(L, p)); } else trainSync(L, p);
+    if ((p.focus || null) !== f0) n++; }
+  if (n) autoNote(L, `${L.teams[L.user].coach.name} set the training focus for ${n} player${n > 1 ? 's' : ''}`, 'train');
+  return n;
+}
+// A5: your side's grade of an offer (A best ... F worst)
+function offerGradeMine(L, o) { try { const g = tradeGrades(L, o.a, o.b, o.aGive, o.bGive); return o.b === L.user ? g.b : g.a; } catch (e) { return 'C'; } }
+const GRADE_OK = { 1: ['A', 'B', 'C'], 2: ['A', 'B'] };
+function callScreen(L) {
+  if (!autoOK(L) || !L.callFilter || !(L.offers || []).length) return 0;
+  const ok = GRADE_OK[L.callFilter] || GRADE_OK[1], out = [];
+  L.offers = L.offers.filter(o => {
+    if (!o.isNew || o.screened || o.mkt || (o.a !== L.user && o.b !== L.user)) return true;   // bids on a player you shop always reach you
+    o.screened = 1; const g = offerGradeMine(L, o); o.gradeMine = g;
+    if (ok.includes(g)) return true;
+    out.push([o, g]); return false;
+  });
+  if (out.length) { const c = L.callN && L.callN.s === L.season ? L.callN : (L.callN = { s: L.season, n: 0 }); c.n += out.length; }
+  for (const [o, g] of out) autoNote(L, `turned down ${L.teams[o.a === L.user ? o.b : o.a].abbr}'s trade call (grade ${g} for you): they wanted ${describe(L, o.a === L.user ? o.aGive : o.bGive)}`, 'call');
+  return out.length;
+}
+// A4: a big offer = one of your top 5 players or a first-round pick is in it, or you get a player as good as your 5th best
+function bigOffer(L, o) {
+  if (L.user == null) return true;
+  const top = rosterOf(L, L.teams[L.user]).slice().sort((a, b) => b.ovr - a.ovr).slice(0, AUTO.top), topIds = new Set(top.map(p => p.id)), line = top.length ? top[top.length - 1].ovr : 0;
+  const mine = o.b === L.user ? o.bGive : o.aGive, theirs = o.b === L.user ? o.aGive : o.bGive;
+  if (mine.players.some(id => topIds.has(id))) return true;
+  if (theirs.players.some(id => L.players[id] && L.players[id].ovr >= line)) return true;
+  return [...mine.picks, ...theirs.picks].some(id => { const k = L.picks.find(x => x.id === id); return !!k && k.rd === 1; });
+}
+// A4: alerts that can stop the sim (your player asks out, a top-5 player hurt for 10+ games)
+function autoAlert(L, k, p, x) {
+  if (L.user == null || L.mode !== 'team' || L.auto) return;
+  L.alerts = (L.alerts || []).concat({ id: (L.alertN = (L.alertN || 0) + 1), k, pid: p.id, s: L.season, d: L.phase === 'regular' ? L.day : null, games: x || null }).slice(-AUTO.alertMax);
+}
+function injAlert(L, p, tid, games, playoff) {
+  if (playoff || L.user == null || tid !== L.user || games < AUTO.injGames || L.phase !== 'regular') return;
+  if (rosterOf(L, L.teams[tid]).slice().sort((a, b) => b.ovr - a.ovr).slice(0, AUTO.top).some(q => q.id === p.id)) autoAlert(L, 'inj', p, games);
+}
+// once per regular-season day (afterDay): screen new calls, fill the roster after moves, retry two-way slots weekly
+function autoDay(L) {
+  if (!autoOK(L)) return;
+  callScreen(L);
+  const t = L.teams[L.user];
+  if (L.autoFill && (t.roster.length < 13 || (L.day % 7 === 3 && (t.twoWay || []).length < TW_MAX && L.day < totalDays(L) * 0.8))) autoRoster(L, 'after roster moves');
+}
 // v18: retirement tours: some famous veterans (fame 60+, 34+) announce their final season
 function farewellTours(L) {
   for (const p of active(L)) if (p.team != null && !p.prospect && (p.fame || 0) >= 60 && p.age >= (NBA_ON ? (p.ovr >= 80 ? 38 : 36) : 34) && !p.tour && R() < (NBA_ON ? 0.3 : 0.4)) { p.tour = L.season; p.tourStops = []; logNews(L, `Farewell tour: ${p.name} (${L.teams[p.team].abbr}) announces this will be his final season`, p.team, 'league'); }
@@ -7652,6 +7733,7 @@ function startNewSeason(L) {
   processPending(L);
   for (const t of L.teams) for (const id of [...t.roster, ...(t.twoWay || [])]) if (L.players[id]) assignNumber(L, L.players[id], t);   // v30 review: clears number clashes in older saves (first listed keeps his)
   autoFillScouts(L);
+  try { autoRoster(L, 'before the season'); } catch (e) { console.error(e); }   // A7
   if (active(L).some(p => p.unrev)) revealRookies(L);
   if (L.career && typeof careerFaDay === 'function') { try { careerFaDay(L, true); } catch (e) { console.error(e); } }   // My Career: a held free agent signs before rosters are filled
   finalizeRosters(L);
@@ -11357,7 +11439,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder };
+if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }

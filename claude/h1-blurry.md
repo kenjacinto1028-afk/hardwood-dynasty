@@ -29,4 +29,13 @@ Optional new-league setting (franchise and head coach leagues). Every rating you
 - `node tools/browser-h1.js`: ALL PASS at 1280 and 390. Screenshots: project-files/screenshots/h1/.
 
 ## 4. Balance (10 seasons, PBL16 franchise, `tools/h1-balance.js`)
-RESULTS_HERE
+| Run | Trades / season | Avg payroll | Read miss, others / own (end of season) |
+|---|---|---|---|
+| main, seed 21 | 21.0 | 184.7 | exact |
+| off, seed 21 | 21.0 (identical to main, line for line) | 184.7 | exact |
+| on, seed 21 | 18.6 | 180.3 | 2.7 / 1.3 |
+| off, seed 22 | 19.1 | 189.0 | exact |
+| on, seed 22 | 22.7 | 188.2 | 2.2 / 1.1 |
+
+- Trades move both ways by seed (-11%, +19%; about +3% on average). Payroll within 2.4%.
+- Not shown yet: a clear "AI overpays for big stat years" signal in free-agent pay vs market value (pay / market value was 1.1-1.4 for players read up and 2.2-2.4 for players read down, so that metric doesn't measure it well). Worth a closer look in T1.

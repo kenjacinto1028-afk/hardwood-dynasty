@@ -638,7 +638,7 @@ function signContract(L, p, tid, amt, yrs, type, opt, extra) {
   if (p.club) try { pipeLeave(L, p, tid); } catch (e) { }   // v29 P8: in-season signing from an international club (EABL buyout)
   if (extra && extra.callUp) extra = null;
   let rl0 = null; if (extra && extra.rl && Object.keys(extra).length === 1) { rl0 = extra.rl; extra = null; }   // v32b: an AI offer's role is info only, not a clause
-  let mvS = null; try { mvS = mvSignPre(L, p, tid, type, amt); } catch (e) { }   // v30c #5
+  let mvS = null; try { mvS = mvSignPre(L, p, tid, type, amt, yrs); } catch (e) { }   // v30c #5   // G20: yrs for the grade
   const aiMade = !extra && tid !== L.user;   // v26.1 review: AI deals get clauses too (aiClauses)
   amt = Math.max(MINSAL, r1(amt));
   if (amt > maxFor(p) + 1e-6) { p.superUsed = L.season; logNews(L, `${p.name} signed a supermax with ${L.teams[tid].abbr}: ${money(amt)}/yr`, tid, 'tx'); }   // v16: one per career
@@ -1314,9 +1314,11 @@ function teGate(L, tr) {
   const sides = tradeSides(tr.a, tr.b, tr.aGive, tr.bGive), bar = starDeal(L, tr.aGive, tr.bGive) ? 1.06 : 1.04;   // TE.8 tune: star bar 1.08 -> 1.06
   for (const [me, op, get, give] of [[tr.a, tr.b, tr.bGive, tr.aGive], [tr.b, tr.a, tr.aGive, tr.bGive]]) {
     if (me === L.user || (tr.snt && me === tr.b)) continue;   // a sign-and-trade: the team losing the expiring player is only checked for getting assets
-    const T = L.teams[me], v = dealView(L, T, op, get, give, sides);
+    const T = L.teams[me], v = dealView(L, T, op, get, give, sides), pm = (tr.dnPrem && tr.dnPrem[me]) || 1;   // G19: on draft night a team that wants a prospect now (or its man later) pays a bit more
+    if (pm !== 1) v.gain *= pm;
     if (!(v.gain >= (v.loss > 0 ? v.loss * bar : v.loss))) { TE_CNT.gv++; return false; }
     const ps = planScore(L, T, get, give);
+    if (pm > 1 && !give.players.length && !get.players.length) continue;   // G19: a pick-for-pick deal for a prospect a team wants is judged on value alone (above)
     // TE.8: a team selling a player it decided to move (on its own for-sale list, or he asked out) accepts a weaker "now" (that is the point of selling)
     const sells = new Set(((T.te && T.te.sells) || []).filter(x => x.w >= 0.5).map(x => x.pid)), selling = give.players.some(id => sells.has(id) || (L.players[id] && L.players[id].tradeReq === L.season));
     const starGo = SR.on && give.players.some(id => { const k = starOut(L, L.players[id]); return k === 'req' || k === 'walk'; });   // G10: a star who asked out or won't re-sign is worth less to keep than his rating says
@@ -2539,7 +2541,7 @@ function executeTrade(L, tr) {
   for (const [ids, from] of [[aGive.players, a], [bGive.players, b]]) for (const id of ids) { const p = L.players[id]; const yrs = p.hist.filter(h => h.tid === from).length; if (yrs >= 4 && p.ovr >= 72 && L.teams[from].hype != null) { hypeBump(L.teams[from], -5); } }
   const rec = { s: L.season, day: L.phase === 'regular' ? L.day : null, ph: L.phase, when: seasonLabel(L), a, b, aGets: describe(L, bGive), bGets: describe(L, aGive), aIn: { players: bGive.players.slice(), picks: bGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))), cash: bGive.cash || 0 }, bIn: { players: aGive.players.slice(), picks: aGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))), cash: aGive.cash || 0 } };
   if (TE.on) { if (!tr.rsn) try { teRsn(L, tr); } catch (e) { } rec.rsn = tr.rsn || null; rec.ts = teStamp(L); rec.route = tr.route || null; if (!teGets(L, a, bGive) && a !== L.user || !teGets(L, b, aGive) && b !== L.user) TE_CNT.nothing++; }   // TE: reasons, stamp, and the 'nothing back' counter
-  rec.why = tr.why || ''; if (tr.yc) rec.yc = tr.yc; rec.ov = Object.fromEntries([...aGive.players, ...bGive.players].map(id => [id, L.players[id].ovr]));   // F1: for trade regret next summer
+  rec.why = tr.why || ''; if (tr.yc) rec.yc = tr.yc; if (tr.draft && L.phase === 'off-draft') { rec.when = 'Draft'; if (tr.dn) rec.dn = tr.dn; }   // G19 rec.ov = Object.fromEntries([...aGive.players, ...bGive.players].map(id => [id, L.players[id].ovr]));   // F1: for trade regret next summer
   rec.grades = grades; rec.top = Math.max(0, ...[...aGive.players, ...bGive.players].map(id => L.players[id].ovr)); rec.kind = /^swap-/.test(String(tr.id)) ? 'swap' : tr.exp ? 'exp' : tr.dump ? 'dump' : tr.clear ? 'clear' : /^buy-/.test(String(tr.id)) ? 'buy' : /^sat|sign-and-trade/i.test(String(tr.id) + rec.why) ? 'sign-and-trade' : (!aGive.players.length && !bGive.players.length) ? 'picks' : 'trade';
   if (tr.exp || tr.dump || tr.clear) rec.wk = tr.exp ? 'expiring' : tr.clear ? 'clear' : 'dump';   // v36e: 'clear' = hard-cap clear room (capClear)   // v32e: reason key for reports
   try { if (mvP) mvTradePost(L, mvP, rec); } catch (err) { }   // v30c #5
@@ -4388,6 +4390,10 @@ function tradeUpOffer(L, idx, avoid) {
     const mr = (L.mockRank && L.mockRank[top.id]) || left;
     const theirs = L.picks.find(k => k.s === L.season && k.rd === s2.rd && k.orig === s2.orig); if (!theirs) continue;
     const need = pickTV(L, owner, cur) * 1.02;
+    if (DN.on) {   // G19: the gap is closed with cash, 2nds, a pick swap or a (protected) future 1st
+      const n2 = need / 1.02 * DN.need, aGive = { players: [], picks: [theirs.id] }, got = dnFill(L, A, owner, aGive, n2, cur); if (got < n2) continue;
+      return { a: A.id, b: owner.id, aGive, bGive: { players: [], picks: [cur.id] }, id: 'dt-' + Date.now() + '-' + j, draft: true, dn: 'up', dnPrem: { [A.id]: DN.want }, ttl: 1, why: `${A.abbr} want to move up from ${rdTxt(s2)} to ${rdTxt(slot)} to take ${top.name} (mocked #${mr} overall). They'd give ${dnGiveTxt(L, aGive)}.` };
+    }
     const aGive = { players: [], picks: [theirs.id] }; const gv = [pickTV(L, owner, theirs)]; let got = gv[0], cash = 0;
     // v25.7c: a small gap is closed with cash first (up to the season limit), a bigger one with future picks
     const cashFor = gap => { const per = cashTV(L, owner, 1), room = A.owner && A.owner.tight ? 0 : Math.min(cashRoom(L, A).send, cashRoom(L, owner).get); if (!(per > 0) || gap <= 0) return 0; const c = Math.ceil(gap / per * 2) / 2; return c <= room ? c : 0; };
@@ -4402,10 +4408,96 @@ function tradeUpOffer(L, idx, avoid) {
   }
   return null;
 }
+// ===================== G19: draft night deals (trade up, trade down, trade out) =====================
+// DN.on=false keeps the older trade-up-only draft night. rate = chance per AI pick that a deal is tried (16-team scale as before).
+const DN = { on: true, rate: 0.5, need: 1.06, want: 1.25, sell: 1.06, yrs: 3, downGM: 0.5, outMin: 0.4, outK: 0.45, prot: 1.08, cnt: { up: 0, down: 0, out: 0, prot: 0, swap: 0 } };
+// close the price gap: A pays B. aGive holds A's main pick(s); need is B's price (B's view); cur = the pick on the clock (goes to A).
+// Order: cash for a small gap, future 2nds, a pick swap right, then a future 1st (protected when it overpays).
+function dnFill(L, A, B, aGive, need, cur) {
+  const base = aGive.picks.slice();
+  const kOf = id => L.picks.find(k => k.id === id);
+  const val = () => bundleSum(aGive.picks.map(id => pickTV(L, B, pickKV(kOf(id), aGive.prot && aGive.prot[id])))) + swapTV(L, B, aGive.swaps) + (aGive.cash ? cashTV(L, B, aGive.cash) : 0);
+  let got = val(); if (got >= need) return got;
+  const cashFor = gap => { const per = cashTV(L, B, 1), room = A.owner && A.owner.tight ? 0 : Math.min(cashRoom(L, A).send, cashRoom(L, B).get); if (!(per > 0) || gap <= 0) return 0; const c = Math.ceil(gap / per * 2) / 2; return c <= room ? c : 0; };
+  { const c = cashFor(need - got); if (c) { aGive.cash = c; return val(); } }
+  const stepOK = k => { if (k.rd !== 1) return true; const mv = {}; for (const id of [...aGive.picks, k.id]) mv[id] = B.id; if (cur) mv[cur.id] = A.id; return !stepienCheck(L, mv, [A.id]); };
+  const fut = L.picks.filter(k => k.owner === A.id && k.s > L.season && k.s <= L.season + DN.yrs && (k.rd === 2 || !cur || cur.rd === 1) && !k.swap && !k.prot && !base.includes(k.id)).sort((x, y) => pickTV(L, B, x) - pickTV(L, B, y));   // draft night deals use the next few drafts
+  const costA = k => pickTV(L, A, k);   // what the payer gives up, in its own view (its own near 1sts can matter more to it)
+  for (const k of fut.filter(k => k.rd === 2).slice(0, 2)) { if (got >= need || aGive.picks.length >= 4) break; aGive.picks.push(k.id); got = val(); }
+  if (got >= need) return got;
+  { const sw = aiSwap(L, A, B, need - got, aGive.picks); if (sw) { aGive.swaps = [sw]; got = val(); if (got >= need) { DN.cnt.swap++; return got; } delete aGive.swaps; got = val(); } }
+  // a future 1st: start again from the main pick(s), then 2nds on top if still short
+  aGive.picks = base.slice(); got = val();
+  const f1s = fut.filter(k => k.rd === 1 && stepOK(k)), byCost = f1s.slice().sort((x, y) => costA(x) - costA(y)), f1 = byCost.find(k => bundleSum([got, pickTV(L, B, k)]) >= need) || byCost.find(k => bundleSum([got, pickTV(L, B, k)]) >= need * 0.85);
+  if (!f1 || aGive.picks.length >= 4) return got;
+  aGive.picks.push(f1.id); got = val();
+  for (const k of fut.filter(k => k.rd === 2).slice(0, 2)) { if (got >= need || aGive.picks.length >= 4) break; aGive.picks.push(k.id); got = val(); }
+  if (got < need) { const c = cashFor(need - got); if (c) { aGive.cash = c; got = val(); } }
+  if (got >= need * DN.prot && A.id !== L.user) {   // overpaying: protect the 1st (largest protection that still meets the price)
+    for (const N of protOpts(L).slice().reverse()) { if (protCheck(L, A.id, f1, N)) continue; aGive.prot = { [f1.id]: N }; const g2 = val(); if (g2 >= need) { got = g2; DN.cnt.prot++; break; } delete aGive.prot; }
+  }
+  return got;
+}
+function dnGiveTxt(L, give) {
+  const xs = [...give.picks.map(id => { const k = L.picks.find(x => x.id === id); const o = draftSlotOf(L, k); return o && o.s === L.season && !o.pid ? rdTxt(o) : pickLabel(L, pickKV(k, give.prot && give.prot[id])); }), ...(give.swaps || []).map(sw => `the right to swap ${draftLabel(sw.s)} 1sts`), ...(give.cash ? [money(give.cash) + ' cash'] : [])];
+  return xs.length <= 1 ? xs.join('') : xs.slice(0, -1).join(', ') + ' and ' + xs[xs.length - 1];
+}
+// trade down: the team on the clock shops its pick when its man should still be there a few picks later, or its GM collects assets
+function tradeDownOffer(L, idx, avoid) {
+  const slot = L.draftOrder[idx]; if (!slot || slot.pid || slot.owner === L.user) return null;
+  const owner = L.teams[slot.owner], cur = L.picks.find(k => k.s === L.season && k.rd === slot.rd && k.orig === slot.orig); if (!cur) return null;
+  const mock = mockOrder(L, L.season), mine = draftBoard(L, owner.id, L.season)[0]; if (!mine) return null;
+  const myLeft = mock.findIndex(x => x.id === mine.id) + 1, ty = gmType(L, owner);
+  const shop = myLeft >= 4 || ((ty === 'builder' || ty === 'wheeler') && R() < DN.downGM) || ((owner.mode === 'rebuild' || owner.mode === 'tank') && L.draftOrder.filter(o => o.owner === owner.id && !o.pid && o.rd === slot.rd).length >= 2);
+  if (!shop) return null;
+  const reach = Math.max(2, Math.min(8, myLeft >= 4 ? myLeft - 1 : 5));
+  for (let j = idx + 2; j < Math.min(L.draftOrder.length, idx + reach + 1); j++) {
+    const s2 = L.draftOrder[j]; if (s2.owner === slot.owner || s2.pid || s2.rd !== slot.rd || s2.owner === L.user || (avoid && avoid.includes(s2.owner))) continue;
+    const A = L.teams[s2.owner], top = draftBoard(L, A.id, L.season)[0]; if (!top || top.id === mine.id && myLeft >= 4) continue;
+    const left = mock.findIndex(x => x.id === top.id) + 1; if (left > j - idx) continue;   // their man won't last: they want to move up
+    const theirs = L.picks.find(k => k.s === L.season && k.rd === s2.rd && k.orig === s2.orig); if (!theirs) continue;
+    const need = pickTV(L, owner, cur) * DN.need, aGive = { players: [], picks: [theirs.id] };
+    if (dnFill(L, A, owner, aGive, need, cur) < need) continue;
+    const extra = Object.assign({}, aGive, { picks: aGive.picks.slice(1) });
+    return { a: A.id, b: owner.id, aGive, bGive: { players: [], picks: [cur.id] }, id: 'dd-' + Date.now() + '-' + j, draft: true, dn: 'down', dnPrem: { [A.id]: DN.want, [owner.id]: myLeft >= 4 ? DN.sell : 1 }, ttl: 1, why: `${owner.abbr} move down from ${rdTxt(slot)} to ${rdTxt(s2)}${myLeft >= 4 ? ' (their man should still be there)' : ''} and add ${dnGiveTxt(L, extra) || 'value'}. ${A.abbr} move up for ${top.name}.` };
+  }
+  return null;
+}
+// trade out: a win-now team on the clock (pick from about #7 of 16 down) trades it for a team's future pick; the buyer wants a prospect now
+function tradeOutOffer(L, idx, avoid, forUser) {
+  const slot = L.draftOrder[idx]; if (!slot || slot.pid) return null;
+  const owner = L.teams[slot.owner], cur = L.picks.find(k => k.s === L.season && k.rd === slot.rd && k.orig === slot.orig); if (!cur) return null;
+  if (!forUser) {
+    if (owner.id === L.user || (slot.rd === 1 && slot.no < L.teams.length * DN.outMin)) return null;
+    const ty = gmType(L, owner); if (!(owner.mode === 'contend' || owner.status === 'allin' || ty === 'winnow' || ty === 'star')) return null;
+  }
+  const mock = mockOrder(L, L.season), need = pickTV(L, owner, cur) * DN.need;
+  const buyers = L.teams.filter(B => B.id !== owner.id && B.id !== L.user && !(avoid && avoid.includes(B.id)) && (B.mode === 'rebuild' || B.mode === 'tank' || B.status === 'rising' || gmType(L, B) === 'builder'));
+  for (const B of buyers.sort(() => R() - 0.5)) {
+    const top = draftBoard(L, B.id, L.season)[0]; if (!top) continue;
+    const left = mock.findIndex(x => x.id === top.id) + 1, nextB = L.draftOrder.findIndex((o, i) => i > idx && o.owner === B.id && !o.pid);
+    if (nextB >= 0 && left > nextB - idx) continue;   // their man lasts to their own pick
+    const aGive = { players: [], picks: [] }, got = dnFill(L, B, owner, aGive, need, cur);
+    if (got < need || !aGive.picks.length) continue;
+    // the buyer's side: the prospect now must be worth what it sends (its own view, plus a bit for wanting him)
+    const cost = bundleSum(aGive.picks.map(id => pickTV(L, B, pickKV(L.picks.find(k => k.id === id), aGive.prot && aGive.prot[id])))) + swapTV(L, B, aGive.swaps) + (aGive.cash ? cashTV(L, B, aGive.cash) : 0);
+    if (pickTV(L, B, cur) * (1 + DN.outK) < cost) continue;
+    const who = forUser ? `${B.abbr} want your ${rdTxt(slot)} to take ${top.name} now` : `${owner.abbr} trade out of ${rdTxt(slot)} for a future pick; ${B.abbr} take ${top.name} now`;
+    return { a: B.id, b: owner.id, aGive, bGive: { players: [], picks: [cur.id] }, id: 'do-' + Date.now() + '-' + B.id, draft: true, dn: 'out', dnPrem: { [B.id]: DN.want, [owner.id]: DN.sell }, ttl: 1, why: `${who}. They'd give ${dnGiveTxt(L, aGive)}.` };
+  }
+  return null;
+}
 function draftTrades(L) {
   // before an AI pick: sometimes a team below trades up
-  const slot = L.draftOrder[L.draftIdx]; if (!slot || slot.owner === L.user || R() >= 0.18 * 32 / Math.max(32, L.draftOrder.length)) return;
+  const slot = L.draftOrder[L.draftIdx]; if (!slot || slot.owner === L.user || R() >= (DN.on ? DN.rate : 0.18) * 32 / Math.max(32, L.draftOrder.length)) return;
   if (typeFull(L, 'pick')) return;   // v24: draft-day trade-ups are picks for picks, so they respect that cap   // v21: same draft-day volume with more picks
+  if (DN.on) {   // G19: trade down, trade up or trade out, tried in a random order; the first deal that works goes through
+    const fns = [tradeDownOffer, tradeUpOffer, tradeOutOffer].sort(() => R() - 0.5);
+    for (const f of fns) { const tr = f(L, L.draftIdx); if (!tr || !afterTradeOK(L, tr) || (TE.on && !teOK(L, tr, 'draft'))) continue;
+      executeTrade(L, tr); DN.cnt[tr.dn]++;
+      logNews(L, `Draft-day trade: ${tr.why}`, tr.a, 'trade'); return; }
+    return;
+  }
   const tr = tradeUpOffer(L, L.draftIdx); if (!tr || !afterTradeOK(L, tr) || (TE.on && !teOK(L, tr, 'draft'))) return;
   executeTrade(L, tr); L.trades[0].when = 'Draft';
   logNews(L, `Draft-day trade: ${tr.why}`, tr.a, 'trade');
@@ -4415,6 +4507,7 @@ function offersForUserPick(L) {
   if ((L.offers || []).some(o => o.draft && o.slotIdx === L.draftIdx)) return;
   const made = [];
   for (let i = 0; i < 2; i++) { const tr = tradeUpOffer(L, L.draftIdx, made); if (!tr || !afterTradeOK(L, tr) || (TE.on && !teOK(L, tr, 'draftOffer'))) break; made.push(tr.a); tr.isNew = true; tr.slotIdx = L.draftIdx; tr.made = L.season * 1000 + 950; L.offers.push(tr); }
+  if (DN.on) { const tr = tradeOutOffer(L, L.draftIdx, made, true); if (tr && afterTradeOK(L, tr) && (!TE.on || teOK(L, tr, 'draftOffer'))) { tr.isNew = true; tr.slotIdx = L.draftIdx; tr.made = L.season * 1000 + 950; L.offers.push(tr); } }   // G19: a future pick for yours
 }
 
 // ---------- Sign-and-trade: re-sign an expiring player and send him to a team he'd sign with ----------
@@ -7446,6 +7539,7 @@ function faDay(L) {
     for (let i = 0; i < 4; i++) { const tr = ycTry(L, false); if (tr) commitAITrade(L, tr); } }
   runSalaryDumps(L); runSalaryDumps(L);
   try { floorFill(L, L.faDay >= 10); } catch (e) { }   // v33d
+  if (L.faDay === 1 && FAG.on) { try { faRecapMake(L); } catch (e) { console.error(e); } }   // G20
   L.faDay++; try { watchScan(L); } catch (e) { }
   if (L.faDay > 10) { if ((L.summer || {}).s !== L.season) { try { summerLeague(L); } catch (e) { } } revealRookies(L);   // v16: summer league and the reveal come after free agency
     for (const id of L.fa.slice()) { const q = L.players[id]; if (q && q.sheet && isRFA(L, q)) { if (q.rfa.tid === L.user) sheetDecide(L, q, false, 'you didn\'t match in time'); else resolveSheet(L, q, true); } }
@@ -11629,17 +11723,54 @@ function mvTradePost(L, pre, rec) {
   return wu;
 }
 // signings: mvSignPre before the contract is set / he joins, mvSignPost after addToTeam
-function mvSignPre(L, p, tid, type, amt) {
+function mvSignPre(L, p, tid, type, amt, yrs) {
   if (type !== 'signing' && type !== 're-sign') return null;
-  if (type === 're-sign') return { type, why: { k: 'resign', v: {} } };
+  let gr = null; try { gr = faGrade(L, p, tid, amt, yrs); } catch (e) { }   // G20: graded before he joins (needs read on the roster without him)
+  if (type === 're-sign') return { type, why: { k: 'resign', v: {} }, gr };
   const t = L.teams[tid]; let why;
   try { why = amt <= MINSAL + 1e-9 && p.ovr < 55 ? { k: 'min', v: {} } : mvNeed(L, t, [p]); } catch (e) { why = { k: 'depthpiece', v: {} }; }
-  return { type, why, s0: mvSnap(L, tid) };
+  return { type, why, s0: mvSnap(L, tid), gr };
 }
 function mvSignPost(L, p, tid, pre, amt, yrs) {
   if (!pre) return;
   const wu = [mvWU(L, tid, 'sign', pre.why, pre.s0, pre.type === 're-sign' ? null : mvSnap(L, tid), false)];
-  mvRec(L, { kind: pre.type === 're-sign' ? 'resign' : 'sign', tids: [tid], pid: p.id, name: p.name, amt, yrs, wu });
+  const e = mvRec(L, { kind: pre.type === 're-sign' ? 'resign' : 'sign', tids: [tid], pid: p.id, name: p.name, amt, yrs, wu });
+  if (pre.gr) { e.gr = pre.gr.g; e.grw = pre.gr.why; e.grs = pre.gr.sc; const c = p.contracts && p.contracts[p.contracts.length - 1]; if (c && c.tid === tid) c.gr = pre.gr.g; }   // G20
+}
+// ===================== G20: free agency grades + first-day recap =====================
+// A media view of each signing and re-sign above the minimum: value for the money, length vs age, fit, the team's plan. AI decisions never read it.
+const FAG = { on: true, late: 0.06, need: 0.2, needMax: 0.1, fits: 0.05, clash: 0.08, plan: 0.1, win: 0.05 };
+const gradeOf = r => r >= 1.25 ? 'A' : r >= 1.08 ? 'B' : r >= 0.92 ? 'C' : r >= 0.75 ? 'D' : 'F';   // same scale as trade grades
+function faGrade(L, p, tid, amt, yrs) {
+  if (!FAG.on || !(amt > MINSAL + 1e-9) || !(p.mval > 0)) return null;
+  const t = L.teams[tid]; if (!t) return null;
+  // a short deal that only lifts a team to the payroll floor costs nothing real: that part of the pay doesn't count against him
+  let eff = amt, floor = false; if (yrs <= 2 && p.team !== tid) { const gap = Math.max(0, MINPAY - payroll(L, t)); if (gap > 0 && amt > p.mval) { eff = Math.max(p.mval, amt - gap * (yrs === 1 ? 1 : 0.5)); floor = eff < amt; } }
+  const r = p.mval / eff, why = [[r >= 1.12 || r <= 0.88 ? r - 1 : 0, r >= 1.12 ? 'good value for the money' : r <= 0.88 ? 'paid above his market value' : 'a fair price']];
+  if (floor) why.push([0, 'a short deal to reach the payroll floor']);
+  let adj = 0; const add = (v, w) => { adj += v; why.push([v, w]); };
+  const late = Math.max(0, p.age + yrs - 1 - 32); if (yrs >= 3 && late) add(-FAG.late * late, `a long deal for a ${p.age}-year-old`);
+  try { const nm = needMult(L, t, p); if (nm > 1.1) add(Math.min(FAG.needMax, (nm - 1) * FAG.need), 'fills a need'); } catch (e) { }
+  const ft = t.coach ? fitTag(p, t.coach) : null; if (ft === 'fits') add(FAG.fits, "fits the coach's system"); else if (ft === 'clash') add(-FAG.clash, "doesn't fit the coach's system");
+  if ((t.mode === 'rebuild' || t.mode === 'tank') && p.age >= 30 && yrs >= 3) add(-FAG.plan, 'a long veteran deal for a rebuilding team');
+  else if (t.mode === 'contend' && p.ovr >= 72) add(FAG.win, 'helps a contender now');
+  const sc = floor ? Math.min(1, r * (1 + adj)) : r * (1 + adj), g = gradeOf(sc);   // floor deals: harmless, never good value
+  // the reason matches the grade: the biggest plus for A / B, the biggest minus for D / F, else the price line
+  const pick = g <= 'B' ? why.filter(x => x[0] > 0).sort((a, b) => b[0] - a[0])[0] : g >= 'D' ? why.filter(x => x[0] < 0).sort((a, b) => a[0] - b[0])[0] : null;
+  const txt = floor ? 'a short deal to reach the payroll floor' : pick ? pick[1] : g <= 'B' ? 'good value for the money' : g >= 'D' ? 'paid above his market value' : 'a fair price';
+  return { g, sc: Math.round(sc * 100) / 100, why: txt };
+}
+// end of free agency day 1: the day's deals, the money, the best and worst days by grade
+function faRecapMake(L) {
+  const S = L.season, signs = (L.mv || []).filter(e => e.s === S && e.ph === 'off-fa' && e.kind === 'sign');
+  const top = signs.slice().sort((a, b) => b.amt - a.amt).slice(0, 8).map(e => ({ pid: e.pid, name: e.name, tid: e.tids[0], amt: e.amt, yrs: e.yrs, gr: e.gr || null, grw: e.grw || '' }));
+  const by = {}; for (const e of signs) if (e.grs != null) { const x = by[e.tids[0]] = by[e.tids[0]] || { n: 0, sc: 0, amt: 0 }; x.n++; x.sc += e.grs; x.amt += e.amt; }
+  const rows = Object.entries(by).map(([tid, x]) => ({ tid: +tid, n: x.n, sc: x.sc / x.n, g: gradeOf(x.sc / x.n) })).sort((a, b) => b.sc - a.sc || b.n - a.n);
+  const total = r1(signs.reduce((a, e) => a + e.amt * e.yrs, 0));
+  L.faRecap = { s: S, n: signs.length, total, top, best: rows.length >= 2 ? rows[0] : null, worst: rows.length >= 2 ? rows[rows.length - 1] : null };
+  const R0 = L.faRecap;
+  logNews(L, R0.n ? `Free agency day 1: ${R0.n} signing${R0.n > 1 ? 's' : ''}, ${money(total)} committed.${top[0] ? ` Biggest: ${top[0].name} to ${L.teams[top[0].tid].abbr} (${money(top[0].amt)}/yr${top[0].gr ? ', grade ' + top[0].gr : ''}).` : ''}${R0.best ? ` Best day: ${L.teams[R0.best.tid].abbr} (${R0.best.g}). Toughest: ${L.teams[R0.worst.tid].abbr} (${R0.worst.g}).` : ''}` : 'Free agency day 1: a quiet start, no signings yet.', null, 'tx');
+  return R0;
 }
 function mvList(L, tid, kind) { return (L.mv || []).filter(e => (tid == null || e.tids.includes(tid)) && (!kind || e.kind === kind)); }
 Object.assign(FLAVOR, {
@@ -11788,7 +11919,33 @@ function xpnValue(L, p, forNew) {
   const amt = (p.contract && p.contract.amt) || 0, mv = p.mval != null ? p.mval : amt, over = Math.max(0, amt - mv) * (forNew ? 0.5 : 0.25);
   return p.ovr + young - old - over;
 }
-function xpnAutoProtect(L, t, n) { return xpnPool(L, t).sort((a, b) => xpnValue(L, b, false) - xpnValue(L, a, false)).slice(0, n).map(p => p.id); }
+function xpnAutoProtect(L, t, n) {
+  if (XG.on && t.id !== L.user) { try { const pool = xpnPool(L, t), k = new Map(pool.map(p => [p.id, xpnKeepV(L, t, p)])); return pool.sort((a, b) => k.get(b.id) - k.get(a.id)).slice(0, n).map(p => p.id); } catch (e) { } }   // G24
+  return xpnPool(L, t).sort((a, b) => xpnValue(L, b, false) - xpnValue(L, a, false)).slice(0, n).map(p => p.id);
+}
+// ===================== G24: smarter expansion draft =====================
+// AI teams protect by their own team value (status, GM type, coach fit, contract, youth for rebuilders: playerTV giving), a bit more for
+// the only rotation player at a position. New teams pick by their own value on the roster they have so far (needs and coach fit change as
+// they pick), more for an open position. XG.on=false = rating, age and contract only (xpnValue).
+const XG = { on: true, onlyPos: 1.1, openPos: 1.15 };
+function xpnKeepV(L, t, p) {
+  let v = playerTV(L, t, p, true);
+  const rot = rotationOf(L, t).slice(0, 8); if (rot.some(x => x.id === p.id) && rot.filter(x => x.pos === p.pos).length === 1) v *= XG.onlyPos;
+  return v;
+}
+function xpnTakeV(L, nt, p, posN) {
+  let v = playerTV(L, nt, p, false); if (!posN[p.pos]) v *= XG.openPos;
+  return v;
+}
+function xpnWhy(L, nt, p, posN) {
+  const sp = p.scout != null ? p.scout : p.pot;
+  if (p.age <= 24 && sp - p.ovr >= 6) return 'young, with upside';
+  if (nt.coach && fitTag(p, nt.coach) === 'fits') return "fits the coach's system";
+  if (!posN[p.pos]) return `needed a ${POS[p.pos]}`;
+  try { if (needMult(L, nt, p) > 1.15) return 'fills a need'; } catch (e) { }
+  if (p.contract && p.mval && p.contract.amt < p.mval * 0.85) return 'good value contract';
+  return 'best player left';
+}
 // your protected list (franchise mode): set it on the Expansion page; missing or short lists are filled with your best players
 function xpnSetMine(L, ids) {
   if (!L.xpnPlan) return 'No expansion is planned.';
@@ -11849,8 +12006,10 @@ function xpnRun(L) {
     for (const t of row) {
       if (t.roster.length >= XPN_PER_DRAFT + 2) continue;
       const pay = payroll(L, t), pc = posN(t);
-      const c = avail.filter(p => p.team != null && taken[p.team] < lose && L.teams[p.team] && !news.some(n => n.id === p.team) && pay + ((p.contract && p.contract.amt) || 0) <= cap && pc[p.pos] < 4)
-        .sort((a, b) => xpnValue(L, b, true) - xpnValue(L, a, true))[0];
+      const cands = avail.filter(p => p.team != null && taken[p.team] < lose && L.teams[p.team] && !news.some(n => n.id === p.team) && pay + ((p.contract && p.contract.amt) || 0) <= cap && pc[p.pos] < 4);
+      let c = null, why = null;
+      if (XG.on) { try { const v = new Map(cands.map(p => [p.id, xpnTakeV(L, t, p, pc)])); c = cands.sort((a, b) => v.get(b.id) - v.get(a.id))[0] || null; if (c) why = xpnWhy(L, t, c, pc); } catch (e) { c = null; } }   // G24
+      if (!c) c = cands.sort((a, b) => xpnValue(L, b, true) - xpnValue(L, a, true))[0];
       if (!c) continue;
       const from = c.team;
       gelStart(L, c, t.id); removeFromTeam(L, c); c.team = t.id; t.roster.push(c.id); taken[from]++;
@@ -11858,7 +12017,7 @@ function xpnRun(L) {
       c.tx.push({ s: S, t: `Taken by ${t.abbr} from ${L.teams[from].abbr} in the expansion draft` });
       if (c.contracts && c.contract) c.contracts.push({ s: S, tid: t.id, amt: c.contract.amt, yrs: c.contract.exp - S, type: 'expansion', hg: false });
       assignNumber(L, c, t);
-      picks.push({ tid: t.id, pid: c.id, from, name: c.name, ovr: c.ovr, age: c.age, pos: c.pos, no: picks.length + 1 });
+      picks.push({ tid: t.id, pid: c.id, from, name: c.name, ovr: c.ovr, age: c.age, pos: c.pos, no: picks.length + 1, why: why || undefined });
       avail.splice(avail.indexOf(c), 1);
     }
   }

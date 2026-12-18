@@ -2,6 +2,13 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Draft night deals, free agency grades, smarter expansion draft: G19 + G20 + G24 (Dec 18 2026)
+
+- **Draft night deals:** before each AI pick a deal may happen: the team on the clock **moves down** (its man should still be there, or its GM collects picks), a team below **moves up** for a player who won't last, or a win-now team **trades out** of a mid / late pick for a future pick. Gaps are closed with cash, future 2nds, a pick swap right or a future 1st from the next 3 drafts, protected when it would overpay. A team that wants a prospect pays up to ~25% more in its own view. Same trade rules as other deals. When you're on the clock you can also get a future-pick offer for yours. Draft > Overview lists the night's deals. Before this, AI draft trades almost never passed the trade engine (0 in 5 test drafts); now about 3 a 16-team draft.
+- **Signing grades:** A-F on every signing and re-signing above the minimum (value for the money, length vs age, need, coach fit, team plan; payroll-floor fillers are C at best). Shown in Roster moves and the player's contract history. AI decisions don't use them.
+- **Free agency day 1 recap:** after day 1, a news line and a Free agency > Overview panel with the biggest deals, their grades and the best and toughest days.
+- **Expansion draft:** AI teams protect by their own team value (status, GM type, coach fit, contract, youth); new teams pick by their needs and coach as the roster fills, with a reason per pick. How it works updated. Cache v48.
+
 ## Draft board autopilot + free agent shortlist: A3 + A9 (Dec 18 2026)
 
 - Settings > Automation > **Scouts draft for you** (off by default): Sim draft runs through your picks ("Sim draft (staff picks)" when you're on the clock). Your scouts take the top of your board, the same pick as Auto-pick (your own order if you moved players, else the director's needs-weighted board). Calls for your pick don't stop the sim. After the draft they sign your first-rounders and give each second-rounder a free two-way slot, a roster spot if he beats your 13th man, or let him go. One "Staff: …" note per pick.

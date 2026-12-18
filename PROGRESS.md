@@ -1,5 +1,8 @@
 # PBL progress
 
+## Auto re-sign rules, A2 (Opus design, Sonnet build, Haiku review, Dec 18 2026)
+- [x] Optional switch: staff re-signs and picks up options for players who fit your rules (role, age, cap share, payroll line, years, Core). Settings + FA Overview panel. Cache v50. Installer not touched.
+
 ## 3-year cap planner, G16 (Sonnet build, Haiku review, Dec 18 2026)
 - [x] Salary cap tab planner: next 3 seasons with re-sign / option / pick "what if" switches, room, tax, hard cap, roster spots. Cache v49. Installer not touched.
 

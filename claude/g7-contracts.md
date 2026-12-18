@@ -16,10 +16,21 @@ Two tools: **trade exceptions** and **rising / falling pay**. Kenneth's earlier 
 - Stored like real NBA deals: `c.sched` (yearly amounts), `c.s0`, `c.ramp` (+1 / -1). `c.amt` = this season's amount (synced each new season, as NBA deals already do).
 - Cap hit, cash payroll, cap outlook and the G8 cap-share value already read `c.sched`, so value over the deal's life is right with no new math.
 - **Player view:** falling = more money now, he takes ~1.5% less a year; rising = he asks ~1.5% more (older players 32+ dislike rising more, x2).
-- **Team view (AI):** win-now / contending teams pick rising for 3+ year deals (cheap now, and the moving cap makes later years a smaller share); rebuilders signing vets pick falling (easier to trade later). About 35% of AI deals of 3+ years use a ramp.
+- **Team view (AI):** win-now / contending teams pick rising for 3+ year deals (cheap now, and the moving cap makes later years a smaller share); rebuilders signing vets pick falling (easier to trade later). About 25% of win-now / rebuilding AI deals of 3+ years use a ramp (balance: more made trades jump, see section 4).
 - **You:** a "Pay" choice in the contract talks (Flat / Rising / Falling) with the year-by-year amounts.
 - Fix on the way: a trade kicker now raises the yearly amounts of a scheduled deal too (before, the cap hit ignored it for scheduled deals).
 
 ## 3. Checks
 - `tools/g7-check.js`: TPE made / used / expires / not for under-cap teams; ramps build the right schedule, sync each season, cap hit follows it.
 - Balance: `tools/te-balance.js` 10 seasons NBA + PBL, main vs G7 (trades a season, tax teams, payroll / cap). Target: trades within ~10%, payroll within a few %.
+
+## 4. Results (Dec 18, 10 seasons, seed 21, `tools/te-balance.js`)
+| | Trades / season | Payroll / cap | Over tax | Under floor |
+|---|---|---|---|---|
+| NBA main | 49.5 | 1.007 | 1.8 | 6.0 |
+| NBA G7 | 52.6 | 1.002 | 2.2 | 7.5 |
+| PBL main | 35.3 | 0.833 | 0.2 | 5.6 |
+| PBL G7 | 36.4 | 0.822 | 0.0 | 6.0 |
+
+Tuning on the way: first version had NBA at 65 trades a season. Two causes: AI teams using exceptions in every trade route (now only salary dumps and contender buys, `TPE.ai`), and AI rising pay on ~35% of all 3+ year deals (back-loaded pay looks like surplus value to buyers; now 25% and only win-now teams). Ramps-only run before the fix: ~61; exceptions-only: ~51.
+`G7=0 node tools/f3-same.js` = main fingerprint (f4bb38a4...).

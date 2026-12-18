@@ -14,8 +14,9 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
   - Done: src/league.js RAMP block (rampSched, rampSync, rampAI, rampMult), signContract, negotiate fit + ex.ramp, clauseMult, release per-year dead money, cashPayroll respects dead `from`, applyKicker scales schedules.
 - [x] G7.4 (Sonnet + Haiku text) UI: exceptions on the cap page + trade screen, Pay choice in talks, contract pills, How it works.
   - Done: src/app.js tpeBlock, tpeUseNote, Pay select (neg-ramp) with yearly amounts, rising / falling flag + tooltip, How it works section. tools/browser-g7.js ALL PASS (1280 + 390), screenshots project-files/screenshots/g7/.
-- [ ] G7.5 (Sonnet) `tools/g7-check.js` + 10-season balance NBA + PBL vs main + quick tests.
-- [ ] G7.6 (Haiku) Text review, cache bump, CHANGELOG, roadmap.
+- [x] G7.5 (Sonnet) `tools/g7-check.js` + 10-season balance NBA + PBL vs main + quick tests.
+  - Done: g7-check 12/12; balance in design doc section 4 (NBA +6% trades, PBL +3%, payroll within 1%); f3-same G7=0 = main; text lint PASS.
+- [x] G7.6 (Haiku) Text review, cache bump, CHANGELOG, roadmap. Done: sw.js v40, CHANGELOG G7, roadmap G7 built. PR open for Kenneth.
 
 ## G6 New players need time to gel (current; design `claude/g6-gel.md`)
 - [x] G6.1 (Opus) Design: gel progress per player, mentors / egos / friends, camp head start, engine form penalty. Doc `claude/g6-gel.md`.

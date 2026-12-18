@@ -30,11 +30,12 @@ const r = JSON.parse(run(`(()=>{const L=SL,o={};
  lift(X,CAP+mk(5));const inP=rosterOf(L,X).filter(p=>p.contract&&capHit(L,p,cs)>=mk(2)&&capHit(L,p,cs)<Math.min(h-mk(1),APRON-payroll(L,A,cs)-mk(1))).sort((p,q)=>capHit(L,q,cs)-capHit(L,p,cs))[0];
  o.inH=capHit(L,inP,cs);
  const tr={a:x,b:a,aGive:{players:[inP.id],picks:[]},bGive:{players:[],picks:[]}};
- const sv=A.tpe;A.tpe=[];o.without=tradeCheck(L,x,a,tr.aGive,tr.bGive);A.tpe=sv;o.withE=tradeCheck(L,x,a,tr.aGive,tr.bGive);
+ o.aiOff=tradeCheck(L,x,a,tr.aGive,tr.bGive);TPE.ai=true;tr.dump=true;
+ const sv=A.tpe;A.tpe=[];o.without=tradeCheck(L,x,a,tr.aGive,tr.bGive);A.tpe=sv;o.withE=tradeCheck(L,x,a,tr.aGive,tr.bGive);TPE.ai=false;
  executeTrade(L,tr);o.used=A.tpe.length===1&&Math.abs(A.tpe[0].amt-r1(r1(h)-o.inH))<0.051;
  // expiry: a year later it is gone
  L.season++;o.exp=tpeList(L,A).length===0;L.season--;
- TPE.on=false;A.tpe=[{amt:mk(10),s:L.season,at:tpeStamp(L)}];o.off=tradeCheck(L,x,a,{players:[rosterOf(L,X).filter(p=>p.contract&&capHit(L,p,cs)>=mk(1)&&capHit(L,p,cs)<mk(9))[0].id],picks:[]},{players:[],picks:[]});TPE.on=true;
+ TPE.ai=true;TPE.on=false;A.tpe=[{amt:mk(10),s:L.season,at:tpeStamp(L)}];o.off=tradeCheck(L,x,a,{players:[rosterOf(L,X).filter(p=>p.contract&&capHit(L,p,cs)>=mk(1)&&capHit(L,p,cs)<mk(9))[0].id],picks:[]},{players:[],picks:[]});TPE.on=true;TPE.ai=false;
  return JSON.stringify(o);})()`));
 console.log(JSON.stringify(r));
 ok(Math.abs(r.upAvg - 1) < 0.01 && Math.abs(r.dnAvg - 1) < 0.01, 'ramps keep the average');
@@ -45,6 +46,7 @@ ok(r.mult[0] > 1 && r.mult[1] < 1 && r.mult[2] > r.mult[0], 'player asks more fo
 ok(r.dead, 'release: dead money per scheduled year');
 ok(r.made && r.noB, 'exception made for the over-cap team only');
 ok(!!r.without && r.withE === null, 'exception makes an unmatched trade legal');
+ok(!!r.aiOff, 'AI teams use exceptions only in dumps / contender buys');
 ok(r.used, 'exception shrinks by the player taken in');
 ok(r.exp, 'exception runs out after a year');
 ok(!!r.off, 'TPE.on=false: no exception use');

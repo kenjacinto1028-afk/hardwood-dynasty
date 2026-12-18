@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G7 More contract tools (Dec 18 2026)
+
+- Trade exceptions: when you're over the cap and trade away more salary than you take back, you get a credit for the difference (up to the biggest salary sent) for one year. Use it to take in one player whose salary fits, with no salary back for him. Never past the hard cap; not for free agents. Shown on My Team > Salary cap and in the Trade center (with a note when a deal uses one). AI teams use them for salary dumps and contender buys.
+- Rising or falling pay: deals of 2+ years can be Flat, Rising (+5% of year one each year) or Falling (-5%). Same average per year. Pick it in contract talks ("Pay"), with the yearly amounts shown. He asks ~1.5% more for rising (3% at 32+), takes ~1.5% less for falling. Some AI contenders pick rising, some rebuilders with room pick falling. "rising" / "falling" tag on contracts.
+- Fixes on the way: a trade kicker now raises a scheduled deal's yearly amounts too (the cap hit ignored it before); released players on scheduled deals leave each year's amount as dead money; cash payroll no longer counts a partial-guarantee final year early.
+- Balance (10 seasons, seed 21, vs main): NBA trades 49.5 -> 52.6 a season, payroll/cap 1.007 -> 1.002; PBL trades 35.3 -> 36.4, payroll/cap 0.833 -> 0.822. With `G7=0`, `tools/f3-same.js` matches main exactly.
+- Check: `node tools/g7-check.js` (12 checks; `SIM=1` adds a season count), `node tools/browser-g7.js`.
+
 ## G6 New players need time to gel (Dec 18 2026)
 
 - A new arrival plays a little below his ratings (up to about 2.5 points at first) and settles in over about 15 games. Players who join before the season start about a third settled, and a returning player starts at least half settled.

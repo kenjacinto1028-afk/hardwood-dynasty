@@ -2510,7 +2510,7 @@ function executeTrade(L, tr) {
     if (ex > 0) for (const p of waivable(L, T, give).slice(0, ex)) release(L, p);
   }
   const icons = [...aGive.players.map(id => [id, a]), ...bGive.players.map(id => [id, b])].filter(([id, from]) => iconTier(L, L.players[id], from) >= 1);   // v27 L2
-  let tpP = null; try { tpP = tpePre(L, [[a, aGive.players, bGive.players], [b, bGive.players, aGive.players]]); } catch (e) { }   // G7
+  let tpP = null; TPE.ai = !!(tr.dump || /^buy-/.test(String(tr.id))); try { tpP = tpePre(L, [[a, aGive.players, bGive.players], [b, bGive.players, aGive.players]]); } catch (e) { } TPE.ai = false;   // G7
   move(aGive.players, b, a); move(bGive.players, a, b);
   try { tpePost(L, tpP); } catch (e) { }
   if (csU) csTradePost(L, csU);   // G4: your coach reacts
@@ -3488,7 +3488,8 @@ function processPending(L) {
     const stillOwned = tr.aGive.players.every(id => L.players[id].team === tr.a) && tr.bGive.players.every(id => L.players[id].team === tr.b)
       && tr.aGive.picks.every(pk => L.picks.find(k => k.id === pk && k.owner === tr.a)) && tr.bGive.picks.every(pk => L.picks.find(k => k.id === pk && k.owner === tr.b));
     const iconOut = [[tr.aGive.players, tr.a], [tr.bGive.players, tr.b]].some(([ids, from]) => from !== L.user && ids.some(id => iconTier(L, L.players[id], from) === 2 && L.players[id].tradeReq !== L.season && !starOut(L, L.players[id])));   // v27 L2: an AI team never sends out its franchise icon unless he asked out
-    if (stillOwned && !iconOut && !tradeCheck(L, tr.a, tr.b, tr.aGive, tr.bGive)) executeTrade(L, tr);
+    TPE.ai = !!(tr.dump || /^buy-/.test(String(tr.id))); const te = stillOwned && !iconOut ? tradeCheck(L, tr.a, tr.b, tr.aGive, tr.bGive) : 'x'; TPE.ai = false;   // G7
+    if (stillOwned && !iconOut && !te) executeTrade(L, tr);
   }
 }
 function approveTrade(L, id) {
@@ -5262,7 +5263,7 @@ function salaryDump(L, toUser, forceA) {   // TE: forceA = the dumping team
     for (const k of picks) { if (got >= need || aGive.picks.length >= 2) break; aGive.picks.push(k.id); gv.push(pickTV(L, B, k)); got = bundleSum(gv); }
     if (got < need) continue;
     const bGive = { players: [], picks: [] };
-    if (tradeCheck(L, A.id, B.id, aGive, bGive)) continue;
+    TPE.ai = true; const te = tradeCheck(L, A.id, B.id, aGive, bGive); TPE.ai = false; if (te) continue;   // G7
     const yl = p.contract.exp - cs + 1;
     const reason = payroll(L, A, cs) > TAXLINE ? `${A.abbr} are over the ${money(TAXLINE)} tax line (${money(payroll(L, A, cs))})` : `${A.abbr} are rebuilding and clearing cap space (${money(payroll(L, A, cs))})`;
     return { a: A.id, b: B.id, aGive, bGive, id: 'dump-' + Date.now() + '-' + B.id, dump: true, why: `Salary dump: ${reason}. They'll attach ${aGive.picks.length} pick${aGive.picks.length > 1 ? 's' : ''} for you to take ${p.name}'s ${money(p.contract.amt)}/yr (${yl} season${yl > 1 ? 's' : ''} left).` };
@@ -5295,7 +5296,7 @@ function contenderBuy(L, forceB, forceA) {   // TE: forceB = buying contender, f
   if (p.ovr >= 70 && first) bGive.picks.push(first.id); else if (second) bGive.picks.push(second.id); else if (first) bGive.picks.push(first.id);
   if (p.ovr >= 78 && second && first && !bGive.picks.includes(second.id)) bGive.picks.push(second.id);
   const aGive = { players: [p.id], picks: [] };
-  if (tradeCheck(L, A.id, B.id, aGive, bGive)) return null;
+  TPE.ai = viaTpe; const te = tradeCheck(L, A.id, B.id, aGive, bGive); TPE.ai = false; if (te) return null;   // G7
   return { a: A.id, b: B.id, aGive, bGive, id: 'buy-' + Date.now() + '-' + B.id, why: `${B.abbr} are contending and ${viaTpe ? 'used a trade exception' : 'took on salary'} to add ${p.name} (${money(s)}/yr) from rebuilding ${A.abbr}${bGive.picks.length ? ', giving up ' + bGive.picks.map(pk => pickLabel(L, L.picks.find(k => k.id === pk))).join(' and ') : ''}` };
 }
 function runSalaryDumps(L) {
@@ -9268,14 +9269,14 @@ function clauseTV(L, t, p, giving, v) {
 // A team over the cap that sends out more salary than it takes back in a trade gets a credit (out - in, at most its biggest outgoing salary,
 // $1M+) for a year. Later it can take in one player whose salary fits in one credit with no salary back for him; the rest of that deal follows
 // the normal rules. Never past the hard cap; not for free agents. t.tpe = [{ amt, s, at, from }] (at = trade stamp; from = player traded away).
-const TPE = { on: true, min: 1, life: 1000, slack: 0.1 };
+const TPE = { on: true, min: 1, life: 1000, slack: 0.1, ai: false };   // ai: set only while an AI dump / contender buy is checked or made (balance: general AI routes using them added ~30% NBA trades)
 function tpeStamp(L) { return L.season * 1000 + (L.phase === 'regular' ? (L.day || 0) : 900); }
 function tpeList(L, t) { if (!t || !t.tpe || !t.tpe.length) return []; const now = tpeStamp(L); t.tpe = t.tpe.filter(x => now - x.at < TPE.life && x.amt >= mk(0.5)); return t.tpe; }
 function tpeLeft(L, t, x) { const d = x.at + TPE.life, s = Math.floor(d / 1000), day = d % 1000; return { s, day: day >= 900 ? null : day }; }   // when it runs out (season, day or null = that summer)
 // the salary check with exceptions: ins = [[pid, hit]]. Returns { err, use } (use = the player absorbed and the credit used)
 function bandX(L, T, pay, after, out, ins) {
   const inn = ins.reduce((a, x) => a + x[1], 0), err = salaryBand(T, pay, after, out, inn);
-  if (!err || !TPE.on || after > APRON + 1e-6) return { err };
+  if (!err || !TPE.on || after > APRON + 1e-6 || (T.id !== L.user && !TPE.ai)) return { err };
   const ex = tpeList(L, T); if (!ex.length) return { err };
   for (const [pid, h] of ins.slice().sort((a, b) => b[1] - a[1])) {
     const k = ex.filter(x => x.amt + mk(TPE.slack) >= h).sort((a, b) => a.amt - b.amt)[0]; if (!k) continue;
@@ -9316,7 +9317,7 @@ function tpePost(L, pre) {
 // A 2+ year deal can rise (+5% of year one each year) or fall (-5%); the average per year stays the agreed amount. Stored like real
 // yearly deals (c.sched, c.s0) plus c.ramp (+1 / -1); c.amt = this season's amount (rampSync each new season). Falling = more money now:
 // he takes ~1.5% less; rising = he asks ~1.5% more (32+: twice that). AI: win-now teams go rising on 3+ year deals, rebuilders falling.
-const RAMP = { on: true, step: 0.05, ask: 0.015, ai: 0.35 };
+const RAMP = { on: true, step: 0.05, ask: 0.015, ai: 0.25 };   // ai: share of AI 3+ year deals with a ramp (0.35 with every non-rebuilder rising added ~20% NBA trades: back-loaded pay reads as surplus value)
 function rampSched(amt, yrs, dir) { const f = []; for (let i = 0; i < yrs; i++) f.push(1 + dir * RAMP.step * i); const m = f.reduce((a, x) => a + x, 0) / yrs; return f.map(x => r1(Math.max(MINSAL, amt * x / m))); }
 const rampY1 = (amt, yrs, dir) => dir && yrs >= 2 && amt > MINSAL + 1e-9 ? rampSched(amt, yrs, dir)[0] : amt;
 function rampSync(L, p) { const c = p.contract; if (!c || !c.ramp || !c.sched || c.s0 == null) return; const i = L.season - c.s0; if (i >= 0 && i < c.sched.length) c.amt = c.sched[i]; }
@@ -9324,7 +9325,7 @@ function rampAI(L, p, tid, yrs, amt) {
   if (!RAMP.on || yrs < 3 || amt < mk(4) || R() > RAMP.ai) return 0;
   const t = L.teams[tid], win = t.mode === 'contend' || t.status === 'push' || t.status === 'allin' || (t.fo && t.fo.style === 'win'), reb = t.mode === 'rebuild' || t.mode === 'tank';
   if (reb && p.age >= 27 && payNoFloor(L, t, capSeason(L)) + rampY1(amt, yrs, -1) + mk(1) <= CAP) return -1;   // easier to trade later; only with room (year one is higher)
-  return win || !reb ? 1 : 0;
+  return win ? 1 : 0;
 }
 const rampMult = (p, yrs, dir) => !dir || yrs < 2 ? 1 : 1 + dir * RAMP.ask * (dir > 0 && p.age >= 32 ? 2 : 1);
 function rampTxt(c) { return c && c.ramp ? (c.ramp > 0 ? 'Rising pay' : 'Falling pay') : ''; }

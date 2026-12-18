@@ -1,0 +1,3 @@
+season 1: trades 37 (reg 24, off 13) last14 3 dlDay 1 zeroTeams 0/16 stars80 1 stars78 2 req 1 walk 1 tml 3 snt 1 prot1 1/3 swaps 8 noGrade 0 nothing 0 mkt 6/1/5 pay/cap 0.800 tax 0 underFloor 8 top3 star,builder,star noRsn 0 nan 0 [43s]
+season 2: trades 32 (reg 17, off 15) last14 2 dlDay 0 zeroTeams 0/16 stars80 2 stars78 2 req 0 walk 1 tml 1 snt 5 prot1 3/11 swaps 3 noGrade 0 nothing 0 mkt 7/1/6 pay/cap 0.840 tax 0 underFloor 5 top3 wheeler,star,builder noRsn 0 nan 0 [69s]
+season 3: trades 43 (reg 18, off 25) last14 4 dlDay 0 zeroTeams 0/16 stars80 0 stars78 2 req 0 walk 0 tml 2 snt 5 prot1 3/8 swaps 8 noGrade 0 nothing 0 mkt 8/3/3 pay/cap 0.836 tax 0 underFloor 5 top3 builder,steady,steady noRsn 0 nan 0 [90s]

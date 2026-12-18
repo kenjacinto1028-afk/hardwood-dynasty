@@ -39,7 +39,7 @@ const XP = (function () { with (window.PBL) {   // eslint-disable-line no-with
   }
   function results(x, inDialog) {
     return x.teams.map(tid => { const t = L.teams[tid], ps = x.picks.filter(k => k.tid === tid);
-      return `<div class="panel" style="margin:0"><h3>${logo(tid, 28)} ${esc(t.city)} ${esc(t.name)}</h3><div class="tblwrap"><table><thead><tr><th>#</th><th class="l">Player</th><th>Pos</th><th>Age</th><th>OVR</th><th class="l">From</th></tr></thead><tbody>${ps.map(k => { const p = L.players[k.pid]; return `<tr${k.from === L.user ? ' class="mineHL"' : ''}><td>${k.no}</td><td class="l">${p ? plink(p) : esc(k.name)}</td><td>${POS[k.pos]}</td><td>${k.age}</td><td>${k.ovr}</td><td class="l">${tlabel(k.from)}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('');
+      return `<div class="panel" style="margin:0"><h3>${logo(tid, 28)} ${esc(t.city)} ${esc(t.name)}</h3><div class="tblwrap"><table><thead><tr><th>#</th><th class="l">Player</th><th>Pos</th><th>Age</th><th>OVR</th><th class="l">From</th><th class="l">Why</th></tr></thead><tbody>${ps.map(k => { const p = L.players[k.pid]; return `<tr${k.from === L.user ? ' class="mineHL"' : ''}><td>${k.no}</td><td class="l">${p ? plink(p) : esc(k.name)}</td><td>${POS[k.pos]}</td><td>${k.age}</td><td>${k.ovr}</td><td class="l">${tlabel(k.from)}</td><td class="l muted">${esc(k.why || '')}</td></tr>`; }).join('')}</tbody></table></div></div>`; }).join('');
   }
   P3V.expansion = function () {
     const P = L.xpnPlan, log = L.xpnLog || [];

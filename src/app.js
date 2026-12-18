@@ -5274,7 +5274,24 @@ function vRules() {
   <p><strong>My Career:</strong> create your own player and start as a draft prospect. Play pipeline seasons where you make the calls in big moments, earn XP to upgrade your ratings, get drafted, and work toward legend status. After the draft, the Brand tab brings endorsements, sneaker deals, social media and your agent; the Rivals tab tracks the stars you keep facing. The Trophy room and Hall of Fame track your career.</p>
   <p><strong>Fantasy</strong> (Franchise and Head Coach): draft real players against 7 AI managers. Each week you face one manager head-to-head, scored from the real box scores. Add players from waivers and play a 2-week playoff for the title.</p>
   <p class="muted">Commissioner mode watches the league run itself and lets you review and veto AI trades.</p>
-  <h3>What's new</h3>
+  <h3>What's new (since Dec 17)</h3><p class="muted">Settings > What's new walks through these on screen.</p>
+  <ul>
+  <li><strong>Faster and easier:</strong> seasons sim about twice as fast; back and forward buttons, a compact Sim menu, one-line tables with sticky headers, filters and click-to-expand trades.</li>
+  <li><strong>Live games:</strong> hot and cold hands, tired legs, home crowds, clutch time, new plays (slip, flare, drag) and a huddle screen at timeouts.</li>
+  <li><strong>AI GMs:</strong> five GM types (Rebuilder, Win-now, Wheeler-dealer, Star chaser, Balanced), grudges after bad trades, a Front offices table.</li>
+  <li><strong>Trade engine:</strong> teams trade from real needs and say why; counters, patience, GM calls with a reason, a Market with bidding wars.</li>
+  <li><strong>Stars and picks:</strong> stars ask out and name teams, "won't re-sign", protected picks, pick swaps, sign-and-trades, A-F grades on every trade, Star watch.</li>
+  <li><strong>Shopping:</strong> shop a player quietly (3 teams, it can leak) or publicly.</li>
+  <li><strong>Contracts:</strong> agents haggle, counter and bluff; agent relationships; preferred teams; trade exceptions; rising or falling pay; contract-year raises.</li>
+  <li><strong>Moving cap:</strong> the cap grows with league money and TV deals; a 3-year cap planner on the Salary cap tab.</li>
+  <li><strong>Coach has a say:</strong> coach trust, his asks and reactions; new players need about 15 games to gel.</li>
+  <li><strong>Players:</strong> optional Blurry ratings, aging types, and minutes, role and system fit shaping growth.</li>
+  <li><strong>Automation (all optional):</strong> roster fill, training, lineup and minutes, trade call filter, smart sim stops, weekly digest, draft autopilot, free agent shortlist, re-sign rules.</li>
+  <li><strong>Draft and free agency:</strong> draft night deals, A-F signing grades, a free agency day-1 recap, a smarter expansion draft.</li>
+  <li><strong>Front office:</strong> trainer, medical director and area scouts that matter; owners react to big moves; GM job offers while you have a job; in coach mode, trust with your GM goes both ways.</li>
+  <li><strong>To-do and achievements:</strong> to-do items for the new systems, big-move trust on the owner goal bar, and 15 new GM achievements (Called his bluff, Star hunter, Kept it quiet, Front office machine and more).</li>
+  </ul>
+  <h3>Earlier additions</h3>
   <ul>
   <li><strong>Court view:</strong> live games show an animated court with the ten players, passes, drives and shots.</li>
   <li><strong>Live coaching:</strong> coach a game possession by possession and call coverages, including Zone. Hot players get the ball more and hit a bit more, but they also take tougher shots. Tired players (red energy bar) miss more, and coaches rest them. Clutch time favours calm, smart players.</li>

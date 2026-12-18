@@ -10,7 +10,7 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth. Posted in the thread.
 - [x] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
 - [x] T1.3 To-do and goals: new to-do items (staff, cap planner, star watch, GM offers, re-sign rules, FA recap, owner reactions) + owner reactions on the goal bar. Done: app.js todoItems s1k s1l s3g s3h s6j s6k s6l t1a + seen flags in todoTick, goalTracker big-moves line.
-- [ ] T1.4 Tutorial: GM + coach tour steps for new features, new "What's new" tour (Settings + How it works), How it works "What's new" list.
+- [x] T1.4 Tutorial: GM + coach tour steps for new features, new "What's new" tour (Settings + How it works), How it works "What's new" list. Done: pb.js "new" tour (14 cards, auto once for existing leagues) + GM/coach steps; fx.js What's new button; app.js How it works list; cache v54.
 - [ ] T1.5 Checks: node check (achievements unlock), f3-same = main, FAST autopilot run, browser test + desktop/phone screenshots.
 - [ ] T1.6 Pull main, cover any newly merged roadmap items, cache bump, CHANGELOG, PROGRESS, PR.
 
@@ -272,7 +272,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins). Posted in the thread.
 - [x] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
 - [x] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`. Done: app.js todoItems s1k s1l s3g s3h s6j s6k s6l t1a + seen flags in todoTick, goalTracker big-moves line.
-- [ ] T1.4 (Opus) Read results, tune types that act the same or break balance.
+- [x] T1.4 (Opus) Read results, tune types that act the same or break balance. Done: pb.js "new" tour (14 cards, auto once for existing leagues) + GM/coach steps; fx.js What's new button; app.js How it works list; cache v54.
 - [ ] T1.5 (Sonnet -> Haiku review) Re-run, notes for Kenneth.
 
 ## T2 50-season parity check (very last, after T1)

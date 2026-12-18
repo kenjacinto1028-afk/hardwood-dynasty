@@ -155,17 +155,18 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
 - [ ] G14 (Sonnet, Opus review) Realistic aging by player type
-- [ ] G11 (Opus design, Sonnet) Minutes shape growth
+- [ ] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost
 - [ ] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training
 - [ ] A6 (Haiku) Weekly front office digest
 - [ ] A1 (Sonnet) Auto lineup and minutes
 - [ ] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
+- [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades
 - [ ] G16 (Sonnet) 3-year cap planner
 - [ ] A2 (Opus) Auto re-sign rules
 - [ ] G18 (Opus) Staff that matters
 - [ ] G17 (Opus) GM career mode
-- [ ] G15 (Sonnet, Haiku text) Living storylines
-- [ ] G13 (Opus) League eras
+- [ ] G15 + G21 (Sonnet, Haiku text) Living storylines (stories, commentary, press) + All-Star snubs
+- [ ] G13 (Opus) League eras + Hall of Fame by era
 - [ ] G12 (Sonnet, Haiku text) Season-end front office report
 
 ## T1 Long team-building test (last, after G1-G8 + H1)

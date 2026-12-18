@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## GM career mode + coach mode trust: G17 + G23 (Dec 18 2026)
+
+- **GM career (franchise):** with a good reputation, teams that change GMs in the offseason can call you while you still have a job (stronger rosters first; any team once your reputation is 70+, at most 2). Home page note + offers dialog after the season review: take the job (your old team hires a new GM, your record moves with you) or stay (your owner likes the loyalty). Offers end when the season starts.
+- **Coach mode, trust both ways:** My job > **You and your GM**: his trust in you follows your job security; yours in him drops when he trades a player you asked him to keep and rises when he lands the player type you asked for. Keep list (up to 3): protected at high trust, sold less at medium, ignored under 35. One request at a time (costs a little trust). Cache v53.
+
 ## Owner reacts to big moves: G22 (Dec 18 2026)
 
 - Owners now react during the season to big trades (graded A-F; bigger for deals moving a top-3 player or a first-round pick), big signings, a good player asking out, and coach trouble. Applies to you and AI GMs, capped at ±12 trust a season. Finances > Owner panel lists the season's reactions; your team's also show in News as "Owner …". Season-end review unchanged. Cache v52.

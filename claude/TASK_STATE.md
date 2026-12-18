@@ -255,7 +255,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] A2 (Opus) Auto re-sign rules. Done: league.js RSR/rsRules/rsRuleWhy/autoResign (hook in startResign), app.js rsPanel + rsRulesHtml (FA overview), fx.js switch + rules; tools/a2-check.js 12/12, browser-a2 ALL PASS, a2-balance 2 seeds. Doc `claude/a2-resign-rules.md`.
 - [x] G18 (Opus) Staff that matters. Done: engine.js STAFF/staffQ (medFactor, injury rate, regressYear tk), league.js staff block (staffSetup/Pool/Hire/Year/AvgSet, ascK, ascSlotK, staffCost), app.js staffPanel + How it works; tools/g18-check.js 12/12, browser-g18 ALL PASS, g18-balance 4 seeds. Doc `claude/g18-staff.md`.
 - [x] G22 (Opus) Owner reacts to big moves. Done: league.js OWNX/ownerReact/ownerTradeReact/ownerSignReact/ownerSreqReact + hooks (executeTrade, mvSignPost, srAsk, csQuit, coach out, csSummer rift), ownerReview hist.mv; app.js ownerMovesHtml + help; tools/g22-check.js 9/9, browser-g22 ALL PASS, g22-balance 2 seeds. Doc `claude/g22-owner-moves.md`.
-- [ ] G17 (Opus) GM career mode + G23 (Opus, Sonnet) coach mode trust both ways
+- [x] G17 (Opus) GM career mode + G23 (Opus, Sonnet) coach mode trust both ways. Done: league.js GMC/gmPoach (end of ownerReview)/gmSwitch/gmStay, G23 hooks in refreshTradeStatus/tePlan/executeTrade; app.js gmOffersDialog + careerNote + help; coach-mode.js CMT/cmGmK/cmTrustWeek/cmSetKeep/cmSetAsk/cmTradeSeen/cmSummerTrust + 'You and your GM' panel; tools/g17-check.js 17/17, browser-g17 ALL PASS, g17-balance. Doc `claude/g17-g23.md`.
 - [ ] G15 + G21 (Sonnet, Haiku text) Living storylines (stories, commentary, press) + All-Star snubs
 - [ ] G13 (Opus) League eras + Hall of Fame by era
 - [ ] G12 (Sonnet, Haiku text) Season-end front office report

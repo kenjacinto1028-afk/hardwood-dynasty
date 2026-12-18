@@ -6,6 +6,13 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## G6 New players need time to gel (current; design `claude/g6-gel.md`)
+- [x] G6.1 (Opus) Design: gel progress per player, mentors / egos / friends, camp head start, engine form penalty. Doc `claude/g6-gel.md`.
+- [ ] G6.2 (Opus engine) `GEL` + `gelStart` / `gelSpeed` / `gelTick` in src/league.js, join hooks, engine form + progress.
+- [ ] G6.3 (Sonnet) UI: roster pill, player page line, chemistry panel newcomers, trade / sign line, live commentary, How it works.
+- [ ] G6.4 (Sonnet) `tools/g6-check.js` + `tools/g6-balance.js` (on vs off, 2 seeds) + f3-same + quick tests.
+- [ ] G6.5 (Haiku) Review text, cache bump, CHANGELOG, roadmap.
+
 ## G5 Quiet vs public shopping (current; design `claude/g5-shopping.md`)
 - [x] G5.1 (Opus) Design: quiet (3 teams, small price/mood hit, leak risk) vs public (today). Doc `claude/g5-shopping.md`.
 - [x] G5.2 (Opus engine) `SHOP` helpers + hooks in market, calls, price, rumors, morale (src/league.js).

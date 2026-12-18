@@ -1437,7 +1437,43 @@ function teRoute(L, A, r) {
   if (tr) tr.drv = drv(x.why);
   return tr;
 }
+// G10 (Kenneth Dec 18): pick swaps as a sweetener on deals that already happen. A team sending a 2nd-round pick may send the right to swap 1sts
+// in one draft instead, when that swap is worth about the same to the other team (0.6x to 2.5x the 2nd). Both gates must still pass. Adds no trades.
+const SWS = { on: true, p: 0.35, lo: 0.6, hi: 2.5 };
+function swapSweeten(L, tr) {
+  if (!SR.on || !SWS.on || !tr || tr.three || tr.snt || R() > SWS.p) return false;
+  for (const [g, give, r] of [[tr.a, tr.aGive, tr.b], [tr.b, tr.bGive, tr.a]]) {
+    if (g === L.user || r === L.user || (give.swaps && give.swaps.length)) continue;
+    const R2 = L.teams[r];
+    for (const id of give.picks.slice()) {
+      const k = L.picks.find(x => x.id === id); if (!k || k.rd !== 2) continue;
+      const v2 = pickTV(L, R2, k), ids = [...tr.aGive.picks, ...tr.bGive.picks].filter(x => x !== id);
+      for (let S = nextDraftS(L); S <= L.season + PICK_YEARS; S++) {
+        const sw = { s: S, g, r }; if (swapCheck(L, sw, ids)) continue;
+        const v = swapTV(L, R2, [sw]); if (v < v2 * SWS.lo || v > v2 * SWS.hi + 0.1) continue;
+        const sv = give.picks.slice(); give.picks = give.picks.filter(x => x !== id); give.swaps = [sw];
+        if (!tradeCheck(L, tr.a, tr.b, tr.aGive, tr.bGive) && teGets(L, r, give) && teGate(L, tr)) { SR_CNT.sweet = (SR_CNT.sweet || 0) + 1; try { teRsn(L, tr); } catch (e) { } return true; }
+        give.picks = sv; delete give.swaps;
+      }
+    }
+  }
+  // no 2nd to replace: a small add-on swap (at most 15% of what the other team gets) from a side with room to spare
+  const sides = [[tr.a, tr.aGive, tr.b, tr.bGive], [tr.b, tr.bGive, tr.a, tr.aGive]].sort(() => R() - 0.5);
+  for (const [g, give, r, get] of sides) {
+    if (g === L.user || r === L.user || (give.swaps && give.swaps.length)) continue;
+    const R2 = L.teams[r], tot = dealView(L, R2, g, give, get, tradeSides(tr.a, tr.b, tr.aGive, tr.bGive)).gain, ids = [...tr.aGive.picks, ...tr.bGive.picks];
+    for (let S = nextDraftS(L); S <= L.season + PICK_YEARS; S++) {
+      const sw = { s: S, g, r }; if (swapCheck(L, sw, ids)) continue;
+      const v = swapTV(L, R2, [sw]); if (v < 0.1 || v > tot * 0.15) continue;
+      give.swaps = [sw];
+      if (!tradeCheck(L, tr.a, tr.b, tr.aGive, tr.bGive) && teGate(L, tr)) { SR_CNT.sweet = (SR_CNT.sweet || 0) + 1; try { teRsn(L, tr); } catch (e) { } return true; }
+      delete give.swaps;
+    }
+  }
+  return false;
+}
 function teExec(L, tr, route) {
+  try { swapSweeten(L, tr); } catch (e) { }   // G10: maybe a swap instead of a 2nd
   tr.ts = teStamp(L); tr.route = route; TE_CNT.made++; TE_CNT.byRoute[route] = (TE_CNT.byRoute[route] || 0) + 1;
   if (tr.exp) { L.expTr = L.expTr && L.expTr.s === L.season ? L.expTr : { s: L.season, n: 0 }; L.expTr.n++; }
   addWhy(L, tr); countDeal(L, tr);

@@ -12,8 +12,10 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
   - Done: src/league.js A3/A9 block + coachTargets optional director read (`o`); tools/a3-check.js 15/15.
 - [x] B.3 (Sonnet, Haiku text) UI: Settings switches, draft controls, shortlist panel + pill + to-do, How it works; `tools/browser-a3.js` + screenshots.
   - Done: src/fx.js switches; src/app.js (Sim draft (staff picks), phase note, draft calls don't stop a staff draft, faShortPanel, Shortlist pill, to-do s6i, help); shortlist fills from plan, then win-now / dev lists; browser-a3 ALL PASS, shots a3/1-4.
-- [ ] B.4 (Sonnet) Checks: a3-check, a-check, f3-same = main, franchise sim on vs off (trades + payroll).
-- [ ] B.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.
+- [x] B.4 (Sonnet) Checks: a3-check, a-check, f3-same = main, franchise sim on vs off (trades + payroll).
+  - Done: tools/a3-balance.js 2 seeds x 5 seasons: trades 17.8/17.4, 19.4/21.8 (noise), payroll within 0.5%; f3-same b5388519 = main; a3 15/15, a 12/12, a1 9/9. Results in design doc section 6.
+- [x] B.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.
+  - Done: sw v47, CHANGELOG, PROGRESS, roadmap A3/A9 built. PR open for Kenneth.
 
 ## A1 Auto lineup and minutes (design `claude/a1-lineup.md`)
 - [x] L.1 (Opus) Design: overlap check, rest rule, stale override clean-up. Doc `claude/a1-lineup.md`.
@@ -240,7 +242,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
 - [x] A6 (Haiku) Weekly front office digest
 - [x] A1 (Sonnet) Auto lineup and minutes
-- [ ] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
+- [x] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
 - [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades; G24 (Sonnet) expansion draft
 - [ ] G16 (Sonnet) 3-year cap planner
 - [ ] A2 (Opus) Auto re-sign rules

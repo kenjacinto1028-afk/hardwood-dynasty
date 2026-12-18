@@ -33,5 +33,15 @@ Both are optional switches in Settings > Automation, saved with the league, **of
 ## 5. Steps (TASK_STATE.md)
 B.1 design (Opus) · B.2 engine: `autoDraftPick`, `autoDraftSettle`, `faShortlist`, `tools/a3-check.js` (Sonnet) · B.3 UI: Settings, draft controls, shortlist panel, pill, to-do, help (Sonnet, Haiku text) · B.4 checks: a3-check, f3-same, franchise sim on vs off for trades + payroll (Sonnet) · B.5 screenshots, cache, CHANGELOG, PR (Haiku)
 
-## 6. Results
-(filled in B.4)
+## 6. Results (Dec 18, `tools/a3-balance.js`, PBL16 franchise, 5 seasons, your team idle and skipping draft night)
+| Run | Trades / season | Avg payroll (league) | Your payroll by season | Your picks kept / draft | Shortlist size |
+|---|---|---|---|---|---|
+| off, seed 21 | 17.8 | 163.3 | 130-162 | 1.2 | 0 |
+| on, seed 21 | 17.4 | 162.5 | same | 1.6 | 10 |
+| off, seed 22 | 19.4 | 162.1 | 128-160 | 1.2 | 0 |
+| on, seed 22 | 21.8 | 161.4 | same | 2.0 | 8.2 |
+
+- Trades -2% / +12% by seed: noise (no trade code touched; seed-to-seed spread with it off is 17.8 vs 19.4). League payroll within 0.5%. Your payroll identical on vs off (the shortlist never signs anyone).
+- On, more of your picks stay with you (second-rounders go to two-way slots instead of walking at free agency).
+- Early in a new league the shortlist can be short (3-4): few free agents beat your rotation bar; by season 3+ it fills to 8-10.
+- `tools/f3-same.js` = main (b5388519...): commissioner sims unchanged. a3-check 15/15, a-check 12/12, a1-check 9/9, browser-a3 ALL PASS (1280 + 390).

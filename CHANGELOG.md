@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Draft board autopilot + free agent shortlist: A3 + A9 (Dec 18 2026)
+
+- Settings > Automation > **Scouts draft for you** (off by default): Sim draft runs through your picks ("Sim draft (staff picks)" when you're on the clock). Your scouts take the top of your board, the same pick as Auto-pick (your own order if you moved players, else the director's needs-weighted board). Calls for your pick don't stop the sim. After the draft they sign your first-rounders and give each second-rounder a free two-way slot, a roster spot if he beats your 13th man, or let him go. One "Staff: …" note per pick.
+- Settings > Automation > **Free agent shortlist** (off by default): when re-signing opens your scouting director ranks up to 10 free agents for your needs, the coach's systems, your timeline and cap space (at most 2 needing the mid-level). His Read column has a fixed error that shrinks with his rating (90 about 1 point, 50 about 4). Free agency > Overview panel with status and Refresh, a Shortlist tag in the free agent table, a to-do item. How it works updated. Cache v47.
+
 ## Coach runs lineup and minutes: A1 (Dec 18 2026)
 
 - Settings > Automation > **Coach runs lineup and minutes** (off by default; also on the Lineup & rotation panel): on back-to-backs your coach sometimes rests players who are 30+, injury-prone or played 38+ minutes the night before; healthy young players always play (never in the playoffs), and takes back stale picks: your saved rotation chart goes back to his pattern when a player in it is out 10+ games or leaves, and a picked starter out 10+ games hands that spot back.

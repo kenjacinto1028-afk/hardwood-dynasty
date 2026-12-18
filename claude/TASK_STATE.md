@@ -9,9 +9,12 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 ## G5 Quiet vs public shopping (current; design `claude/g5-shopping.md`)
 - [x] G5.1 (Opus) Design: quiet (3 teams, small price/mood hit, leak risk) vs public (today). Doc `claude/g5-shopping.md`.
 - [x] G5.2 (Opus engine) `SHOP` helpers + hooks in market, calls, price, rumors, morale (src/league.js).
-- [ ] G5.3 (Sonnet) UI: Shop asks Quiet or Public; pills; block table mode switch; How it works.
-- [ ] G5.4 (Sonnet) Check `tools/g5-check.js` + balance (no extra trades) + quick tests.
-- [ ] G5.5 (Haiku) Text review, cache bump, CHANGELOG, roadmap.
+- [x] G5.3 (Sonnet) UI: Shop asks Quiet or Public; pills; block table mode switch; How it works.
+  - Done: src/app.js `shopPill`, `shopAsk`, Go public (`data-shoppub`), How it works text.
+- [x] G5.4 (Sonnet) Check `tools/g5-check.js` + balance (no extra trades) + quick tests.
+  - Done: g5-check 3 seeds (results in design doc), browser-g5 ALL PASS, g10-check runs, text lint PASS.
+- [x] G5.5 (Haiku) Text review, cache bump, CHANGELOG, roadmap.
+  - Done: sw.js v37, CHANGELOG, roadmap. PR open for Kenneth.
 
 ## G10 Star trades + pick deals (current; design `claude/g10-star-trades.md`; Kenneth approved 1-4, 6, 7, 9 on Dec 18)
 - [x] G10.1 (Opus) Design + diagnostic: why stars never move (all 80+ protected; builder can't reach star value / salary). Doc `claude/g10-star-trades.md`.

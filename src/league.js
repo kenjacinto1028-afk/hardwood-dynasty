@@ -318,6 +318,7 @@ function ntcConsent(L, p, dest) {
 }
 function addToTeam(L, p, tid) {
   if (p.team !== tid) gelStart(L, p, tid);   // G6
+  if (p.team == null) try { stxLeft(L, p, tid); } catch (e) { }   // G15: remember the team he left in free agency (text only)
   if (p.team != null) removeFromTeam(L, p);
   L.fa = L.fa.filter(id => id !== p.id);
   p.team = tid; L.teams[tid].roster.push(p.id);
@@ -1748,6 +1749,7 @@ function srAsk(L, t, p, summer) {
   if (t.tstat) t.tstat[p.id] = { k: 'block', why: 'Requested a trade' };
   if (t.id !== L.user && TE.on) tePlan(L, t);
   if (t.id === L.user) autoAlert(L, 'sreq', p);   // A4
+  try { stxAsk(L, t, p); } catch (e) { }   // G15
   ownerSreqReact(L, t, p);   // G22
   SR_CNT.req++;
 }
@@ -2557,7 +2559,7 @@ function executeTrade(L, tr) {
   const csU = CSAY.on ? csTradePre(L, a, b, aGive, bGive) : null;   // G4
   let grades = null; try { grades = tradeGrades(L, a, b, aGive, bGive); } catch (err) { grades = null; }
   let mvP = null; try { mvP = mvTradePre(L, [{ tid: a, ins: bGive.players, outs: aGive.players, inPicks: bGive.picks.length, wk: tr.wkA || (tr.dump ? 'dump' : null) }, { tid: b, ins: aGive.players, outs: bGive.players, inPicks: aGive.picks.length, wk: tr.wkB || (tr.dump ? 'absorb' : null) }]); } catch (err) { }   // v30c #5
-  const move = (ids, to, from) => ids.forEach(id => { const p = L.players[id]; removeFromTeam(L, p); p.team = to; L.teams[to].roster.push(id); p.exT = { tid: from, s: L.season }; gelStart(L, p, to, from); famNews(L, p, to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[from].abbr} to ${L.teams[to].abbr}` }); applyKicker(L, p); });
+  const move = (ids, to, from) => ids.forEach(id => { const p = L.players[id]; removeFromTeam(L, p); p.team = to; L.teams[to].roster.push(id); p.exT = { tid: from, s: L.season }; gelStart(L, p, to, from); try { stxMoved(L, p, to, from); } catch (e) { } famNews(L, p, to); p.tx.push({ s: L.season, t: `Traded from ${L.teams[from].abbr} to ${L.teams[to].abbr}` }); applyKicker(L, p); });
   // v24.2: an AI team that would end over 15 waives its worst minimum-contract players first, so its roster is legal the same day
   for (const [T, give, inN] of [[L.teams[a], aGive.players, bGive.players.length], [L.teams[b], bGive.players, aGive.players.length]]) {
     if (T.id === L.user) continue;
@@ -5081,10 +5083,11 @@ function storyStart(L) {
   const ch = act.map(p => { const c = careerTotals(p), m = MILESTONES.pts.find(x => x > c.pts); return { p, need: m ? m - c.pts : 1e9, m }; }).filter(x => x.need <= 1300).sort((a, b) => a.need - b.need)[0];
   if (ch) th.push({ k: 'chase', pid: ch.p.id, m: ch.m });
   L.story = { s: S, th: th.slice(0, 1).concat(th.slice(1).sort(() => R() - 0.5).slice(0, 4)) };
+  if (STX.on) try { stxStart(L); } catch (e) { }   // G15: stories from real moves (added after the shuffle: same dice as before)
 }
 function storyTitle(L, x) {
   const P = id => (L.players[id] || {}).name || 'a player', T = id => L.teams[id] ? L.teams[id].city + ' ' + L.teams[id].name : 'a team';
-  return { mvp: 'The MVP race', rookie: `Rookie watch: ${P(x.pid)}`, hotseat: `Hot seat: ${x.gm ? 'you and ' : ''}the ${T(x.tid)}`, cy: `Contract year: ${P(x.pid)}`, comeback: `Comeback: ${P(x.pid)}`, rival: `Rivalry: ${L.teams[x.a] ? L.teams[x.a].abbr : ''} vs ${L.teams[x.b] ? L.teams[x.b].abbr : ''}`, chase: `Chasing ${(x.m || 0).toLocaleString()}: ${P(x.pid)}`, surprise: `${x.up ? 'Surprise' : 'Collapse'}: the ${T(x.tid)}` }[x.k] || '';
+  return { mvp: 'The MVP race', rookie: `Rookie watch: ${P(x.pid)}`, hotseat: `Hot seat: ${x.gm ? 'you and ' : ''}the ${T(x.tid)}`, cy: `Contract year: ${P(x.pid)}`, comeback: `Comeback: ${P(x.pid)}`, rival: `Rivalry: ${L.teams[x.a] ? L.teams[x.a].abbr : ''} vs ${L.teams[x.b] ? L.teams[x.b].abbr : ''}`, chase: `Chasing ${(x.m || 0).toLocaleString()}: ${P(x.pid)}`, surprise: `${x.up ? 'Surprise' : 'Collapse'}: the ${T(x.tid)}` }[x.k] || stxTitle(L, x);
 }
 function storyStatus(L, x) {
   const p = x.pid != null ? L.players[x.pid] : null, s = p && p.stats.rs && p.stats.rs.gp ? p.stats.rs : null, line = s ? `${f1n(s.pts / s.gp)} pts, ${f1n((s.orb + s.drb) / s.gp)} reb, ${f1n(s.ast / s.gp)} ast in ${s.gp} games` : 'no games yet';
@@ -5096,7 +5099,7 @@ function storyStatus(L, x) {
   if (x.k === 'rival') { const r = L.h2h[h2hKey(x.a, x.b)]; return r ? `This season ${r.wLo - x.w0[0]}-${r.wHi - x.w0[1]} (${L.teams[r.lo].abbr} first)` : ''; }
   if (x.k === 'chase') { const c = careerTotals(p || { hist: [], stats: {} }); return c.pts >= x.m ? 'Reached it.' : `${(x.m - c.pts).toLocaleString()} points to go`; }
   if (x.k === 'surprise') { const t = L.teams[x.tid]; return `${rec(t)}, picked ${t.expRank}th preseason`; }
-  return '';
+  return stxStatus(L, x);
 }
 const f1n = x => (Math.round(x * 10) / 10).toFixed(1);
 function storyUpdate(L) {
@@ -5123,10 +5126,107 @@ function storyEnd(L) {
     else if (x.k === 'rival') { const h = L.history.find(z => z.s === S); r = h && (h.champion === x.a || h.champion === x.b) ? `${L.teams[h.champion].abbr} won the title.` : 'Bragging rights only.'; }
     else if (x.k === 'chase') { const p = P(x.pid); r = p && careerTotals(p).pts >= x.m ? 'He got there.' : 'Not yet.'; }
     else if (x.k === 'surprise') { const h = L.history.find(z => z.s === S), s2 = h && h.standings.find(z => z.tid === x.tid); r = s2 ? `Finished ${s2.w}-${s2.l}.` : ''; }
+    else r = stxEnd(L, x, S);
     out.push({ t: storyTitle(L, x), r });
   }
   (L.storyHist = L.storyHist || {})[S] = out;
   L.story = null;
+}
+// ---------- G15 living storylines + G21 All-Star snubs (Dec 18 2026). Text only: no dice (R()), no ratings, morale or money change. ----------
+// New storyline kinds from real moves: new home (a 72+ arrival), asked out (a star's trade request), new faces (a team still gelling), cap bet (a star on a short deal before a TV jump).
+// Former-team moments: return games after a trade or a free agency exit (news, feed, live commentary). Topical press questions. All-Star snubs.
+const STX = { on: true, newOvr: 72, maxNew: 2, maxTh: 8, gelMin: 4, snubMax: 2, snubK: 1 };
+const STX_CNT = { th: {}, mid: 0, snub: 0, press: {}, ret: 0 };
+const lastTid = (p, s) => { const r = (p.hist || []).filter(h => s == null || h.s === s); return r.length ? r[r.length - 1].tid : null; };
+function stxLeft(L, p, tid) { const pt = lastTid(p); if (pt != null && pt !== tid && L.teams[pt] && p.ovr >= 66) p.exF = { tid: pt, s: L.season }; }
+// how a player is tied to a team: 'traded' (it traded him) or 'left' (he left it in free agency), within a season
+function stxFormer(L, p, opp) {
+  if (!p) return null;
+  if (p.exT && p.exT.tid === opp && L.season - p.exT.s <= 1) return 'traded';
+  if (p.exF && p.exF.tid === opp && L.season - p.exF.s <= 1) return 'left';
+  return null;
+}
+function stxAdd(L, x, news) {
+  const st = L.story; if (!st || st.s !== L.season || st.th.length >= STX.maxTh) return false;
+  if (st.th.some(y => y.k === x.k && y.pid === x.pid && y.tid === x.tid)) return false;
+  st.th.push(x); STX_CNT.th[x.k] = (STX_CNT.th[x.k] || 0) + 1;
+  if (news) { STX_CNT.mid++; logNews(L, `Storyline: ${storyTitle(L, x)} (${stxStatus(L, x)})`, x.tid != null ? x.tid : null, 'story', 'stx'); }
+  return true;
+}
+function stxStart(L) {
+  const S = L.season, act = active(L).filter(p => !p.prospect && p.team != null); let n = 0;
+  const nh = act.filter(p => p.ovr >= STX.newOvr && lastTid(p, S - 1) != null && lastTid(p, S - 1) !== p.team).sort((a, b) => b.ovr - a.ovr || a.id - b.id)[0];
+  if (nh && stxAdd(L, { k: 'newhome', pid: nh.id, tid: nh.team, from: lastTid(nh, S - 1), how: nh.exT && nh.exT.s >= S - 1 ? 'trade' : 'fa' })) n++;
+  const ao = act.filter(p => p.sreq && p.sreq.s >= S - 1 && p.team === p.sreq.tid).sort((a, b) => b.ovr - a.ovr || a.id - b.id)[0];
+  if (ao && n < STX.maxNew && stxAdd(L, { k: 'askout', pid: ao.id, tid: ao.team })) n++;
+  if (n < STX.maxNew) {
+    const gl = L.teams.map(t => ({ t, k: rotationOf(L, t).slice(0, 8).filter(p => lastTid(p, S - 1) !== t.id && !(p.draft && p.draft.s === S - 1)).length })).sort((a, b) => b.k - a.k || a.t.id - b.t.id)[0];
+    if (gl && gl.k >= STX.gelMin && stxAdd(L, { k: 'gel', tid: gl.t.id, n: gl.k })) n++;
+  }
+  if (n < STX.maxNew && typeof ECON !== 'undefined' && ECON.on && L.econ && L.econ.tv && L.econ.tv.ann <= S) {
+    const cb = act.filter(p => p.ovr >= 75 && p.contract && p.contract.exp === L.econ.tv.s - 1 && p.contract.exp - S <= 1).sort((a, b) => b.ovr - a.ovr || a.id - b.id)[0];
+    if (cb && stxAdd(L, { k: 'capbet', pid: cb.id, tid: cb.team, tv: L.econ.tv.s })) n++;
+  }
+}
+// mid-season hooks: a star asks out, a 72+ player is traded during the season
+function stxAsk(L, t, p) { if (STX.on && L.phase === 'regular') stxAdd(L, { k: 'askout', pid: p.id, tid: t.id }, true); }
+function stxMoved(L, p, to, from) { if (STX.on && L.phase === 'regular' && p.ovr >= STX.newOvr) stxAdd(L, { k: 'newhome', pid: p.id, tid: to, from, how: 'trade', mid: 1 }, true); }
+function stxTitle(L, x) {
+  const P = id => (L.players[id] || {}).name || 'a player', T = id => L.teams[id] ? L.teams[id].city + ' ' + L.teams[id].name : 'a team';
+  return { newhome: `New home: ${P(x.pid)}`, askout: `Asked out: ${P(x.pid)}`, gel: `New faces: the ${T(x.tid)}`, capbet: `Betting on the cap: ${P(x.pid)}` }[x.k] || '';
+}
+function stxLine(p) { const s = p && p.stats && p.stats.rs && p.stats.rs.gp ? p.stats.rs : null; return s ? `${f1n(s.pts / s.gp)} pts, ${f1n((s.orb + s.drb) / s.gp)} reb, ${f1n(s.ast / s.gp)} ast in ${s.gp} games` : 'no games yet'; }
+function stxStatus(L, x) {
+  const p = x.pid != null ? L.players[x.pid] : null, t = L.teams[x.tid], rec = t ? `${t.abbr} ${t.w}-${t.l}` : '';
+  if (x.k === 'newhome') return p ? (p.team === x.tid ? `${stxLine(p)}; ${rec}${L.teams[x.from] ? ` (came from ${L.teams[x.from].abbr}${x.how === 'trade' ? ' in a trade' : ' in free agency'})` : ''}` : p.team != null ? `Moved on to ${L.teams[p.team].abbr}` : 'Gone') : '';
+  if (x.k === 'askout') return !p ? '' : p.team !== x.tid ? `Traded to ${p.team != null ? L.teams[p.team].abbr : 'free agency'}; ${stxLine(p)}` : `Still with ${t.abbr} (${t.w}-${t.l})${p.sreq && p.sreq.s === L.season && p.sreq.wk ? `, ${p.sreq.wk} week${p.sreq.wk > 1 ? 's' : ''} into the standoff` : ''}; ${stxLine(p)}`;
+  if (x.k === 'gel') { const g = rosterOf(L, t).filter(q => q.gel && q.gel.t === t.id).length; return `${t.w}-${t.l} with ${x.n} new faces in the rotation${g ? `; ${g} still settling in` : '; all settled in'}`; }
+  if (x.k === 'capbet') return p ? `${stxLine(p)}; free agent after ${seasonName(x.tv - 1)}, right before the new TV money` : '';
+  return '';
+}
+function stxEnd(L, x, S) {
+  const p = x.pid != null ? L.players[x.pid] : null, H = p ? p.hist.filter(h => h.s === S) : [], ln = H.length ? (() => { const g = H.reduce((a, h) => a + (h.rs ? h.rs.gp : 0), 0), pt = H.reduce((a, h) => a + (h.rs ? h.rs.pts : 0), 0); return g ? `${f1n(pt / g)} pts in ${g} games` : 'barely played'; })() : 'barely played';
+  const hs = L.history.find(z => z.s === S), fin = tid => { const r = hs && hs.standings.find(z => z.tid === tid); return r ? `${r.w}-${r.l}` : ''; };
+  if (x.k === 'newhome') return p ? `${ln}; ${L.teams[x.tid].abbr} went ${fin(x.tid)}${hs && hs.champion === x.tid ? ' and won the title' : ''}.` : 'Gone.';
+  if (x.k === 'askout') return !p ? 'Gone.' : p.team === x.tid ? `Still with ${L.teams[x.tid].abbr}; ${ln}.` : `Traded to ${p.team != null ? L.teams[p.team].abbr : 'free agency'}; ${ln}.`;
+  if (x.k === 'gel') return `Finished ${fin(x.tid)}${hs && hs.champion === x.tid ? ', champions' : ''}.`;
+  if (x.k === 'capbet') return p ? `${ln}; deal ends after ${seasonName(x.tv - 1)}.` : 'Gone.';
+  return '';
+}
+// press: a topical second question about a trade request, coach trust, a new player settling in, or a cap bet (your team only)
+function stxPressQ(L, t) {
+  if (!STX.on) return null;
+  const rot = rotationOf(L, t).slice(0, 8), sq = rosterOf(L, t).filter(p => srActive(L, p)).sort((a, b) => b.ovr - a.ovr)[0];
+  if (sq) return { k: 'press.q.sreq', v: { name: sq.name, team: t.name }, pid: sq.id, ak: 'sreq' };
+  if (typeof csOk === 'function' && csOk(L) && t.id === L.user) { const c = csOf(L); if (c && c.v < 45) return { k: 'press.q.coach', v: { coach: t.coach.name, team: t.name }, ak: 'coach' }; }
+  const gl = rot.slice(0, 7).filter(p => p.gel && p.gel.t === t.id && p.gel.p < 0.6).sort((a, b) => b.ovr - a.ovr)[0];
+  if (gl) return { k: 'press.q.gel', v: { name: gl.name, team: t.name }, pid: gl.id, ak: 'gel' };
+  const cb = typeof ECON !== 'undefined' && ECON.on && L.econ && L.econ.tv ? rot.find(p => p.ovr >= 72 && p.contract && p.contract.exp === L.econ.tv.s - 1 && L.econ.tv.ann <= L.season) : null;
+  if (cb) return { k: 'press.q.capbet', v: { name: cb.name, team: t.name }, pid: cb.id, ak: 'capbet' };
+  return null;
+}
+// G21: All-Star snubs. Up to 2 a conference: healthy, played 70% of his team's games, and better on stats (allStarStat) than someone who made it.
+function asSnubs(L, R2) {
+  const out = [];
+  if (!STX.on) return out;
+  for (const c of ['North', 'South']) {
+    const picked = [...R2[c].starters, ...R2[c].reserves], set = new Set(picked);
+    const weak = picked.map(id => ({ id, v: allStarStat(L.players[id]), st: R2[c].starters.includes(id) })).sort((a, b) => a.v - b.v)[0]; if (!weak) continue;
+    const cand = L.teams.filter(t => t.conf === c).flatMap(t => rosterOf(L, t).map(p => ({ p, t }))).filter(({ p, t }) => !set.has(p.id) && p.injury <= 0 && p.stats.rs && p.stats.rs.gp >= 0.7 * Math.max(1, t.w + t.l)).map(x => ({ ...x, v: allStarStat(x.p) })).sort((a, b) => b.v - a.v || a.p.id - b.p.id);
+    for (const x of cand.slice(0, STX.snubMax)) {
+      if (x.v < weak.v * STX.snubK) break;
+      const s = x.p.stats.rs, line = `${f1n(s.pts / s.gp)} pts, ${f1n((s.orb + s.drb) / s.gp)} reb, ${f1n(s.ast / s.gp)} ast`;
+      out.push({ pid: x.p.id, tid: x.t.id, conf: c, line, rec: `${x.t.w}-${x.t.l}`, over: weak.id, fan: weak.st ? 1 : 0 });
+    }
+  }
+  for (const x of out) {
+    const p = L.players[x.pid], t = L.teams[x.tid], o = L.players[x.over], v = { name: p.name, team: t.abbr, line: x.line, rec: x.rec, other: o ? o.name : '' };
+    STX_CNT.snub++;
+    logNews(L, `All-Star snub: ${p.name} (${t.abbr}, ${x.line}, team ${x.rec}) left off the ${confName(x.conf, L)} team${o ? `; ${o.name} made it${x.fan ? ' on fan votes' : ''}` : ''}`, x.tid, 'award', 'snub');
+    addPost(L, 'snub', 'nat', 'calm', v, { tid: x.tid, pid: p.id, size: 1.4 }); addPost(L, 'snub', 'fan', 'upset', v, { tid: x.tid, pid: p.id, size: 1 });
+    addPost(L, 'snub', 'player', trv(p, 'mon') >= 62 || trv(p, 'cch') <= 42 ? 'upset' : 'calm', v, { tid: x.tid, pid: p.id, size: 1.1 });
+  }
+  return out;
 }
 // ---------- Relationships: family (brothers, fathers and sons), mentors and friction ----------
 function relate(a, b, ka, kb) { (a.rel = a.rel || []).push({ k: ka, id: b.id, c: !!b.isCoach }); (b.rel = b.rel || []).push({ k: kb, id: a.id }); }
@@ -5794,6 +5894,7 @@ function runAllStar(L) {
   for (const c of confs) R2[c] = pickAllStars(L, c);
   for (const c of confs) for (const id of [...R2[c].starters, ...R2[c].reserves]) L.players[id].awards.push({ s: S, a: 'All-Star' });
   const AS = L.allStar = { s: S, day: L.day, rosters: R2, votes: { North: allStarVotes(L, 'North').slice(0, 12), South: allStarVotes(L, 'South').slice(0, 12) } };
+  try { AS.snubs = asSnubs(L, R2); } catch (err) { AS.snubs = []; }   // G21
   try { AS.contests = runContests(L); } catch (err) { AS.contests = null; }   // v38 All-Star Weekend
   try {
     const best = c => L.teams.filter(t => t.conf === c).sort((a, b) => b.w - a.w)[0];
@@ -5807,7 +5908,7 @@ function runAllStar(L) {
     if (mvp) L.players[mvp.pid].awards.push({ s: S, a: 'All-Star MVP' });
     logNews(L, `All-Star Game: ${confName(g.hs > g.as ? 'North' : 'South', L)} won ${Math.max(g.hs, g.as)}-${Math.min(g.hs, g.as)}${mvp ? `; MVP ${L.players[mvp.pid].name} (${mvp.pts} pts, ${mvp.reb} reb, ${mvp.ast} ast)` : ''}`, null, 'award');
   } catch (err) { AS.game = null; }
-  (L.allStarHist = L.allStarHist || {})[S] = { rosters: R2, contests: AS.contests || null, game: AS.game ? { north: AS.game.north, south: AS.game.south, mvp: AS.game.mvp } : null };
+  (L.allStarHist = L.allStarHist || {})[S] = { rosters: R2, snubs: AS.snubs || [], contests: AS.contests || null, game: AS.game ? { north: AS.game.north, south: AS.game.south, mvp: AS.game.mvp } : null };
   updateFame(L);
 }
 
@@ -10391,7 +10492,9 @@ function pressTrigger(L, k, o) {
   // second question about one player: the subject (trade / signing), else the best player when winning or the coolest regular when losing
   let pl = o.pid != null ? L.players[o.pid] : null;
   if (!pl) { const rot = rotationOf(L, t).slice(0, 7); pl = good ? rot[0] : rot.slice().sort((a, b) => ((a.stats.rs && a.stats.rs.gp ? a.stats.rs.pts / a.stats.rs.gp : 0) - a.ovr / 5) - ((b.stats.rs && b.stats.rs.gp ? b.stats.rs.pts / b.stats.rs.gp : 0) - b.ovr / 5))[0]; }
-  if (pl && pl.team === t.id) qs.push({ k: 'press.q.player.' + (good ? 'good' : 'bad'), v: { name: pl.name, team: t.name }, pid: pl.id });
+  const tq = o.pid == null && !['champ', 'exit'].includes(k) ? stxPressQ(L, t) : null;   // G15: topical question
+  if (tq) { qs.push(tq); STX_CNT.press[tq.ak] = (STX_CNT.press[tq.ak] || 0) + 1; }
+  else if (pl && pl.team === t.id) qs.push({ k: 'press.q.player.' + (good ? 'good' : 'bad'), v: { name: pl.name, team: t.name }, pid: pl.id });
   L.press = { id: (L.pressN = (L.pressN || 0) + 1), s: L.season, day: L.phase === 'regular' ? L.day : 0, ph: L.phase, k, tid: t.id, good, qs, done: false };
   PRESS_CNT[k] = (PRESS_CNT[k] || 0) + 1;
   return L.press;
@@ -10425,7 +10528,7 @@ function answerPress(L, qi, choice) {
   const subj = q.pid != null ? L.players[q.pid] : null;
   if (fx.upset && subj) { if (t.coach && !(subj.friction || []).includes(t.coach.id)) subj.friction = (subj.friction || []).concat(t.coach.id); addPost(L, 'callout', 'player', 'upset', { name: subj.name, team: t.abbr }, { tid: t.id, pid: subj.id, size: 1.2 }); }
   const qv = { ...q.v, name: subj ? subj.name : (q.v.name || ''), coach: t.coach ? t.coach.name : 'The coach' };
-  const quote = fl('press.a.' + choice + '.' + (subj ? 'p' : 't') + '.' + (P.good ? 'good' : 'bad'), qv, P.id * 4 + qi);   // 16 keys: choice x player/team question x good/bad news
+  const quote = fl(q.ak && FLAVOR['press.a.' + choice + '.' + q.ak] ? 'press.a.' + choice + '.' + q.ak : 'press.a.' + choice + '.' + (subj ? 'p' : 't') + '.' + (P.good ? 'good' : 'bad'), qv, P.id * 4 + qi);   // G15: topical answers   // 16 keys: choice x player/team question x good/bad news
   q.ans = choice; q.fx = fx; q.quote = quote;
   addPost(L, 'press', 'beat', mediaTone(L, t.id), { coach: qv.coach, quote, team: t.abbr }, { tid: t.id, size: 1, key: 'fd.press.beat' });
   if (P.qs.every(x => x.ans)) P.done = true;
@@ -10647,11 +10750,14 @@ function hotSeatWeek(L) {
 function storyGame(L, g) {
   const hw = g.hs > g.as;
   for (const r of g.box) {
-    if (!(r[2] > 0)) continue; const p = L.players[r[0]]; const x = p && p.exT; if (!x || x.done || L.season - x.s > 1) continue;
-    const tid = r[1] === 0 ? g.home : g.away, opp = r[1] === 0 ? g.away : g.home; if (opp !== x.tid) continue;
+    if (!(r[2] > 0)) continue; const p = L.players[r[0]]; if (!p) continue;
+    const tid = r[1] === 0 ? g.home : g.away, opp = r[1] === 0 ? g.away : g.home;
+    const ok = y => y && !y.done && L.season - y.s <= 1 && y.tid === opp, fa = !ok(p.exT) && STX.on && ok(p.exF), x = fa ? p.exF : ok(p.exT) ? p.exT : null; if (!x) continue;   // G15: free agency exits too
     x.done = 1; if (!(p.ovr >= 72 || (p.fame || 0) >= 45 || tid === L.user || opp === L.user)) continue;
+    STX_CNT.ret++;
     const won = (r[1] === 0) === hw, pts = r[2 + IX.pts], v = { name: p.name, team: L.teams[tid].abbr, old: L.teams[opp].name, oldCity: L.teams[opp].city, line: lineOf(pts, r[2 + IX.orb] + r[2 + IX.drb], r[2 + IX.ast]) };
-    logNews(L, flL(L, 'feat.return', v), tid, 'feature', 'return'); addPost(L, 'feature', 'nat', 'calm', v, { tid, pid: p.id, key: 'feat.return', size: 1.3 });
+    const fk = fa ? 'feat.returnFA' : 'feat.return';
+    logNews(L, flL(L, fk, v), tid, 'feature', 'return'); addPost(L, 'feature', 'nat', 'calm', v, { tid, pid: p.id, key: fk, size: 1.3 });
     const yrs = p.hist.filter(h => h.tid === opp).length, tone = trv(p, 'loy') >= 60 && yrs >= 2 ? 'loyal' : (p.morale != null && p.morale < 45) || (p.friction || []).length ? 'upset' : 'calm';
     addPost(L, 'return', 'player', tone, v, { tid, pid: p.id, size: 1.2 });
     if (won && pts >= 30) addPost(L, 'revenge', 'nat', 'hype', v, { tid, pid: p.id, size: 1.6 });
@@ -11917,7 +12023,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay, autoLineupOn, autoLineupFix, autoDraftOn, autoDraftPick, autoDraftSettle, dirOvrRead, faShortlist, faShortBuild, faShortNow, FAL, GMC, GMC_CNT, gmPoach, gmSwitch, gmStay, OWNX, OWNX_CNT, ownerReact, ownerMv, ownerTradeReact, ownerSignReact, ownerSreqReact, STAFF_ROLE, staffSetup, staffPool, staffHire, staffCanHire, staffYear, staffFx, staffPay, ascQ, ascK, ascSlotK, RSR, rsRules, autoRsOn, rsRuleWhy, autoResign, CPL, capPlan, DGST, dgOn, dgReset, dgBase, dgDue, dgData };
+if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, STX, STX_CNT, stxFormer, stxStart, stxAdd, stxPressQ, asSnubs, stxLeft, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay, autoLineupOn, autoLineupFix, autoDraftOn, autoDraftPick, autoDraftSettle, dirOvrRead, faShortlist, faShortBuild, faShortNow, FAL, GMC, GMC_CNT, gmPoach, gmSwitch, gmStay, OWNX, OWNX_CNT, ownerReact, ownerMv, ownerTradeReact, ownerSignReact, ownerSreqReact, STAFF_ROLE, staffSetup, staffPool, staffHire, staffCanHire, staffYear, staffFx, staffPay, ascQ, ascK, ascSlotK, RSR, rsRules, autoRsOn, rsRuleWhy, autoResign, CPL, capPlan, DGST, dgOn, dgReset, dgBase, dgDue, dgData };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }

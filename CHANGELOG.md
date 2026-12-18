@@ -2,6 +2,13 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Living storylines + All-Star snubs: G15 + G21 (Dec 18 2026)
+
+- **Storylines from real moves:** New home (a star's first season after a trade or signing), Asked out (a star's trade request), New faces (a team still settling in), Betting on the cap (a star on a short deal before new TV money). A deadline trade or a trade request during the season adds one, with a news line. Season Preview > Storylines; wrap-up next preseason.
+- **Former team moments:** players who left in free agency now get return-game stories too; live commentary flags a player facing the team that traded him or that he left.
+- **Press conferences** ask about a trade request, your coach's mood, a new player settling in or a cap bet, with matching answers.
+- **All-Star snubs:** up to 2 a conference (better on stats than someone who made it): news, fan and player posts, a Snubs table on the All-Star panel, Stories cards. Stories only: nothing else changes. Cache v54.
+
 ## GM career mode + coach mode trust: G17 + G23 (Dec 18 2026)
 
 - **GM career (franchise):** with a good reputation, teams that change GMs in the offseason can call you while you still have a job (stronger rosters first; any team once your reputation is 70+, at most 2). Home page note + offers dialog after the season review: take the job (your old team hires a new GM, your record moves with you) or stay (your owner likes the loyalty). Offers end when the season starts.

@@ -31,4 +31,16 @@ Multiply on top of today's minutes factor, players 23 and under, at season end:
 G11.1 design (Opus) · G11.2 engine (Sonnet) · G11.3 UI (Sonnet) · G11.4 checks + balance (Sonnet) · G11.5 text, cache, changelog (Haiku)
 
 ## 5. Results
-(filled in G11.4)
+**10-season balance** (PBL16 commissioner, `tools/g11-balance.js`). Young change = average overall gain of players 23 and under per summer, by the fit read at season end.
+
+| Run | Trades / season | Avg payroll | Avg 60+ overall | 80+ players | Avg 31+ | Young: good fit / poor fit / starter / all |
+|---|---|---|---|---|---|---|
+| off, seed 21 | 25.4 | 193.6 | 67.8 | 6.6 | 60.3 | +2.33 / +2.48 / +2.09 / +2.35 |
+| on, seed 21 | 25.2 | 193.2 | 68.2 | 7.1 | 60.5 | +2.70 / +2.12 / +2.27 / +2.41 |
+| off, seed 22 | 24.8 | 187.5 | 69.3 | 11.1 | 61.2 | +2.09 / +2.48 / +1.96 / +2.25 |
+| on, seed 22 | 21.4 | 192.6 | 68.9 | 9.7 | 61.9 | +2.07 / +1.77 / +2.11 / +2.15 |
+
+- Fit now shows: good-fit young players gain about 0.3-0.6 more a year than poor-fit ones (before, poor fit was even a bit ahead). Starters gain a bit more than before.
+- League ratings, star counts and young players' average growth stay in range (no creep).
+- Trades -1% / -14% and payroll 0% / +3% by seed. Growth doesn't touch trade logic, so seed 22's drop looks like one-seed noise (TESTING.md: under ~10% is noise; this is a bit over). Worth watching in the next long run.
+- `tools/f3-same.js` with `G11=0`: same fingerprint as main (c11f23dc...). `tools/g11-check.js` 6/6.

@@ -31,4 +31,16 @@ Staff note: each automatic move writes one news line ("Staff: ...") and a row in
 A.1 design (Opus) · A.2 engine: fill, training, filter, alerts (Sonnet) · A.3 UI: Settings, stops, popups, to-do (Sonnet) · A.4 checks + franchise sim on vs off (Sonnet) · A.5 screenshots, cache, changelog, PR (Haiku)
 
 ## 5. Results
-(filled in A.4)
+**10-season franchise check** (PBL16, your team idle except the switches; off = presses Auto-fill at season start; `tools/a-balance.js`).
+
+| Run | League trades / season | Avg payroll | Your roster / two-way | Offers to you / calls turned down |
+|---|---|---|---|---|
+| off, seed 21 | 22.4 | 194.2 | 13.6 / 0.8 | 11.0 / 0 |
+| on, seed 21 | 19.7 | 195.5 | 13.6 / 2.0 | 6.8 / 1.9 |
+| off, seed 22 | 22.7 | 190.3 | 13.7 / 0.8 | 10.0 / 0 |
+| on, seed 22 | 24.6 | 188.4 | 13.8 / 2.0 | 7.3 / 6.9 |
+
+- Trades -12% / +8% by seed (average 22.6 vs 22.2): noise, no direction. Payroll within 1%.
+- Your roster stays legal all season and both two-way slots stay full. The filter turns down 2-7 weak calls a season.
+- An idle team gets fired in some runs; after that the AI runs it, so "offers to you" are only a rough read.
+- `tools/f3-same.js` (commissioner, switches can't run): same fingerprint as main (b5388519...). `tools/a-check.js` 12/12, `tools/browser-auto.js` ALL PASS.

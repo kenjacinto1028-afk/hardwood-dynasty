@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## 3-year cap planner: G16 (Dec 18 2026)
+
+- Your team > Salary cap > **3-year cap planner**: signed salaries, dead money, planned re-signs and first-round pick holds for the next 3 seasons, with room under the cap, tax line, hard cap, open roster spots and "room for a max free agent?".
+- "What if" switches: re-sign an expiring player (estimated price from his market value grown with the cap, or his real ask while re-signing is open), decline / opt out of an option year, keep or trade a first-round pick (rookie scale at the projected slot). Estimates only: nothing is signed. Sim unchanged (same fingerprint as before). Cache v49.
+
 ## Draft night deals, free agency grades, smarter expansion draft: G19 + G20 + G24 (Dec 18 2026)
 
 - **Draft night deals:** before each AI pick a deal may happen: the team on the clock **moves down** (its man should still be there, or its GM collects picks), a team below **moves up** for a player who won't last, or a win-now team **trades out** of a mid / late pick for a future pick. Gaps are closed with cash, future 2nds, a pick swap right or a future 1st from the next 3 drafts, protected when it would overpay. A team that wants a prospect pays up to ~25% more in its own view. Same trade rules as other deals. When you're on the clock you can also get a future-pick offer for yours. Draft > Overview lists the night's deals. Before this, AI draft trades almost never passed the trade engine (0 in 5 test drafts); now about 3 a 16-team draft.

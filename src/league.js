@@ -382,6 +382,49 @@ function capProjection(L, t) {
   });
   return { years, players, totals };
 }
+// G16: 3-year cap planner. capPlan(L, t, w) = the next 3 cap seasons with "what if" choices:
+// w.rs[pid] = true -> re-sign an expiring player at his estimated price (est. years); w.opt[pid] = false -> decline / opt out of his option year;
+// w.pk[pickId] = false -> trade / skip that first-round pick (its rookie-scale hold comes off). Estimates only: the real ask is set in re-signing.
+const CPL = { on: true, yrs: 3 };
+function cplYrs(p) { const a = p.age + 1; let y = a <= 25 ? 4 : a <= 28 ? 3 : a <= 31 ? 2 : 1; if (p.ovr >= 74 && a >= 29 && a <= 31) y = 3; if (p.ovr < 60) y = Math.min(y, 2); return y; }
+// estimated yearly price to re-sign him for season y (his ask if re-signing is open, else market value grown with the cap)
+function cplEst(L, p, y) {
+  if (p.mval == null || p.mval <= MINSAL + 1e-9) return MINSAL;
+  const live = L.phase === 'off-resign' && p.ask != null && p.contract && p.contract.exp < capSeason(L);
+  const v = live ? p.ask : p.mval * (p.ovr >= 60 ? demPay(p) : 1) * capProj(L, y) / Math.max(1, capProj(L, capSeason(L)));
+  return r1(Math.min(maxFor(p, capProj(L, y)), Math.max(MINSAL, v)));
+}
+function cplPicks(L, t, years) {
+  const done = ['off-resign', 'off-fa', 'preseason'].includes(L.phase);
+  return (L.picks || []).filter(k => k.owner === t.id && k.rd === 1 && years.includes(k.s + 1) && !(done && k.s === L.season)).map(k => {
+    let no = 15; try { no = clamp(Math.round(projSlot(L, k)), 1, L.teams.length); } catch (e) { }
+    return { k, y: k.s + 1, no, amt: rookieScale(1, no, L.teams.length) * capProj(L, k.s + 1) / Math.max(1, capProj(L, capSeason(L))) };
+  });
+}
+function capPlan(L, t, w) {
+  w = w || {}; const rs = w.rs || {}, opt = w.opt || {}, pk = w.pk || {};
+  const pr = capProjection(L, t), years = pr.years.slice(0, CPL.yrs), out = years.map((y, i) => ({ y, sal: 0, dead: pr.totals[i].dead, floor: pr.totals[i].floor, rsAdd: 0, optOff: 0, rook: 0, n: 0, nRs: 0, nRook: 0 }));
+  const exp = [], opts = [];
+  for (const r of pr.players) {
+    const p = r.p, c = p.contract, end = p.ext ? c.exp + p.ext.yrs : c.exp, oy = p.ext ? p.ext.opt && end : c.opt && c.exp, ok = p.ext ? p.ext.opt : c.opt;
+    if (ok && years.includes(oy)) opts.push({ p, y: oy, kind: ok, amt: r.cells[years.indexOf(oy)] ? r.cells[years.indexOf(oy)].hit : 0, on: opt[p.id] !== false });
+    years.forEach((y, i) => { const cl = r.cells[i]; if (!cl) return; if (y === oy && opt[p.id] === false) { out[i].optOff += cl.hit; return; } out[i].sal += cl.hit; out[i].n++; });
+    const free = y => y > end || (y === oy && opt[p.id] === false);
+    const y0 = years.find(free);
+    if (y0 != null && end >= years[0] - (L.phase === 'off-resign' ? 1 : 0) && !p.retiring && !(p.age >= 37)) {
+      const est = cplEst(L, p, y0), ny = cplYrs(p), on = !!rs[p.id];
+      exp.push({ p, y: y0, est, yrs: ny, on, last: y0 - 1 });
+      if (on) years.forEach((y, i) => { if (y >= y0 && y < y0 + ny) { out[i].rsAdd += contractHit(est, false); out[i].n++; out[i].nRs++; } });
+    }
+  }
+  const picks = cplPicks(L, t, years);
+  for (const x of picks) { x.on = pk[x.k.id] !== false; if (x.on) years.forEach((y, i) => { if (y >= x.y && y < x.y + 4) { out[i].rook += x.amt; out[i].n++; out[i].nRook++; } }); }
+  for (const o of out) {
+    o.total = o.sal + o.dead + o.floor + o.rsAdd + o.rook; o.cap = capProj(L, o.y); o.tax = capProj(L, o.y, 'tax'); o.apron = capProj(L, o.y, 'apron');
+    o.room = o.cap - o.total; o.maxRoom = o.room >= 0.25 * o.cap - 1e-6; o.zone = o.total > o.apron ? 'apron' : o.total > o.tax ? 'tax' : o.total > o.cap ? 'over' : 'under';
+  }
+  return { years, seasons: out, exp: exp.sort((a, b) => b.est - a.est), opts, picks };
+}
 function contractHit(amt, hg) { return amt <= MINSAL + 1e-9 ? 0 : amt * (hg ? 0.9 : 1); }
 // Soft cap: free agents fit under the $150M cap, or once a season through the mid-level exception (up to $8M for a team
 // under the tax line; the signing itself may cross the line but never the hard cap). Your own players can be re-signed or extended up to the $170M hard cap. Minimum deals always fit.

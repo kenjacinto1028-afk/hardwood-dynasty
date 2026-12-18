@@ -9272,9 +9272,9 @@ function clauseTV(L, t, p, giving, v) {
 // p.cyr = { s, k, z } through that summer (re-sign, free agency); ratings-only market value otherwise. Pairs with F1's contract-year form boost.
 const CYR = { on: true, z0: 1, k: 0.05, max: 0.15, gp: 25, mpg: 20 };
 function cyrScan(L) {
-  if (!CYR.on || L.phase !== 'regular' && L.phase !== 'regular-done' && L.phase !== 'playoffs') return;
+  if (!CYR.on) return;   // runs with the market (each summer from startOffseason, before re-signing and free agency)
   const S = L.season, rows = [];
-  for (const p of active(L)) { const s = p.stats && p.stats.rs; if (!s || p.team == null || s.gp < CYR.gp || s.min / s.gp / 60 < CYR.mpg) continue; rows.push([p, p.ovr, gmsc(seasonLine(s)) / s.min * 36 * 60]); }
+  for (const p of active(L)) { let s = p.stats && p.stats.rs; if (!s || !s.gp) { const h = (p.hist || []).find(x => x.s === S && x.rs && x.rs.gp); s = h ? h.rs : null; } if (!s || p.team == null || s.gp < CYR.gp || s.min / s.gp / 60 < CYR.mpg) continue; rows.push([p, p.ovr, gmsc(seasonLine(s)) / s.min * 36 * 60]); }
   if (rows.length < 30) return;
   const n = rows.length, mx = rows.reduce((a, r) => a + r[1], 0) / n, my = rows.reduce((a, r) => a + r[2], 0) / n;
   let sxy = 0, sxx = 0; for (const r of rows) { sxy += (r[1] - mx) * (r[2] - my); sxx += (r[1] - mx) ** 2; }

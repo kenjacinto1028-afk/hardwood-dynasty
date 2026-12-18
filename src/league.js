@@ -328,7 +328,7 @@ function famNews(L, p, tid) {
 }
 function removeFromTeam(L, p) {
   if (p.team == null) return;
-  p.block = false; p.protect = false; p.core = false;   // v25.7: core marks belong to your team only
+  p.block = false; p.shop = null; p.protect = false; p.core = false;   // v25.7: core marks belong to your team only
   const t = L.teams[p.team];
   t.roster = t.roster.filter(id => id !== p.id);
   if (t.manual) { t.manual.starters = t.manual.starters.map(id => id === p.id ? null : id); t.manual.order = (t.manual.order || []).filter(id => id !== p.id); }
@@ -1532,11 +1532,11 @@ function marketFor(L, pid) {
 function mkNames(L, tids) { const a = tids.map(t => L.teams[t].abbr); return a.length > 1 ? a.slice(0, -1).join(', ') + ' and ' + a[a.length - 1] : a[0] || ''; }
 function mkOpen(L, S, p, why) {
   const M = tmk(L), st = teStamp(L), U = S.id === L.user;
-  const base = U ? playerTV(L, S, p, true) * (p.block ? 0.85 : 1) : playerTV(L, S, p, true) * sellLeverage(L, S, p).m;
+  const base = U ? playerTV(L, S, p, true) * (p.block ? shopDisc(p) : 1) : playerTV(L, S, p, true) * sellLeverage(L, S, p).m;
   const dl = L.phase === 'regular' ? deadlineDay(L) - 1 : 1010, closes = Math.min(dl, st + mkDays(L, rint(TE_MK.minDays, TE_MK.maxDays)));
   const m = { id: 'mk-' + L.season + '-' + p.id + '-' + st, s: L.season, pid: p.id, seller: S.id, user: U, open: st, closes, base, bids: [], st: 'open', rum: 0, why };
   M.list.push(m); TE_CNT.mkt.opened++;
-  logNews(L, U ? `${S.abbr} are fielding offers for ${p.name} (${p.ovr} OVR), who is on your block` : `${S.abbr} are fielding offers for ${p.name} (${p.ovr} OVR)${why ? ': ' + S.abbr + ' ' + why.replace(/\.$/, '') : ''}`, S.id, 'trade');
+  if (!(U && shopMode(p) === 'quiet')) logNews(L, U ? `${S.abbr} are fielding offers for ${p.name} (${p.ovr} OVR), who is on your block` : `${S.abbr} are fielding offers for ${p.name} (${p.ovr} OVR)${why ? ': ' + S.abbr + ' ' + why.replace(/\.$/, '') : ''}`, S.id, 'trade');
 }
 function mkClose(L, m, why) {
   if (m.st !== 'open') return;
@@ -1584,6 +1584,7 @@ function mkDay(L, m) {
   for (const B of L.teams.slice().sort(() => R() - 0.5)) {
     if (m.bids.length >= TE_MK.bidders || tries >= 6) break;   // TE.8 tune: more teams look (tries 4 -> 6, 60% -> 85%)
     if (B.id === m.seller || B.id === L.user || m.bids.some(b => b.tid === B.id) || R() > 0.85) continue;
+    if (m.user && p.block && !shopKnows(L, p, B.id)) continue;   // G5: a quiet shop reaches only the teams you called
     const want = ((B.te && B.te.wants) || []).some(x => teMatch(L, B, x, p));
     if (!want && !(p.ovr >= 68 && ['contend', 'hopeful'].includes(B.mode))) continue;
     if (playerTV(L, B, p, false) <= m.base * TE_MK.ask) continue;
@@ -1594,18 +1595,19 @@ function mkDay(L, m) {
       if ((L.offers || []).length >= 3 || L.offers.filter(o => o.mkt === m.id).length >= TE_MK.bidders || !teOK(L, tr, 'market')) continue;
       addWhy(L, tr); tr.made = L.season * 1000 + (L.phase === 'regular' ? L.day : 900 + (L.faDay || 0)); tr.ttl = Math.max(2, m.closes - st + 1); tr.isNew = true; L.offers.push(tr);
     }
-    m.bids.push({ tid: B.id, tr, v, raised: false }); TE_CNT.mkt.bids++;
+    m.bids.push({ tid: B.id, tr, v, raised: false }); TE_CNT.mkt.bids++; if (m.user && p.shop) p.shop.calls = (p.shop.calls || 0) + 1;
   }
   for (const b of m.bids.slice()) if (!m.user && b.v < mkTop(m) && !b.raised && R() < 0.35) mkRaise(L, m, b, mkTop(m) * 1.02);   // an outbid team may raise once
   const top = mkTop(m), lead = m.bids.find(b => b.v === top);
   if (m.user) { for (const o of L.offers) if (o.mkt === m.id) o.best = !!lead && o.a === lead.tid; }
-  if (m.bids.length >= 2 && !m.rum) { m.rum = 1; m.lead = lead ? lead.tid : null;   // G10: all bids can be worth 0 to the seller (no leader)
+  if (m.bids.length >= 2 && !m.rum && !(m.user && shopMode(p) === 'quiet')) { m.rum = 1; m.lead = lead ? lead.tid : null;   // G10: all bids can be worth 0 to the seller (no leader)
     logNews(L, `${mkNames(L, m.bids.map(b => b.tid))} are calling about ${p.name} (${S.abbr})`, S.id, 'trade'); }
   else if (lead && top > top0 && m.lead !== lead.tid && m.bids.length >= 2) { m.lead = lead.tid; logNews(L, `${L.teams[lead.tid].abbr} now have the top bid for ${p.name}`, lead.tid, 'trade'); }
 }
 function teMarket(L) {
   if (!TE.on) return;
   L.offers = L.offers || [];
+  shopTick(L);   // G5
   const M = tmk(L), st = teStamp(L); if (M.list.length > 40) M.list = M.list.filter(x => x.st === 'open' || x.open >= st - 60);
   if (!inTradeWindow(L)) { for (const m of M.list) if (m.st === 'open') mkClose(L, m, m.user ? undefined : 'gone'); return; }
   const outer = !TV_MEMO; if (outer) TV_MEMO = new Map();
@@ -1946,7 +1948,7 @@ function teOffers(L, boost) {
     if ((L.offers || []).length >= 3) return;
     if (A.id === L.user || !A.te) continue;
     if (L.offers.some(o => o.a === A.id) || noTalk(L, A) || teHang(L, A.id)) continue;
-    const ms = []; for (const p of mine) for (const x of A.te.wants) if (x.k !== 'cap' && x.k !== 'picks' && x.k !== 'exp' && teMatch(L, A, x, p)) ms.push({ p, x, w: x.w * (p.block ? 1.6 : 1) });
+    const ms = []; for (const p of mine) for (const x of A.te.wants) if (x.k !== 'cap' && x.k !== 'picks' && x.k !== 'exp' && teMatch(L, A, x, p)) ms.push({ p, x, w: x.w * (shopKnows(L, p, A.id) ? 1.6 : 1) });
     const ss = []; for (const sl of A.te.sells) { const p = L.players[sl.pid], n = p && p.team === A.id && !marketFor(L, p.id) && !tradeRestricted(L, p) ? nk(p) : null; if (n && p.ovr >= 58) ss.push({ p, sl, n, w: sl.w * n.v }); }
     if (!ms.length && !ss.length) continue;
     const bw = Math.max(0, ...ms.map(m => m.w), ...ss.map(m => m.w));
@@ -2693,11 +2695,61 @@ function refreshTradeStatus(L) {
 // Trade status for any rostered player: { k: 'block' | 'protect', why } or null
 function tradeStatus(L, p) {
   if (p.team == null) return null;
-  if (p.team === L.user) return p.protect ? { k: 'protect', why: 'Protected by you' } : p.block ? { k: 'block', why: p.blockWhy || 'Shopped by you' } : p.tradeReq === L.season ? { k: 'block', why: 'Requested a trade' } : null;
+  if (p.team === L.user) return p.protect ? { k: 'protect', why: 'Protected by you' } : p.block ? { k: 'block', why: p.blockWhy || 'Shopped by you', quiet: shopMode(p) === 'quiet' } : p.tradeReq === L.season ? { k: 'block', why: 'Requested a trade' } : null;
   const s = (L.teams[p.team].tstat || {})[p.id];
   { const so = starOut(L, p); if (so) return { k: 'block', why: so === 'req' ? 'Requested a trade' : so === 'walk' ? "Won't re-sign" : "Rebuilding: star who doesn't fit the timeline", star: so }; }   // G10: a star on his way out is not protected
   if (p.tradeReq === L.season && !(s && s.k === 'protect')) return { k: 'block', why: 'Requested a trade' };
   return s || null;
+}
+// ===== G5: quiet vs public shopping (your trading block only) =====
+// p.block = true plus p.shop = { m: 'quiet' | 'public', tids, at, leak, s, calls }.
+// Quiet: only the few teams you call (tids) know. Only they bid or call about him, his price drops less, his mood dips a little, and no rumors run.
+//   Each week the word can leak (more likely the more teams have called and the bigger the name): then it turns public and stings him.
+// Public (and old saves): every team knows. More bidders and rumors, but buyers smell a sale (bigger price cut) and his mood takes the full hit.
+const SHOP = { quietN: 3, discQ: 0.95, discP: 0.85, moodQ: -3, moodP: -8, leakWk: 0.06, leakCall: 0.03, leakStar: 0.05, leakMax: 0.35, sting: -5, stingDays: 21, trust: 4 };
+const SHOP_CNT = { quiet: 0, pub: 0, leak: 0 };   // G5: counters (harnesses read and reset)
+function shopMode(p) { return !p || !p.block ? null : p.shop && p.shop.m === 'quiet' && !p.shop.leak ? 'quiet' : 'public'; }
+// does team tid know he's for sale? (AI players on their own block: everyone knows)
+function shopKnows(L, p, tid) { if (!p.block) return false; const m = shopMode(p); return m === 'public' || (p.shop.tids || []).includes(tid); }
+function shopDisc(p) { const m = shopMode(p); return m === 'quiet' ? SHOP.discQ : m ? SHOP.discP : 1; }
+// the teams you'd call first: wants that match him, contenders for a good player, then who values him most
+function shopTeams(L, p) {
+  const out = [];
+  for (const B of L.teams) {
+    if (B.id === L.user || noTalk(L, B)) continue;
+    const want = ((B.te && B.te.wants) || []).some(x => teMatch(L, B, x, p)), buy = p.ovr >= 68 && ['contend', 'hopeful'].includes(B.mode);
+    out.push({ id: B.id, sc: (want ? 2 : 0) + (buy ? 1 : 0) + playerTV(L, B, p, false) / Math.max(1, playerTV(L, L.teams[L.user], p, true)) + R() * 0.3 });
+  }
+  return out.sort((a, b) => b.sc - a.sc).slice(0, SHOP.quietN).map(x => x.id);
+}
+function shopStart(L, p, mode) {
+  if (p.team !== L.user) return;
+  p.block = true; p.protect = false;
+  p.shop = { m: mode === 'quiet' ? 'quiet' : 'public', tids: mode === 'quiet' ? shopTeams(L, p) : [], at: teStamp(L), leak: 0, s: L.season, calls: 0 };
+  SHOP_CNT[mode === 'quiet' ? 'quiet' : 'pub']++;
+  if (mode !== 'quiet') logNews(L, `${L.teams[L.user].abbr} put ${p.name} (${p.ovr} OVR) on the trading block: every team knows he's available`, L.user, 'trade');
+}
+function shopStop(p) { p.block = false; p.shop = null; }
+// quiet -> public, by your choice
+function shopGoPublic(L, p) { if (shopMode(p) !== 'quiet') return; p.shop.m = 'public'; logNews(L, `${L.teams[L.user].abbr} are now openly shopping ${p.name} (${p.ovr} OVR)`, L.user, 'trade'); }
+// the word got out: news, a rumor, a mood sting and a little lost trust
+function shopLeak(L, p) {
+  const t = L.teams[L.user], S = p.shop; S.leak = teStamp(L); S.sting = S.leak + mkDays(L, SHOP.stingDays); S.stS = L.season; SHOP_CNT.leak++;
+  p.gmTrust = clamp(gmTrustOf(p) - SHOP.trust, 0, 100);
+  const o = S.tids.map(id => L.teams[id]).filter(Boolean), v = { name: p.name, ovr: p.ovr, pos: POS[p.pos], team: t.abbr, other: o.length ? o[0].abbr : '' };
+  logNews(L, `Leak: ${t.abbr} have been quietly shopping ${p.name} (${p.ovr} OVR)${o.length ? ', and ' + mkNames(L, o.map(x => x.id)) + ' have been calling' : ''}. He found out from the news.`, t.id, 'rumor', 'real');
+  addPost(L, 'rumor', 'nat', 'calm', v, { tid: t.id, pid: p.id, key: 'rumor.userShop', size: p.ovr >= 76 ? 1.5 : 1 });
+  (L.rumors = L.rumors || []).unshift({ n: (L.rumorN = (L.rumorN || 0) + 1), s: L.season, day: L.phase === 'regular' ? L.day : null, pid: p.id, from: t.id, to: o.length ? o[0].id : null, k: 'leak', real: 1, a: 'nat' }); if (L.rumors.length > 40) L.rumors.length = 40;
+}
+// daily: each quietly shopped player has a weekly chance to leak
+function shopTick(L) {
+  if (L.user == null || !inTradeWindow(L)) return;
+  const k = (L.phase === 'regular' ? dayK(L) : 1) / 7;
+  for (const p of rosterOf(L, L.teams[L.user])) {
+    if (shopMode(p) !== 'quiet') continue;
+    const wk = SHOP.leakWk + SHOP.leakCall * (p.shop.calls || 0) + (p.ovr >= 78 || (p.fame || 0) >= 60 ? SHOP.leakStar : 0);
+    if (R() < Math.min(SHOP.leakMax, wk) * k) shopLeak(L, p);
+  }
 }
 // Ask the league what it would give for your selected players. Returns up to 5 proposals.
 function proposalsFor(L, pids) {
@@ -2706,7 +2758,7 @@ function proposalsFor(L, pids) {
   const out = [];
   for (const A of L.teams) {
     if (A.id === L.user || noTalk(L, A) || R() > pairKeep(L, A, U)) continue;
-    const vaArr = targets.map(p => playerTV(L, A, p, false)), vbArr = targets.map(p => playerTV(L, U, p, true) * (p.block ? 0.85 : 1));
+    const vaArr = targets.map(p => playerTV(L, A, p, false)), vbArr = targets.map(p => playerTV(L, U, p, true) * shopDisc(p));   // G5: quiet shopping cuts the price less
     const va = bundleSum(vaArr), vb = bundleSum(vbArr);   // v25.7: several assets count less than one great one
     if (va < vb * 0.95) continue;                       // they don't value him enough
     // for a real target they'll put good players in the deal; only protected players (and a contender's best player) stay out
@@ -2753,24 +2805,24 @@ function aiTradeAttempt0(L, forceB, want, target) {   // TE: target = { a: buyer
   // candidate targets: sample players from other AI teams, ranked by how much more A values them than their owner
   const cands = [];
   const toUser = forceB != null && forceB === L.user;
-  const blockIds = toUser ? rosterOf(L, L.teams[L.user]).filter(p => p.block).map(p => p.id) : [];
+  const blockIds = toUser ? rosterOf(L, L.teams[L.user]).filter(p => shopKnows(L, p, A.id)).map(p => p.id) : [];   // G5: only shopping A has heard of
   const onlyBlock = blockIds.length && R() < 0.7;     // shopped players draw most of the calls
   const needsA = teamNeeds(L, A);
   for (const B of others) { if (B.id === L.user && noTalk(L, A)) continue; if (R() > pairKeep(L, A, B) * (1 - Math.max(grudgeOf(L, A, B.id), grudgeOf(L, B, A.id)) / 150)) continue; for (const p of rosterOf(L, B)) {   // F1: grudges cut the calls   // v24: rivals, top teams and bubble teams avoid each other
     if (target && p.id !== target.pid) continue;   // TE: forced candidate
     const ts = tradeStatus(L, p);
-    if ((ts && ts.k === 'protect') || (!target && B.id === L.user && onlyBlock && !p.block)) continue;   // protected players are off limits
+    if ((ts && ts.k === 'protect') || (!target && B.id === L.user && onlyBlock && !blockIds.includes(p.id))) continue;   // protected players are off limits
     if (p.hardship || p.injury > 20 || (p.contract && p.contract.type === 'rookie' && p.age <= 20 && B.mode === 'rebuild' && p.tradeReq !== L.season)) continue;   // a rookie who asked out is movable (My Career)
-    const shopped = !!(ts && ts.k === 'block');    // a shopped player is cheaper to get and only needs to be a rotation piece
+    const shopped = !!(ts && ts.k === 'block') && (B.id !== L.user || !p.block || shopKnows(L, p, A.id));    // G5: a quiet shop is news only to the teams you called. A shopped player is cheaper to get and only needs to be a rotation piece
     // v19: stars rarely move. Mostly from sellers, players who asked out, or the block
     if (!target && B.id !== L.user && (p.ovr >= 78 || (p.fame || 0) >= 70) && !shopped && p.tradeReq !== L.season && !(B.mode === 'tank' || B.mode === 'rebuild') && R() < (B.id !== L.user && sellLeverage(L, B, p).m <= 0.85 ? 0.4 : 0.7) * (aStar ? 0.6 : 1)   /* v25.8 tune: star skip 0.6/0.85 -> 0.4/0.7 */) continue;
-    const va = playerTV(L, A, p, false) * (aStar && p.ovr >= 78 ? 1.15 : 1), vb = playerTV(L, B, p, true) * (shopped ? 0.8 : 1);   // F1: star chasers pay up for stars
+    const va = playerTV(L, A, p, false) * (aStar && p.ovr >= 78 ? 1.15 : 1), vb = playerTV(L, B, p, true) * (shopped ? (B.id === L.user && shopMode(p) === 'quiet' ? 0.9 : 0.8) : 1);   // F1: star chasers pay up for stars
     const fitsA = shopped ? (A.mode === 'contend' || A.mode === 'hopeful' ? p.ovr >= (rotationOf(L, A)[7] || { ovr: 0 }).ovr : p.age <= 27) : A.mode === 'contend' || A.mode === 'hopeful' ? p.ovr >= (rotationOf(L, A)[4] || { ovr: 0 }).ovr - 2 : A.mode === 'rebuild' ? (p.age <= 25 && (p.scout >= 74 || p.ovr >= 72)) : (p.age <= 22 && p.scout >= 72);
     if (target ? va <= vb : (!fitsA || va <= vb * 1.05)) continue;   // TE: a forced target only needs A to value him more
     if (!target && (A.mode === 'contend' || A.mode === 'hopeful') && fitCheck(L, A, [], [p.id]).dLine < (shopped ? 0 : 1)) continue;
     // v19: most deals are for role players who fill a need
     const nv = Math.max(0, ...(p.arch || []).map(a => needsA[a.p + '|' + a.n] || 0)), role = p.ovr >= 58 && p.ovr < 76 ? 1 + 0.8 * nv : 1;
-    cands.push({ p, B, va, vb, r: va / vb * role * (p.block && B.id === L.user ? 1.3 : 1) });
+    cands.push({ p, B, va, vb, r: va / vb * role * (B.id === L.user && shopKnows(L, p, A.id) ? 1.3 : 1) });
   } }
   if (!cands.length) return null;
   cands.sort((x, y) => y.r - x.r);
@@ -3859,7 +3911,8 @@ function moraleParts(L, p) {
   let yrs = 0; for (let i = p.hist.length - 1; i >= 0 && p.hist[i].tid === t.id; i--) yrs++;
   parts.loyalty = Math.min(8, yrs * 2) * clamp(1 + 0.9 * tw(p, 'loy'), 0.4, 2.3) * 0.6;
   parts.fit = clamp((fit(p, t.coach) - 60) * 0.15, -4, 3);
-  const ts = tradeStatus(L, p); if (ts && ts.k === 'block' && !p.tradeReq) parts.shopped = -8;
+  const ts = tradeStatus(L, p); if (ts && ts.k === 'block' && !p.tradeReq) parts.shopped = p.team === L.user && shopMode(p) === 'quiet' ? SHOP.moodQ : SHOP.moodP;   // G5: a quiet shop stings less
+  if (p.shop && p.shop.sting && p.team === L.user && L.season === p.shop.stS && (p.shop.leak >= 1000) === (L.phase !== 'regular') && teStamp(L) < p.shop.sting) parts.shopped = (parts.shopped || 0) + SHOP.sting;   // G5: he read about it in the news
   if (familyOn(L, p, t)) parts.family = 4;
   if (friendOn(L, p, t)) parts.friend = FR.morale;   // v37
   if (p.career && L.career && L.career.chem != null) parts.chem = clamp((L.career.chem - 50) / 12, -4, 4);   // My Career: locker-room chemistry
@@ -9597,7 +9650,7 @@ function rumorWeek(L) {
   const pool = [];
   for (const x of L.nearDeals || []) { const p = L.players[x.pid]; if (p && p.team === x.from && L.teams[x.to]) pool.push({ p, t: L.teams[p.team], o: L.teams[x.to], k: 'near', real: 1 }); }
   for (const t of ai) for (const id in t.tstat || {}) { const p = L.players[id], s = t.tstat[id]; if (p && s.k === 'block' && p.ovr >= 66 && p.team === t.id) pool.push({ p, t, k: 'shop', real: 1 }); }
-  if (L.user != null) for (const p of rosterOf(L, L.teams[L.user])) { if (p.block) pool.push({ p, t: L.teams[L.user], k: 'userShop', real: 1 }); else if (p.protect && p.ovr >= 68) pool.push({ p, t: L.teams[L.user], k: 'untouch', real: 1 }); }
+  if (L.user != null) for (const p of rosterOf(L, L.teams[L.user])) { if (shopMode(p) === 'public') pool.push({ p, t: L.teams[L.user], k: 'userShop', real: 1 }); else if (p.block) { /* G5: quiet, no rumor */ } else if (p.protect && p.ovr >= 68) pool.push({ p, t: L.teams[L.user], k: 'untouch', real: 1 }); }
   const wk = Math.floor(L.day / 7), n = 1 + (hrand(L.season, wk, 2651) < 0.6 ? 1 : 0), used = new Set((L.rumors || []).filter(r => r.s === L.season && r.day != null && r.day >= L.day - 21).map(r => r.pid));
   for (let i = 0; i < n; i++) {
     const ar = hrand(L.season * 31 + wk, i, 2663), a = ar < 0.45 ? 'nat' : ar < 0.8 ? 'beat' : 'fan';

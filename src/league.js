@@ -4099,7 +4099,7 @@ function setScoutLv(L, tid, lv) {
   if (tid === L.user && !scoutWindow(L)) return 'The scouting budget can only be changed after the draft, before the season starts.';
   const add = SCOUT_LV[lv].cost - scoutLvCost(L, t);
   if (add > 0 && add > staffRoom(L, t, 'dept') + 1e-6) return `${SCOUT_LV[lv].n} scouting costs ${money(SCOUT_LV[lv].cost)} a season; your staff budget has ${money(Math.max(0, staffRoom(L, t, 'dept')))} of room.`;
-  t.scoutLv = lv;
+  t.scoutLv = lv; if (STAFF.on) staffSetup(L, t);
   if ((t.scoutAssign || []).length > SCOUT_LV[lv].slots) t.scoutAssign = t.scoutAssign.slice(0, SCOUT_LV[lv].slots);
   return null;
 }
@@ -4108,7 +4108,7 @@ function aiScoutLv(L, t) {
   if (t.id === L.user) return;
   const room = staffRoom(L, t, 'dept') + scoutLvCost(L, t), want = t.mode === 'rebuild' || t.mode === 'tank' ? 2 : t.mode === 'contend' ? 1 : (hrand(t.id, L.season, 61) < 0.5 ? 1 : 0);
   let lv = 0; for (let i = want; i > 0; i--) if (SCOUT_LV[i].cost <= room - 1) { lv = i; break; }
-  t.scoutLv = lv;
+  t.scoutLv = lv; if (STAFF.on) staffSetup(L, t);
 }
 // Pro / free-agent fog (Medium): players outside your team are seen through your staff's read: OVR and ratings off by about 1-4
 // (tighter with a better pro rating, a bigger department, a player on your watch list or who played for you, later in the season);
@@ -4219,12 +4219,11 @@ const ASSIGN_MAX = 3, INTERVIEW_MAX = 5;
 function assignMult(L, tid, p) {
   const t = L.teams[tid]; if (!t || !p.prospect || !(t.scoutAssign || []).length) return 1;
   let m = 1;
-  for (const a of t.scoutAssign) {
-    if (!assignReady(L, a)) continue;
-    if (a.k === 'pid' && a.v === p.id) m = Math.min(m, 0.6);
-    else if (a.k === 'nat' && a.v === p.nat) m = Math.min(m, 0.75);
-    else if (a.k === 'pos' && a.v === p.pos) m = Math.min(m, 0.75);
-  }
+  t.scoutAssign.forEach((a, i) => {
+    if (!assignReady(L, a)) return;
+    const base = a.k === 'pid' && a.v === p.id ? 0.6 : (a.k === 'nat' && a.v === p.nat) || (a.k === 'pos' && a.v === p.pos) ? 0.75 : 1;
+    if (base < 1) m = Math.min(m, 1 - (1 - base) * ascSlotK(L, t, i));   // G18: the area scout in that slot
+  });
   return m;
 }
 function assignReady(L, a) { return a.s < L.season || L.day - a.d >= 14; }
@@ -4294,7 +4293,7 @@ const SKILL_GROUPS = [['Athleticism', ['spd', 'agi', 'vrt']], ['Strength', ['str
 function scoutReport(L, tid, p) {
   if (tid == null || !L.teams[tid]) return null;
   const t = L.teams[tid], sc = t.scout, e = teamPotEst(L, tid, p);
-  const noise = (sc ? dirSd(sc, p) : 10) * 0.9 * assignMult(L, tid, p) * lvK(L, tid);
+  const noise = (sc ? dirSd(sc, p) : 10) * 0.9 * assignMult(L, tid, p) * lvK(L, tid) * ascK(L, tid);
   const grp = p.pos <= 1 ? [0, 1] : p.pos <= 2 ? [2] : [3, 4];
   const peers = active(L).filter(x => x.prospect && grp.includes(x.pos));
   const avg = ks => x => ks.reduce((a, k) => a + (x[k] || 0), 0) / ks.length;
@@ -4312,7 +4311,7 @@ function scoutReport(L, tid, p) {
 const READ_GROUPS = [['Scoring', ['fin', 'pst', 'mid', 'tp', 'ft', 'drw']], ['Playmaking', ['hnd', 'pas', 'iq']], ['Defense', ['per', 'pdf', 'stl', 'blk']], ['Athleticism', ['spd', 'agi', 'vrt', 'str', 'orb', 'drb']]];
 const READ_MAX = 10;
 function hiddenFor(L, p) { return !!(p && (p.prospect || p.unrev)); }
-function readSd(L, tid, p) { const sc = tid != null && L.teams[tid] ? L.teams[tid].scout : null; const r = sc ? sc.rating : 45; return clamp(2 * (1 + (85 - r) * 0.07), 2, 10) * (tid != null ? assignMult(L, tid, p) * lvK(L, tid) : 1); }   // v34: department level   // v16: wider reads
+function readSd(L, tid, p) { const sc = tid != null && L.teams[tid] ? L.teams[tid].scout : null; const r = sc ? sc.rating : 45; return clamp(2 * (1 + (85 - r) * 0.07), 2, 10) * (tid != null ? assignMult(L, tid, p) * lvK(L, tid) * ascK(L, tid) : 1); }   // v34: department level   // v16: wider reads
 function readErr(L, tid, p) {
   const sc = tid != null && L.teams[tid] ? L.teams[tid].scout : null, s = tid == null ? 5 : readSd(L, tid, p), k = tid == null ? 7771 : tid * 977 + (sc ? sc.id : 0) * 7 + 13;
   const sh = hgauss(p.id, k) * s;
@@ -4345,7 +4344,7 @@ function teamPotEst(L, tid, p) {
   if (!tf) return { est: Math.max(p.ovr, p.scout), sd: 0 };
   const sc = tid != null && L.teams[tid] ? L.teams[tid].scout : null;
   if (tid == null) return { est: p.scout, sd: Math.max(1, Math.round(5 * tf)) };
-  const s = dirSd(sc, p) * tf * assignMult(L, tid, p) * lvK(L, tid);   // v34: department level
+  const s = dirSd(sc, p) * tf * assignMult(L, tid, p) * lvK(L, tid) * ascK(L, tid);   // v34: department level
   const bias = sc && sc.bias && p.prospect && biasMatch(sc.bias, p) ? 2.5 * tf : 0;
   // a fixed read on the player plus a part that changes each season as he's seen more
   const err = clamp((0.75 * hgauss(p.id, tid * 131 + 7) + 0.66 * hgauss(p.id, tid * 131 + 7 + 1009 * L.season)) * s, -DIR_MAXERR, DIR_MAXERR);
@@ -4747,6 +4746,7 @@ function initFinance(L, t) {
   t.owner = t.owner || genOwner(L, t);
   if (!t.sponsor) signSponsor(L, t, true);
   if (t.staffBudget == null) t.staffBudget = staffBudgetFor(L, t);
+  if (STAFF.on && !t.trn) staffSetup(L, t);   // G18
   if (t.id !== L.user && !t.gm) {
     t.gm = genGM(L); t.gm.since = L.season - (L.season === 1 ? rint(0, 5) : 0);
     // v24.6: the league's first GMs have been in the job 0-5 years already, and one who has may already be 1-2 seasons into a playoff drought,
@@ -4793,14 +4793,98 @@ function staffOwed(L, t, s) { return (t.coachOwed || []).filter(o => o.thru >= s
 // Room under the staff budget to hire a coach or director (the person being replaced is owed the rest of his deal)
 function staffRoom(L, t, kind) {
   const s = coachStartSeason(L), pay = x => x ? (x.contract ? x.contract.amt : x.salary || 0) : 0;
-  if (kind === 'dept') return r1((t.staffBudget || staffBudgetFor(L, t)) - staffOwed(L, t, s) - pay(t.coach) - pay(t.scout) - scoutLvCost(L, t));   // v34: room for the scouting department
+  if (kind === 'dept') return r1((t.staffBudget || staffBudgetFor(L, t)) - staffOwed(L, t, s) - pay(t.coach) - pay(t.scout) - scoutLvCost(L, t) - (STAFF.on ? staffPay(L, t) : 0));   // v34: room for the scouting department
   const cur = kind === 'coach' ? t.coach : t.scout, other = kind === 'coach' ? t.scout : t.coach;
-  const otherAmt = pay(other) + scoutLvCost(L, t);
+  const otherAmt = pay(other) + scoutLvCost(L, t) + (STAFF.on ? staffPay(L, t) : 0);
   const curOwed = cur && cur.contract && cur.contract.exp >= s && !cur.interim ? cur.contract.amt : 0;
   return r1((t.staffBudget || staffBudgetFor(L, t)) - staffOwed(L, t, s) - otherAmt - curOwed);
 }
 function canAffordStaff(L, t, kind, amt) { return amt <= INTERIM_PAY + 1e-6 || amt <= staffRoom(L, t, kind) + 1e-6; }
-function staffCost(L, t, s) { s = s == null ? L.season : s; return (t.coach.contract ? t.coach.contract.amt : 0) + (t.coachOwed || []).filter(o => o.thru >= s).reduce((a, o) => a + o.amt, 0) + (t.scout ? (t.scout.contract ? t.scout.contract.amt : t.scout.salary) : 0) + scoutLvCost(L, t); }   // v34: scouting department
+// G18: staff that matters. Every team has a head trainer (growth of players 26 and under, slower decline for veterans), a medical director
+// (fewer injuries, faster recoveries) and area scouts, one per assignment slot (a better scout sharpens an assignment, and the department
+// average tightens every draft read). Names, ages, ratings (league average about 60) and small contracts paid from the staff budget.
+// Effects are centred on a 60 rating, so the league as a whole grows and gets hurt about as before. STAFF (k values) lives in engine.js.
+const STAFF_ROLE = { trn: 'Head trainer', med: 'Medical director', asc: 'Area scout' };
+function staffPayFor(r) { return r1(rk(0.25 + 1.0 * Math.pow(clamp((r - 40) / 50, 0, 1.2), 2))); }
+function staffNew(L, role, m) {
+  L.staffNext = (L.staffNext || 0) + 1;
+  const used = usedNames(L), name = genName(used); used.add(name);
+  const rating = clamp(Math.round(gauss(m == null ? 60 : m, 10)), 30, 95), age = rint(30, 62);
+  return { id: L.staffNext, role, name, age, rating, salary: role === 'asc' ? 0 : staffPayFor(rating), contract: role === 'asc' ? null : { exp: L.season + rint(1, 3) } };
+}
+// budget tilts the starting ratings a little (rich teams hire better)
+function staffMean(L, t) { const b = t.staffBudget != null ? t.staffBudget : staffBudgetFor(L, t); return 60 + clamp((b / rk(12) - 1) * 10, -4, 4); }
+function staffSetup(L, t) {
+  if (!STAFF.on) return;
+  const m = staffMean(L, t);
+  if (!t.trn) t.trn = staffNew(L, 'trn', m);
+  if (!t.med) t.med = staffNew(L, 'med', m);
+  t.ascouts = t.ascouts || [];
+  const n = (SCOUT_LV[clamp(t.scoutLv || 0, 0, SCOUT_LV.length - 1)] || SCOUT_LV[0]).slots;
+  while (t.ascouts.length < n) t.ascouts.push(staffNew(L, 'asc', m - 2));
+}
+function staffPay(L, t) { return (t.trn ? t.trn.salary || 0 : 0) + (t.med ? t.med.salary || 0 : 0); }
+// how much better or worse than an average staff, -1 .. +1 (engine.js staffQ does the same for one person)
+function ascQ(L, tid) { const t = tid != null && L.teams[tid]; if (!STAFF.on || !t || !(t.ascouts || []).length) return 0; const a = t.ascouts; return clamp((a.reduce((s, x) => s + x.rating, 0) / a.length - (STAFF.avg.asc || 60)) / 30, -1, 1); }
+function ascK(L, tid) { return 1 - STAFF.asc * ascQ(L, tid); }   // draft read noise multiplier
+// assignment strength by the area scout in that slot: a 90 scout cuts the error ~40% more than average, a 40 scout ~25% less
+function ascSlotK(L, t, i) { const s = STAFF.on && t.ascouts && t.ascouts[i]; return s ? clamp(1 + (s.rating - (STAFF.avg.asc || 60)) / 75, 0.6, 1.45) : 1; }
+// league averages (effects are measured against them); kept on the league so a loaded save uses its own
+function staffAvgSet(L) {
+  if (!L.teams.length || !L.teams[0].trn) return;
+  const M = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 60;
+  L.staffAvg = { trn: r1(M(L.teams.map(t => t.trn.rating))), med: r1(M(L.teams.map(t => t.med.rating))), asc: r1(M(L.teams.flatMap(t => (t.ascouts || []).map(x => x.rating)))) };
+  STAFF.avg = Object.assign({}, L.staffAvg);
+}
+// candidates to hire this season (5 per role); AI teams and you hire from the same list
+function staffPool(L) {
+  if (!L.staffPool || L.staffPool.s !== L.season) { const P = { s: L.season, trn: [], med: [], asc: [] }; for (const k of ['trn', 'med', 'asc']) for (let i = 0; i < 5; i++) P[k].push(staffNew(L, k, k === 'asc' ? 58 : 60)); L.staffPool = P; }
+  return L.staffPool;
+}
+function staffCanHire(L, t, role, c) {
+  if (role === 'asc') return true;
+  const cur = t[role], diff = (c.salary || 0) - (cur ? cur.salary || 0 : 0);
+  return diff <= 0 || diff <= staffRoom(L, t, 'dept') + 1e-6;
+}
+// hire candidate cid for role (for 'asc', slot = which area scout he replaces)
+function staffHire(L, tid, role, cid, slot) {
+  const t = L.teams[tid], P = staffPool(L), c = P[role].find(x => x.id === cid); if (!c) return 'Not available';
+  if (!staffCanHire(L, t, role, c)) return 'Not enough room in the staff budget';
+  P[role] = P[role].filter(x => x.id !== cid);
+  if (role === 'asc') { const i = slot != null ? clamp(slot, 0, t.ascouts.length - 1) : t.ascouts.reduce((b, x, j) => x.rating < t.ascouts[b].rating ? j : b, 0); const old = t.ascouts[i]; t.ascouts[i] = c; if (old) P.asc.push(old); }
+  else { const old = t[role]; c.contract = { exp: L.season + rint(2, 3) }; t[role] = c; if (old) { old.contract = null; P[role].push(old); } }
+  if (tid === L.user || c.rating >= 80) logNews(L, `${t.abbr} hired ${c.name} as ${STAFF_ROLE[role].toLowerCase()} (rating ${c.rating})`, tid, 'team');
+  return null;
+}
+// each new season: staff age, drift and retire; AI teams replace expired or weak staff from the pool; your expired staff stay on a new deal
+function staffYear(L) {
+  if (!STAFF.on) return;
+  staffPool(L);
+  try { staffYearBody(L); } finally { staffAvgSet(L); }
+}
+function staffYearBody(L) {
+  for (const t of L.teams) {
+    staffSetup(L, t);
+    for (const s of [t.trn, t.med, ...(t.ascouts || [])]) { if (!s) continue; s.age++; if (s.age <= 42) s.rating = Math.min(95, s.rating + rint(0, 2)); else if (s.age >= 60) s.rating = Math.max(30, s.rating - rint(0, 2)); }
+    for (const role of ['trn', 'med']) {
+      const s = t[role]; if (!s) continue;
+      const out = s.age >= 70 || !s.contract || s.contract.exp < L.season;
+      if (!out) continue;
+      if (t.id === L.user || (s.age < 70 && s.rating >= 58 && R() < 0.7)) { if (s.age >= 70) { const P = staffPool(L); const c = P[role].slice().sort((a, b) => a.salary - b.salary)[0]; if (c) staffHire(L, t.id, role, c.id); logNews(L, `${s.name} retired as ${t.abbr}'s ${STAFF_ROLE[role].toLowerCase()}`, t.id, 'team'); } else s.contract = { exp: L.season + rint(1, 3) }; continue; }
+      const P = staffPool(L), best = P[role].filter(c => staffCanHire(L, t, role, c)).sort((a, b) => b.rating - a.rating)[0];
+      if (best && best.rating > s.rating - 3) staffHire(L, t.id, role, best.id); else s.contract = { exp: L.season + rint(1, 2) };
+    }
+    if (t.id !== L.user) for (let i = 0; i < (t.ascouts || []).length; i++) { const s = t.ascouts[i]; if (s.age >= 70 || (s.rating < 50 && R() < 0.4)) { const c = staffPool(L).asc.sort((a, b) => b.rating - a.rating)[0]; if (c) staffHire(L, t.id, 'asc', c.id, i); } }
+    else for (let i = 0; i < (t.ascouts || []).length; i++) if (t.ascouts[i].age >= 70) { const c = staffPool(L).asc.sort((a, b) => b.rating - a.rating)[0]; if (c) { logNews(L, `Area scout ${t.ascouts[i].name} retired`, t.id, 'team'); staffHire(L, t.id, 'asc', c.id, i); } }
+  }
+}
+// plain-language effect lines for the UI
+function staffFx(L, t) {
+  const pc = x => (x >= 0 ? '+' : '') + Math.round(x * 100) + '%';
+  const qt = staffQ(t, 'trn'), qm = staffQ(t, 'med'), qa = ascQ(L, t.id);
+  return { trn: `young players' growth ${pc(STAFF.dev * 0.08 * qt)}, veterans' decline ${pc(-STAFF.reg * qt)}`, med: `injuries ${pc(-STAFF.inj * qm)}, time out ${pc(-STAFF.len * qm)}`, asc: `draft read error ${pc(-STAFF.asc * qa)}` };
+}
+function staffCost(L, t, s) { s = s == null ? L.season : s; return (t.coach.contract ? t.coach.contract.amt : 0) + (t.coachOwed || []).filter(o => o.thru >= s).reduce((a, o) => a + o.amt, 0) + (t.scout ? (t.scout.contract ? t.scout.contract.amt : t.scout.salary) : 0) + scoutLvCost(L, t) + (STAFF.on ? staffPay(L, t) : 0); }   // G18: trainer + medical   // v34: scouting department
 // Merchandise = other merch (market and hype) + jersey sales (players' fame; a famous player sells extra in a small market)
 const JERSEY_K = 6, MARKET_J = { 3: 1.15, 2: 1, 1: 0.85 };
 function otherMerch(L, t) { return r1(bk(BASE_MERCH[t.market]) * (0.6 + 0.8 * (t.hype == null ? 50 : t.hype) / 100) * 0.7); }
@@ -5377,7 +5461,7 @@ function ownerReview(L) {
     o.hot = o.trust < 35 ? o.hot + 1 : 0;
     if (escMiss) { o.hot += 1; if (t.id === L.user) logNews(L, `You missed the goal you promised your owner (${o.goal.txt.replace(' (promised to the owner)', '').toLowerCase()}): a big trust loss and a strike toward the hot seat.`, t.id, 'league'); }
     if (o.esc && o.esc.s <= S) o.esc = null;
-    o.hist.push({ s: S, trust: o.trust, d: Math.round(d), met, goal: (o.goal || {}).txt, profit: last.profit });
+    o.hist.push({ s: S, trust: o.trust, d: Math.round(d), met, goal: (o.goal || {}).txt, profit: last.profit, mv: o.mv && o.mv.s === S ? o.mv.sum : 0 });   // G22: big-move total (already in trust)
     const rec = { s: S, tid: t.id, w: t.w, l: t.l, po, trust: o.trust, profit: last.profit };
     if (t.id === L.user && L.me) L.me.hist.push(rec); else if (t.gm) t.gm.hist.push(rec);
     if (o.hot >= 2 || pfire) {
@@ -6566,6 +6650,7 @@ function startOffseason(L) {
       const tm = L.teams[p.team], wp = tm && tm.w + tm.l >= 20 ? tm.w / (tm.w + tm.l) : 0.5, cult = wp < 0.25 ? 0.98 : 1;   /* v26.6 review: was < .300 x0.96 (it cancelled most of the minutes edge on rebuilding teams) */   /* a losing culture slows growth a little */
       pc = { ...(pc || { dev: 0 }), minK: minK * cult * (GROW.on ? growthRead(L, p, S).k : 1) }; }   // G11: role, system fit, summer league
     if (trainSync(L, p) && p.team === L.user && L.user != null) { if (!(L.trainReset || (L.trainReset = [])).includes(p.id)) L.trainReset.push(p.id); logNews(L, `Training reset to default for ${p.name} (new team)`, L.user, 'team'); }   // v25.3: a focus belongs to his team; AI teams keep a focus until its reason is gone
+    if (STAFF.on && p.team != null) { const tq = staffQ(L.teams[p.team], 'trn'); if (tq) pc = { ...(pc || { dev: 0 }), dev: ((pc && pc.dev) || 0) + (p.age <= 26 ? STAFF.dev * tq : 0), trnReg: 1 - STAFF.reg * tq }; }   // G18: head trainer
     const r = progressPlayer(p, pc, S);
     if (r.wetChange) trNote(p, S, 'wrk', WET_WRK[r.wetChange[1]] - WET_WRK[r.wetChange[0]], 'wet');   // v25.9
     if (r.wetChange && p.team != null && p.ovr >= 65 && traitLevel(p, 'wet') >= 2) logNews(L, `${p.name}'s work ethic has changed: now ${WET_NAMES[r.wetChange[1]].toLowerCase()}`, p.team, 'league');
@@ -8045,7 +8130,8 @@ function startNewSeason(L) {
   if (L.user != null) meetPayrollFloor(L, L.teams[L.user]);
   L.season++;
   if (SR.on) try { starNewSeason(L); } catch (e) { }   // G10: an open trade request carries over half the time (always if made in the summer)
-  capRoll(L); capSync(L, L.season);   // G8 (the phase is still off-season here, so capSeason would read next season's row)
+  capRoll(L); capSync(L, L.season);
+  try { staffYear(L); } catch (e) { console.error(e); }   // G18   // G8 (the phase is still off-season here, so capSeason would read next season's row)
   // Scouting assignments last one season: regular-season ones expire here; ones set in the offseason before this season carry into it, then expire too
   for (const t of L.teams) if (t.scoutAssign && t.scoutAssign.length) {
     const before = t.scoutAssign.length;
@@ -8760,6 +8846,7 @@ function migrateLeague(L) {
   while (L.scoutPool.length < 6) L.scoutPool.push(genScout(L, R() < 0.5));
   L.myBoard = L.myBoard || {};
   for (const t of L.teams) initFinance(L, t);
+  if (STAFF.on) staffAvgSet(L);   // G18
   syncIds(L);
   if (!L.v13c) { ensureAgents(L); for (const p of Object.values(L.players)) if (!p.retired && p.agent == null) giveAgent(L, p); L.v13c = true; }
   if (!L.v251ag) {   // v25.1: older saves had 12 agents of one kind: the 3 with the most stars become power brokers, the rest mid-size, and new boutique and youth agencies take the overflow
@@ -8852,6 +8939,7 @@ function migrateLeague(L) {
   if (L.teams.some(t => t.id !== L.user && !t.tstat)) refreshTradeStatus(L);
   if (L.nba && (L.legV || 0) < 37 && typeof nbaLegBaseAll === 'function') nbaLegBaseAll(L);   // v37b: real playoffs + role players' real seasons in legacy
   if (!L.fr && L.teams && L.teams.length && Object.keys(L.players).length > 100) { try { setupFriends(L); } catch (e) { L.fr = {}; } }   // v37: friendships for old saves and new leagues
+  if (STAFF.on && L.teams) { for (const t of L.teams) if (t.fin && !t.trn) staffSetup(L, t); if (L.staffAvg) STAFF.avg = Object.assign({}, L.staffAvg); else staffAvgSet(L); }   // G18: old saves get staff; this league's averages
   return L;
 }
 
@@ -11744,7 +11832,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay, autoLineupOn, autoLineupFix, autoDraftOn, autoDraftPick, autoDraftSettle, dirOvrRead, faShortlist, faShortBuild, faShortNow, FAL, RSR, rsRules, autoRsOn, rsRuleWhy, autoResign, CPL, capPlan, DGST, dgOn, dgReset, dgBase, dgDue, dgData };
+if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay, autoLineupOn, autoLineupFix, autoDraftOn, autoDraftPick, autoDraftSettle, dirOvrRead, faShortlist, faShortBuild, faShortNow, FAL, STAFF_ROLE, staffSetup, staffPool, staffHire, staffCanHire, staffYear, staffFx, staffPay, ascQ, ascK, ascSlotK, RSR, rsRules, autoRsOn, rsRuleWhy, autoResign, CPL, capPlan, DGST, dgOn, dgReset, dgBase, dgDue, dgData };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }

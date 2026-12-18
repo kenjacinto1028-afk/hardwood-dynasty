@@ -1,5 +1,8 @@
 # PBL progress
 
+## Staff that matters, G18 (Opus design + engine, Sonnet UI, Haiku review, Dec 18 2026)
+- [x] Trainer, medical director and area scouts with ratings that change growth, aging, injuries and draft reads; Staff panel with hiring. 10-season sims on vs off, 4 seeds. Cache v51. Installer not touched.
+
 ## Auto re-sign rules, A2 (Opus design, Sonnet build, Haiku review, Dec 18 2026)
 - [x] Optional switch: staff re-signs and picks up options for players who fit your rules (role, age, cap share, payroll line, years, Core). Settings + FA Overview panel. Cache v50. Installer not touched.
 

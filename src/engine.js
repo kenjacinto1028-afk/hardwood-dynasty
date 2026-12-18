@@ -990,8 +990,8 @@ function regStartOf(p) { return p.regStart + ageSty(p).off; }   // decline start
 // v27 U13 (NBA mode): decline starts gently and speeds up; stars lose less (skill and feel hold while the legs go): about -1.5 to -2.5 a year from the early 30s, faster after 36
 const NBA_AGE = { base: 0.8, star: 0.8, starAt: 80, ramp: [0.55, 0.75, 0.9], late: 36, lateK: 1.25 };
 function nbaRegK(p, ageNow) { const y = Math.max(0, ageNow - ((p.regStart + ageSty(p).off) || ageNow)), A = NBA_AGE; return A.base * (ovr(p) >= A.starAt ? A.star : 1) * (A.ramp[y] != null ? A.ramp[y] : 1) * (ageNow >= A.late ? A.lateK : 1); }
-function regressYear(p, ageNow) {
-  const tm = (p.wet != null ? WET_R[p.wet] : 1) * (p.ipt != null ? IPT_REG[p.ipt] : 1) * (typeof NBA_ON !== 'undefined' && NBA_ON ? nbaRegK(p, ageNow) : 1) * ageSty(p).k;   // G14: aging type   // v24.3: work ethic and injury-proneness set how fast he declines
+function regressYear(p, ageNow, tk) {
+  const tm = (tk || 1) * (p.wet != null ? WET_R[p.wet] : 1) * (p.ipt != null ? IPT_REG[p.ipt] : 1) * (typeof NBA_ON !== 'undefined' && NBA_ON ? nbaRegK(p, ageNow) : 1) * ageSty(p).k;   // G14: aging type   // v24.3: work ethic and injury-proneness set how fast he declines
   for (const k of PROG_KEYS) {
     const athletic = ATH.includes(k);
     let pct = rnd(0.02, 0.05) * p.regr * tm * (athletic ? 1.3 * (p.focus === 'cond' ? 0.8 : 1) : k === 'iq' ? 0 : k === 'ft' || k === 'tp' || k === 'mid' || k === 'pas' ? 0.5 : 0.8);   // v24.9: conditioning slows the athletic part
@@ -1015,7 +1015,7 @@ function progressPlayer(p, coach, season) {
   const tm = (wet != null ? WET_R[wet] : 1) * IPT_REG[ipt] * ags.k;
   const majors = season != null ? (p.injuries || []).filter(x => x.s === season && x.games >= 25).length : 0;
   if (age >= regStart) {
-    regressYear(p, age);
+    regressYear(p, age, coach && coach.trnReg);
   } else if (age >= athAge) {
     // athletic decline starts first; skills hold. A long, evolving career keeps adding shooting, passing and feel while the legs go.
     const evolving = p.traj === 'long' && age < (p.skillPeak ? p.skillPeak + ags.off : regStart);
@@ -2022,7 +2022,10 @@ function addInjury(p, med) {
 }
 
 // Medical staff: teams with bigger staff budgets get players back a little sooner (up to about 10%)
-function medFactor(t) { const b = t && t.staffBudget != null ? t.staffBudget : 12; return 1 - 0.1 * clamp((b - 9) / 7, 0, 1); }
+// G18: staff quality, -1 .. +1 around a 60 rating (trainer: growth + decline; medical: injury rate + length; area scouts: draft reads)
+const STAFF = { on: true, dev: 1.5, reg: 0.15, inj: 0.15, len: 0.15, asc: 0.15, avg: { trn: 60, med: 60, asc: 60 } };   // avg = this league's average rating (staffAvgSet), so effects stay league-neutral
+function staffQ(t, k) { const s = STAFF.on && t && t[k]; return s ? clamp((s.rating - (STAFF.avg[k] || 60)) / 30, -1, 1) : 0; }
+function medFactor(t) { const b = t && t.staffBudget != null ? t.staffBudget : 12; return (1 - 0.1 * clamp((b - 9) / 7, 0, 1)) * (1 - STAFF.len * staffQ(t, 'med')); }
 function playedYesterday(league, tid) { const d = league.schedule && league.schedule[league.day - 1]; return !!d && d.some(([h, a]) => h === tid || a === tid); }
 function playGame(league, homeId, awayId, playoff) { const t0 = ENG_TICK; ENG_TICK = ++ENG_SEQ; try { return playGame0(league, homeId, awayId, playoff); } finally { ENG_TICK = t0; } }
 function playGame0(league, homeId, awayId, playoff) { const it = playGameG(league, homeId, awayId, playoff); let r; while (!(r = it.next()).done); return r.value; }
@@ -2135,7 +2138,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   function injuryCheck(g, involved) {
     if (league.noInj) return;
     for (const p of onCourt(g)) {
-      let pr = 0.00012 * (1.8 - p.dur / 100) * IPT_INJ[p.ipt != null ? p.ipt : 1] * (involved && involved.has(p.id) ? 2.5 : 1) * (g.tired && g.tired.has(p.id) ? ENG.b2bInj : 1) * (g.hurt && g.hurt.has(p.id) ? ENG.hurtInj : 1) * (1 - SL_FX.depth.inj * slDep(g.coach));   // v27 K2: deep benches wear players down less; v24.3: injury-proneness tier; v24.6: back-to-back fatigue
+      let pr = 0.00012 * (1.8 - p.dur / 100) * IPT_INJ[p.ipt != null ? p.ipt : 1] * (involved && involved.has(p.id) ? 2.5 : 1) * (g.tired && g.tired.has(p.id) ? ENG.b2bInj : 1) * (g.hurt && g.hurt.has(p.id) ? ENG.hurtInj : 1) * (1 - SL_FX.depth.inj * slDep(g.coach)) * (1 - STAFF.inj * staffQ(g.t, 'med'));   // v27 K2: deep benches wear players down less; v24.3: injury-proneness tier; v24.6: back-to-back fatigue
       if (R() < pr) {
         const n = addInjury(p, medFactor(g.t));
         p.injury += gpdOf(league); // v24.6: today's healing tick comes after this game and leaves n

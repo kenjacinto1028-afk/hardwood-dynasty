@@ -2,6 +2,10 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Owner reacts to big moves: G22 (Dec 18 2026)
+
+- Owners now react during the season to big trades (graded A-F; bigger for deals moving a top-3 player or a first-round pick), big signings, a good player asking out, and coach trouble. Applies to you and AI GMs, capped at ±12 trust a season. Finances > Owner panel lists the season's reactions; your team's also show in News as "Owner …". Season-end review unchanged. Cache v52.
+
 ## Staff that matters: G18 (Dec 18 2026)
 
 - Every team has a **head trainer**, a **medical director** and **area scouts** with names, ages and ratings. Better than the league average: young players grow faster and veterans decline slower (trainer), fewer injuries and shorter layoffs (medical), tighter draft reads and sharper scouting assignments (area scouts). Worse staff do the opposite.

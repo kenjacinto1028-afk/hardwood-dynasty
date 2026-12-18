@@ -23,6 +23,7 @@ const r = JSON.parse(run(`(()=>{const L=SL,o={};
  const py=playedYesterday;let offR=0,onR=0;playedYesterday=()=>true;
  for(let i=0;i<200;i++)buildSide(L,0,true,false);offR=top.reduce((a,p)=>a+(p.rested||0),0)-n0;
  L.autoLineup=true;for(let i=0;i<200;i++)buildSide(L,0,true,false);onR=top.reduce((a,p)=>a+(p.rested||0),0)-n0-offR;
+ const yg=top.filter(p=>p.age<30&&!(p.ipt>=2)&&!(p.prone>=L.season-1));o.young=0;if(yg.length){for(const p of top)p.lastMin=30;const y0=yg.reduce((a,p)=>a+(p.rested||0),0);for(let i=0;i<200;i++)buildSide(L,0,true,false);o.young=yg.reduce((a,p)=>a+(p.rested||0),0)-y0;}else o.young=-1;
  L.playoffs=1;let poR0=top.reduce((a,p)=>a+(p.rested||0),0);for(let i=0;i<50;i++)buildSide(L,0,true,true);o.poR=top.reduce((a,p)=>a+(p.rested||0),0)-poR0;
  playedYesterday=py;o.offR=offR;o.onR=onR;
  return JSON.stringify(o);})()`));
@@ -33,6 +34,6 @@ ok(r.long === 2 && r.chart === null && r.st[1] === null && r.st.filter(x => x !=
 ok(r.log.length === 2 && r.log.every(x => x.startsWith('lineup:')), 'one staff note each', r.log);
 ok(r.gone === 1 && r.goneChart === null && /left the team/.test(r.goneLog[0]), 'player left: chart back to the coach', r.goneLog);
 ok(r.auto === 0, 'nothing during autopilot');
-ok(r.offR === 0 && r.onR > 0, 'back-to-back rest: none with load management off, coach rests when on', [r.offR, r.onR]);
+ok(r.offR === 0 && r.onR > 0 && r.young === 0, 'back-to-back rest: none when off; when on only old, injury-prone or worn-out (38+ min) players', [r.offR, r.onR, r.young]);
 ok(r.poR === 0, 'no rest in the playoffs', r.poR);
 console.log(`${pass} pass, ${fail} fail`); process.exit(fail ? 1 : 0);

@@ -12,7 +12,7 @@ Optional switch, off by default, franchise mode only (`autoOK`, same rule as the
 ## 2. New: `L.autoLineup` ("Coach runs lineup and minutes")
 | Part | What changes when on |
 |---|---|
-| Rest tired players | On the second night of a back-to-back your coach rests players with the AI rule (whole rotation, by team mode, stops in the last 2 weeks unless tanking). Your load management setting is not used while on. Never in the playoffs. |
+| Rest tired players | On the second night of a back-to-back your coach rests players with the AI rule (by team mode, stops in the last 2 weeks unless tanking), but only players who are 30+, injury-prone (label or hidden tier) or played 38+ minutes the night before (Kenneth, Dec 18). Each one is a chance, not every time. Your load management setting is not used while on. Never in the playoffs. |
 | Injured players | Coach already skips them. New: when a player in your saved rotation chart is out 10+ games or has left the team, the coach goes back to his own pattern (chart cleared) instead of one stand-in playing all those blocks. When one of your picked starters is out 10+ games, that spot goes back to the coach. One "Staff: ..." note each. |
 | Your overrides | Kept: starters, bench order, rotation size, chart, playing-hurt calls. The coach only clears the ones above. |
 | Turning it on | Runs the clean-up once right away. Turning it off changes nothing back. |
@@ -37,11 +37,11 @@ Checked once a day in the regular season (`autoDay`) and before each game day. N
 | Run | Trades / season | Avg payroll | Rests a season (your team) | Coach clean-ups a season | Games your chart used a stand-in |
 |---|---|---|---|---|---|
 | off, seed 21 | 19.2 | 162.9 | 0 | 0 | 41.6 |
-| on, seed 21 | 22.2 | 165.9 | 1.2 | 1.4 | 25.4 |
+| on, seed 21 | 24.0 | 164.3 | 1.2 | 0.8 | 19.0 |
 | off, seed 22 | 23.2 | 161.7 | 0 | 0 | 45.6 |
-| on, seed 22 | 21.4 | 161.1 | 1.4 | 0.8 | 25.8 |
+| on, seed 22 | 24.0 | 161.9 | 2.2 | 1.4 | 18.2 |
 
-- Trades +16% / -8% by seed (average 21.2 vs 21.8): noise, no direction. Payroll within 2%.
-- Stale charts get cleared: games where one stand-in played a missing player's blocks drop ~40%.
+- Re-run after the rest change (old / injury-prone / worn-out only). Trades +25% / +3% by seed (average 21.2 vs 24.0): the switch only changes your own games, so this is the league's random path drifting, not trade logic (no trade code touched; seed-to-seed spread with it off is 19 vs 23). Payroll within 1%.
+- Stale charts get cleared: games where one stand-in played a missing player's blocks drop ~58%.
 - Rests are few in PBL16 because only 64+ players can rest (same rule as AI teams).
 - `tools/f3-same.js` = main (b5388519...): commissioner sims unchanged. a1-check 9/9, a-check 12/12, a6-check 11/11, browser-a1 ALL PASS.

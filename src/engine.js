@@ -1622,7 +1622,8 @@ function buildSide(league, tid, isHome, playoff) {
     const late = league.day >= league.schedule.length - 14 && t.mode !== 'tank';
     if (lvl && !(late && !mine)) {
       const modeK = mine ? 1 : ({ tank: 1.6, rebuild: 1.25, hopeful: 0.9, push: 0.85, contend: 1, allin: 0.9 })[t.mode] || 1;
-      const cands = avail.filter(p => p.ovr >= 64 && (lvl === 2 || p.age >= 30)).map(p => {
+      const tired = p => p.age >= 30 || (p.prone != null && p.prone >= league.season - 1) || (p.ipt != null && p.ipt >= 2) || (p.lastMin || 0) >= 38;   // A1: your coach only rests old, injury-prone or worn-out players
+      const cands = avail.filter(p => p.ovr >= 64 && (al ? tired(p) : lvl === 2 || p.age >= 30)).map(p => {
         const ageK = p.age >= 34 ? 0.5 : p.age >= 32 ? 0.36 : p.age >= 30 ? 0.2 : p.age >= 27 ? 0.07 : 0.03;
         const mins = p.lastMin || 0, minK = mins >= 36 ? 1.4 : mins >= 30 ? 1.15 : mins > 0 ? 0.9 : 0.6;
         const ipK = [0.85, 1, 1.25, 1.5][p.ipt != null ? p.ipt : 1];

@@ -162,12 +162,32 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G6 New players need time to gel (with or after F2)
 - [ ] G7 More contract tools
 
+## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
+- [ ] G14 (Sonnet, Opus review) Realistic aging by player type
+- [ ] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost
+- [ ] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
+- [ ] A6 (Haiku) Weekly front office digest
+- [ ] A1 (Sonnet) Auto lineup and minutes
+- [ ] A3 + A9 (Sonnet) Draft board autopilot + free agent shortlist
+- [ ] G19 + G20 (Opus, Sonnet) Draft night deals + free agency grades; G24 (Sonnet) expansion draft
+- [ ] G16 (Sonnet) 3-year cap planner
+- [ ] A2 (Opus) Auto re-sign rules
+- [ ] G18 (Opus) Staff that matters
+- [ ] G22 (Opus) Owner reacts to big moves
+- [ ] G17 (Opus) GM career mode + G23 (Opus, Sonnet) coach mode trust both ways
+- [ ] G15 + G21 (Sonnet, Haiku text) Living storylines (stories, commentary, press) + All-Star snubs
+- [ ] G13 (Opus) League eras + Hall of Fame by era
+- [ ] G12 (Sonnet, Haiku text) Season-end front office report
+
 ## T1 Long team-building test (last, after G1-G8 + H1)
 - [ ] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins).
 - [ ] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report).
 - [ ] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`.
 - [ ] T1.4 (Opus) Read results, tune types that act the same or break balance.
 - [ ] T1.5 (Sonnet -> Haiku review) Re-run, notes for Kenneth.
+
+## T2 50-season parity check (very last, after T1)
+- [ ] T2 (Sonnet build, Opus review + tune) 50-season sim: dynasties rise and fall naturally. Tool `tools/t2-parity.js`, results `claude/t2-parity.md`.
 
 ## G4 Coach has a say (design `claude/g4-coach-say.md`)
 - [x] G4.1 (Opus) Design. Done: `claude/g4-coach-say.md`.

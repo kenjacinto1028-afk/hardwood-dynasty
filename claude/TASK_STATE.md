@@ -8,7 +8,8 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## A6 Weekly front office digest (design `claude/a6-digest.md`)
 - [x] D.1 (Opus) Design: quiet stops, digest sections, timing. Doc `claude/a6-digest.md`.
-- [ ] D.2 (Sonnet) Engine: `DGST`, `dgOn/dgReset/dgDue/dgData` in src/league.js, season-start reset; `tools/a6-check.js`.
+- [x] D.2 (Sonnet) Engine: `DGST`, `dgOn/dgReset/dgDue/dgData` in src/league.js, season-start reset; `tools/a6-check.js`.
+  - Done: src/league.js A6 block (dgBase resets lazily on a new season, before each sim); tools/a6-check.js 11/11.
 - [ ] D.3 (Sonnet, Haiku text) UI: Settings switch, quiet offers / injury stops, `digestDialog` replaces sim summary, sim-menu "Open digest", How it works; `tools/browser-a6.js` + screenshots.
 - [ ] D.4 (Sonnet) Checks: a6-check, a-check, f3-same = main, franchise sim stops on vs off.
 - [ ] D.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.

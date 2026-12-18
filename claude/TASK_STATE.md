@@ -13,7 +13,7 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] G6.3 (Sonnet) UI: roster pill, player page line, chemistry panel newcomers, trade / sign line, live commentary, How it works. Done: src/app.js (gelPill, gelLine, gelBlock, gelNewsLine, gelSay, How it works), tools/browser-g6.js; index.html loads src so no rebuild.
 - [x] G6.4 (Sonnet) `tools/g6-check.js` + `tools/g6-balance.js` (on vs off, 2 seeds) + f3-same + quick tests.
   - Done: g6-check 8/8, balance 2 seeds x 10 seasons on/off (results in design doc), f3-same GEL=0 = main.
-- [ ] G6.5 (Haiku) Review text, cache bump, CHANGELOG, roadmap.
+- [x] G6.5 (Haiku) Review text, cache bump, CHANGELOG, roadmap. Done: "settling" text in How it works tightened (camp, returning, rookies), cache v39, CHANGELOG G6, roadmap G6 built; lint + node check + g6-check 8/8 pass.
 
 ## G5 Quiet vs public shopping (current; design `claude/g5-shopping.md`)
 - [x] G5.1 (Opus) Design: quiet (3 teams, small price/mood hit, leak risk) vs public (today). Doc `claude/g5-shopping.md`.
@@ -159,7 +159,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G3 + G9 New trade engine: see section below
 - [x] G5 Quiet vs public shopping (PR 65)
 - [x] G4 Coach has a say: see section below
-- [ ] G6 New players need time to gel (with or after F2)
+- [x] G6 New players need time to gel (with or after F2)
 - [ ] G7 More contract tools
 
 ## T1 Long team-building test (last, after G1-G8 + H1)

@@ -8,9 +8,12 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## G7 More contract tools (current; design `claude/g7-contracts.md`)
 - [x] G7.1 (Opus) Design: trade exceptions + rising / falling pay. Doc `claude/g7-contracts.md`.
-- [ ] G7.2 (Sonnet) Trade exceptions engine: make / use / expire, trade checks, AI dumps + contender buys.
-- [ ] G7.3 (Sonnet) Rising / falling pay engine: schedule at signing, season sync, AI choice, player ask, kicker fix.
-- [ ] G7.4 (Sonnet + Haiku text) UI: exceptions on the cap page + trade screen, Pay choice in talks, contract pills, How it works.
+- [x] G7.2 (Sonnet) Trade exceptions engine: make / use / expire, trade checks, AI dumps + contender buys.
+  - Done: src/league.js TPE block (tpeList, bandX, tpePre / tpePost), tradeCheck / tradeCheck3 / executeTrade(3), salaryDump (tpeTake), contenderBuy (viaTpe).
+- [x] G7.3 (Sonnet) Rising / falling pay engine: schedule at signing, season sync, AI choice, player ask, kicker fix.
+  - Done: src/league.js RAMP block (rampSched, rampSync, rampAI, rampMult), signContract, negotiate fit + ex.ramp, clauseMult, release per-year dead money, cashPayroll respects dead `from`, applyKicker scales schedules.
+- [x] G7.4 (Sonnet + Haiku text) UI: exceptions on the cap page + trade screen, Pay choice in talks, contract pills, How it works.
+  - Done: src/app.js tpeBlock, tpeUseNote, Pay select (neg-ramp) with yearly amounts, rising / falling flag + tooltip, How it works section. tools/browser-g7.js ALL PASS (1280 + 390), screenshots project-files/screenshots/g7/.
 - [ ] G7.5 (Sonnet) `tools/g7-check.js` + 10-season balance NBA + PBL vs main + quick tests.
 - [ ] G7.6 (Haiku) Text review, cache bump, CHANGELOG, roadmap.
 

@@ -6,3 +6,18 @@ season 5: trades 32 (reg 17, off 15) last14 2 dlDay 0 zeroTeams 0/16 stars80 0 s
 season 6: trades 33 (reg 25, off 8) last14 8 dlDay 1 zeroTeams 1/16 stars80 0 stars78 0 req 0 walk 1 tml 0 snt 0 prot1 4/5 swaps 4 noGrade 0 nothing 0 mkt 7/1/6 pay/cap 0.870 tax 0 underFloor 3 top3 star,steady,steady noRsn 0 nan 0 [159s]
 season 7: trades 36 (reg 29, off 7) last14 1 dlDay 0 zeroTeams 0/16 stars80 0 stars78 1 req 0 walk 1 tml 0 snt 0 prot1 3/4 swaps 2 noGrade 0 nothing 0 mkt 5/0/4 pay/cap 0.846 tax 1 underFloor 4 top3 steady,builder,steady noRsn 0 nan 0 [180s]
 season 8: trades 37 (reg 23, off 14) last14 8 dlDay 1 zeroTeams 0/16 stars80 0 stars78 0 req 0 walk 0 tml 0 snt 2 prot1 4/7 swaps 6 noGrade 0 nothing 0 mkt 4/1/3 pay/cap 0.833 tax 1 underFloor 7 top3 wheeler,steady,star noRsn 0 nan 0 [200s]
+season 9: trades 25 (reg 13, off 12) last14 2 dlDay 1 zeroTeams 0/16 stars80 2 stars78 2 req 2 walk 0 tml 0 snt 0 prot1 3/5 swaps 2 noGrade 0 nothing 0 mkt 4/2/2 pay/cap 0.833 tax 0 underFloor 7 top3 steady,winnow,winnow noRsn 0 nan 0 [226s]
+season 10: trades 40 (reg 29, off 11) last14 9 dlDay 1 zeroTeams 1/16 stars80 0 stars78 0 req 0 walk 0 tml 0 snt 0 prot1 2/4 swaps 4 noGrade 0 nothing 0 mkt 2/1/1 pay/cap 0.813 tax 0 underFloor 6 top3 steady,wheeler,winnow noRsn 0 nan 0 [250s]
+
+== AVERAGES g7-base-pbl (10 seasons, 16 teams, TE on, seed 21) ==
+trades/season 35.3  regular 22.3 (63.2% of total)  offseason 13.0
+last-14-days share of in-season 20.2%  deadline-day trades 0.7
+zero-trade teams 1.3%  80+ players moved 0.5  TE_CNT.nothing total 0  missing rsn 0
+G10: 80+ moved 0.5  78+ moved 1.3  star requests 0.4  won't re-sign 0.5  timeline 0.6  sign-and-trades 1.6  protected 1sts 50.0%  swaps 4.3  trades without grades 0
+markets opened 6.5 won 1.8 no-deal 4.2 per season
+payroll/cap avg 0.833  teams over tax 0.2  teams under floor 5.6
+top-3 traders GM types (seat count): {"star":8,"builder":5,"wheeler":3,"steady":11,"winnow":3}
+trades per team-season by GM type: star 4.84, steady 5.21, winnow 3.81, builder 4.02, wheeler 4.50
+trades with a prior-partner (earlier-season trade with the same team): 63.5%
+routes (total): {"young":96,"arch":119,"floor":13,"sell":81,"snt":16,"market":17,"star":5,"vet":2,"cap":3,"clear":1}
+NaN count 0  errors 0  time 250s

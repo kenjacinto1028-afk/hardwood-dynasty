@@ -1626,6 +1626,8 @@ function buildSide(league, tid, isHome, playoff) {
     if (!playoff && p.lastDay === league.day - 1) { const k = ((p.lastMin || 0) >= 32 ? 1.2 : 1) * clamp(1 - 0.15 * trc(p, 'mot'), 0.8, 1.2); g.form[p.id].o -= ENG.b2bO * k; g.form[p.id].d -= ENG.b2bD * k; (g.tired = g.tired || new Set()).add(p.id); }
     // v24.7: playing hurt: worse at both ends, more so the more it hurts
     if (hurt.has(p.id)) { const k = ENG.hurtBase + ENG.hurtPer * p.injury; g.form[p.id].o -= k; g.form[p.id].d -= k; }
+    // G6: a new arrival plays a little below his ratings until he settles in (league.js GEL)
+    if (p.gel && p.gel.t === tid && typeof GEL !== 'undefined' && GEL.on) { const l = 1 - p.gel.p; g.form[p.id].o -= GEL.o * l; g.form[p.id].d -= GEL.d * l; }
     if (playoff) {
       // Playoff swing: built into each player at creation (poc). Shaky players swing more and dip a little; steady ones hold up or rise slightly.
       const c = p.poc == null ? 55 : p.poc, sd = (100 - c) / 100 * 11, bias = (c - 55) / 45 * 2.5;
@@ -2580,6 +2582,7 @@ function applyGame(league, game) {
   // injuries tick down for both rosters
   if (!game.playoff) for (const t of [h, a]) for (const id of t.roster) { const p = league.players[id]; if (p.holdout && p.holdout.left > 0 && --p.holdout.left === 0) { p.holdout = null; if (typeof logNews === 'function') logNews(league, `${p.name} ends his holdout and reports to ${t.abbr}`, t.id, 'tx'); } }
   for (const t of [h, a]) for (const id of t.roster) { const p = league.players[id]; if (!(p.injury > 0) && p.minCap > 0 && game.box.some(r => r[0] === p.id && r[2] > 0)) p.minCap--; }
+  if (typeof gelTick === 'function') gelTick(league, [h, a], game.box);   // G6: new arrivals settle in
   // v24.6: who played and how long (for back-to-back fatigue and resting); healing is daily now (healDay)
   if (!game.playoff) for (const r of game.box) if (r[2 + IX.min] > 0) { const p = league.players[r[0]]; if (p) { p.lastDay = game.day; p.lastMin = Math.round(r[2 + IX.min] / 60); } }
   recordGame(league, game);

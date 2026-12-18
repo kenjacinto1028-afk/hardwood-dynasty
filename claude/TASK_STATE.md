@@ -6,7 +6,14 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
-## G11 Minutes shape growth (current; design `claude/g11-growth.md`)
+## A7 + A4 + A5 + A8 + G25 Automation quick wins (current; design `claude/a-quick-wins.md`)
+- [x] A.1 (Opus) Design: switches, rules, staff note. Doc `claude/a-quick-wins.md`.
+- [ ] A.2 (Sonnet) Engine: `AUTO` block in src/league.js (auto fill + two-way, coach training, call filter, big offer test, alerts for star request / starter injury).
+- [ ] A.3 (Sonnet, Haiku text) UI: Settings > Automation + new stops (src/fx.js), interruptKind + alert popup, to-do items (src/app.js).
+- [ ] A.4 (Sonnet) tools/a-check.js, franchise sim on vs off (trades, payroll), f3-same = main, browser screenshots.
+- [ ] A.5 (Haiku) Cache, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
+
+## G11 Minutes shape growth (done; design `claude/g11-growth.md`)
 - [x] G11.1 (Opus) Design: role, coach-system fit, summer league growth boost, player page line. Doc `claude/g11-growth.md`.
 - [x] G11.2 (Sonnet) Engine: `GROW`, `growthRead`, `growFitGap`, `minKOf` in src/league.js; season-end minK x growth k; summerLeague sets `p.slg`. Diag `tools/g11-diag.js` (mean k 1.014).
 - [x] G11.3 (Sonnet) UI: `growLineHtml` player page line "Growth this season" with tooltip + How it works sentence (src/app.js).
@@ -198,7 +205,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
 - [x] G14 (Sonnet, Opus review) Realistic aging by player type (PR 71 merged)
-- [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR open)
+- [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR 72 merged)
 - [ ] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
 - [ ] A6 (Haiku) Weekly front office digest
 - [ ] A1 (Sonnet) Auto lineup and minutes

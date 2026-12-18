@@ -656,6 +656,8 @@ ${sparkle}</svg>`;
     else if (x.k === 'streak') { k = /los|skid|slump|dropped/i.test(tx) ? 'cold' : 'hot'; title = k === 'hot' ? 'Hot streak' : 'Cold spell'; imp = mine ? 5 : 1; }
     else if (/rival/i.test(tx)) { k = 'rivalry'; title = 'Rivalry'; imp = mine ? 5 : 2; }
     else if (x.k === 'milestone') { k = 'milestone'; title = 'Milestone'; imp = mine ? 6 : 2; const m = tx.match(/[\d,]{5,}/); extra = m ? m[0] + ' PTS' : ''; }
+    else if (x.k === 'snub') { k = 'story'; title = 'All-Star snub'; imp = mine ? 6 : 2; extra = 'ALL-STAR SNUB'; }   // G21
+    else if (x.k === 'return') { k = 'rivalry'; title = 'Former team'; imp = mine ? 5 : 2; }   // G15
     else if (x.cat === 'award' && /championship/i.test(tx)) { k = 'award'; title = 'Champions'; imp = 9; }
     else if (x.cat === 'award' && x.k !== 'pipe') { k = 'award'; title = 'Award'; imp = mine ? 6 : 2; }
     else if (x.cat === 'league' && x.k === 'disc' || /benches cleared/i.test(tx)) { k = 'fight'; title = 'Scuffle'; imp = mine ? 5 : 1; }

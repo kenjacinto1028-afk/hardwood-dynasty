@@ -1318,7 +1318,7 @@ function teGate(L, tr) {
     if (pm !== 1) v.gain *= pm;
     if (!(v.gain >= (v.loss > 0 ? v.loss * bar : v.loss))) { TE_CNT.gv++; return false; }
     const ps = planScore(L, T, get, give);
-    if (pm > 1) { const pv = g => g.picks.reduce((x, pk) => { const k = L.picks.find(q => q.id === pk); return x + (k ? pickTV(L, T, pickKV(k, g.prot && g.prot[pk])) : 0); }, 0); ps.score += (pm - 1) * pv(get) / 4 * ((TE_W[T.status] || TE_W[T.mode] || TE_W.hopeful)[1]); if (ps.main < 0 && ps.main > -ps.tol * 2) ps.main = 0; }
+    if (pm > 1 && !give.players.length && !get.players.length) continue;   // G19: a pick-for-pick deal for a prospect a team wants is judged on value alone (above)
     // TE.8: a team selling a player it decided to move (on its own for-sale list, or he asked out) accepts a weaker "now" (that is the point of selling)
     const sells = new Set(((T.te && T.te.sells) || []).filter(x => x.w >= 0.5).map(x => x.pid)), selling = give.players.some(id => sells.has(id) || (L.players[id] && L.players[id].tradeReq === L.season));
     const starGo = SR.on && give.players.some(id => { const k = starOut(L, L.players[id]); return k === 'req' || k === 'walk'; });   // G10: a star who asked out or won't re-sign is worth less to keep than his rating says
@@ -4421,13 +4421,14 @@ function dnFill(L, A, B, aGive, need, cur) {
   const cashFor = gap => { const per = cashTV(L, B, 1), room = A.owner && A.owner.tight ? 0 : Math.min(cashRoom(L, A).send, cashRoom(L, B).get); if (!(per > 0) || gap <= 0) return 0; const c = Math.ceil(gap / per * 2) / 2; return c <= room ? c : 0; };
   { const c = cashFor(need - got); if (c) { aGive.cash = c; return val(); } }
   const stepOK = k => { if (k.rd !== 1) return true; const mv = {}; for (const id of [...aGive.picks, k.id]) mv[id] = B.id; if (cur) mv[cur.id] = A.id; return !stepienCheck(L, mv, [A.id]); };
-  const fut = L.picks.filter(k => k.owner === A.id && k.s > L.season && k.s <= L.season + DN.yrs && !k.swap && !k.prot && !base.includes(k.id)).sort((x, y) => pickTV(L, B, x) - pickTV(L, B, y));   // draft night deals use the next few drafts
+  const fut = L.picks.filter(k => k.owner === A.id && k.s > L.season && k.s <= L.season + DN.yrs && (k.rd === 2 || !cur || cur.rd === 1) && !k.swap && !k.prot && !base.includes(k.id)).sort((x, y) => pickTV(L, B, x) - pickTV(L, B, y));   // draft night deals use the next few drafts
+  const costA = k => pickTV(L, A, k);   // what the payer gives up, in its own view (its own near 1sts can matter more to it)
   for (const k of fut.filter(k => k.rd === 2).slice(0, 2)) { if (got >= need || aGive.picks.length >= 4) break; aGive.picks.push(k.id); got = val(); }
   if (got >= need) return got;
   { const sw = aiSwap(L, A, B, need - got, aGive.picks); if (sw) { aGive.swaps = [sw]; got = val(); if (got >= need) { DN.cnt.swap++; return got; } delete aGive.swaps; got = val(); } }
   // a future 1st: start again from the main pick(s), then 2nds on top if still short
   aGive.picks = base.slice(); got = val();
-  const f1s = fut.filter(k => k.rd === 1 && stepOK(k)), f1 = f1s.find(k => bundleSum([got, pickTV(L, B, k)]) >= need) || f1s.find(k => bundleSum([got, pickTV(L, B, k)]) >= need * 0.85);
+  const f1s = fut.filter(k => k.rd === 1 && stepOK(k)), byCost = f1s.slice().sort((x, y) => costA(x) - costA(y)), f1 = byCost.find(k => bundleSum([got, pickTV(L, B, k)]) >= need) || byCost.find(k => bundleSum([got, pickTV(L, B, k)]) >= need * 0.85);
   if (!f1 || aGive.picks.length >= 4) return got;
   aGive.picks.push(f1.id); got = val();
   for (const k of fut.filter(k => k.rd === 2).slice(0, 2)) { if (got >= need || aGive.picks.length >= 4) break; aGive.picks.push(k.id); got = val(); }

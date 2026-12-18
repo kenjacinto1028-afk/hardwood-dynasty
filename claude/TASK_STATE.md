@@ -6,7 +6,17 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
-## F4 Cleanup (current)
+## G10 Star trades + pick deals (current; design `claude/g10-star-trades.md`; Kenneth approved 1-4, 6, 7, 9 on Dec 18)
+- [x] G10.1 (Opus) Design + diagnostic: why stars never move (all 80+ protected; builder can't reach star value / salary). Doc `claude/g10-star-trades.md`.
+- [ ] G10.2 (Opus) Star context `starOut` + trade requests with preferred teams + pressure; won't re-sign; timeline mismatch.
+- [ ] G10.3 (Opus) Consolidation builder `starPkg` + star markets / routes use it.
+- [ ] G10.4 (Sonnet) Protected picks + swaps: AI protects more, fine-tunes deals with protection, swap counter for you.
+- [ ] G10.5 (Sonnet) Sign-and-trade: player-chosen exits, apron rule, salary match.
+- [ ] G10.6 (Sonnet + Haiku text) Trade grades fix (F1.4 bug) + media / fan / player reactions + grade pills.
+- [ ] G10.7 (Sonnet) UI: asked-out / won't re-sign pills, star watch, How it works.
+- [ ] G10.8 (Opus tune) 20-season NBA balance test (star trades per season), PBL check, quick tests, cache bump, CHANGELOG, roadmap (5 + 8 as future ideas).
+
+## F4 Cleanup (done)
 - [x] F4.1 (Haiku) Delete `archive/`. First check nothing in `index.html`, `src/` or `tools/` loads a file from it (search for "archive"). If something does, stop and note it here.
   - Done: `archive/` removed (21 MB). Nothing loaded it; only old code comments in league.js/engine.js named archive/notes docs.
 - [x] F4.2 (Haiku) Move the old version-by-version change log out of `README.md` into a new `CHANGELOG.md` (newest first, text unchanged).

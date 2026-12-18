@@ -1,5 +1,8 @@
 # PBL progress
 
+## 3-year cap planner, G16 (Sonnet build, Haiku review, Dec 18 2026)
+- [x] Salary cap tab planner: next 3 seasons with re-sign / option / pick "what if" switches, room, tax, hard cap, roster spots. Cache v49. Installer not touched.
+
 ## Draft night deals + free agency grades + expansion draft, G19 + G20 + G24 (Opus design + engine, Sonnet build, Haiku docs, Dec 18 2026)
 - [x] AI teams move up, move down and trade out on draft night (~3 deals a 16-team draft, was 0), with pick swaps and protected future 1sts; your pick also gets future-pick offers. Draft > Overview panel.
 - [x] A-F grades on signings and re-signs above the minimum (Roster moves, contract history) and a free agency day-1 recap (FA > Overview, news).

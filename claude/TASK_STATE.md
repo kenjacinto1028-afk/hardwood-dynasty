@@ -251,7 +251,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
   - [x] G19.3 (Sonnet, Haiku text) UI: draft deals panel, grade pills, day-1 recap, expansion why, help
   - [x] G19.4 (Sonnet -> Haiku review) Checks: g19-check, balance on vs off (trades + payroll), browser screenshots
   - [x] G19.5 (Haiku) Cache, CHANGELOG, PROGRESS, PR
-- [ ] G16 (Sonnet) 3-year cap planner
+- [x] G16 (Sonnet) 3-year cap planner. Done: league.js CPL/capPlan/cplEst/cplPicks, app.js capPlanPanel (Salary cap tab), tools/g16-check.js 12/12, browser-g16 ALL PASS, f3-same = main. Doc `claude/g16-planner.md`.
 - [ ] A2 (Opus) Auto re-sign rules
 - [ ] G18 (Opus) Staff that matters
 - [ ] G22 (Opus) Owner reacts to big moves

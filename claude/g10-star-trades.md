@@ -105,3 +105,9 @@ Player page + rows: "Asked out" pill with preferred teams, "Won't re-sign" pill.
 | Payroll / cap | 0.99 | 0.99 | within 10% |
 Tuning (Opus): SR.k 0.03 -> 0.22, SR.kw 0.03 -> 0.15, protection chances lowered twice, overpay protections only past +20% and half the time,
 sign-and-trade chance 0.8 x 30/teams for 66+, TE.rate 1.3 -> 1.2. Bug fixes found on the way: trade grades not saved (F1.4), market crash when every bid is worth 0.
+
+## 13. Pick swaps as sweeteners (Kenneth Dec 18; `swapSweeten`, `SWS`)
+Goal: more swaps without more trades. Once an AI deal is agreed, 35% of the time a side that sends a 2nd may send a swap right of about the same value
+instead (0.6x-2.5x), or, if no 2nd is in the deal, add a small swap (at most 15% of what the other team gets). Both gates must still pass.
+20 seasons NBA (`te-g10-nba30-d.txt`): swaps 0.3 -> 6.4 a season, trades 59.9 -> 56.8, protected 1sts 43%. In this run 80+ moved 0.7 (1.4 in run c):
+star counts swing a lot from run to run on one seed.

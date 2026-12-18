@@ -10,6 +10,7 @@ Old version notes, newest first (moved from README.md).
 - Timeline: rebuilding teams listen to offers for stars aged 28+.
 - Consolidation deals: contenders offer 2-3 good players plus picks for one star.
 - Protected picks and pick swaps: AI teams protect about half the 1sts they trade and use swaps to close gaps; AI GMs can counter your offer by asking for a pick swap.
+- Pick swaps show up in about 6 AI trades a season, added to deals that already happen (no extra trades).
 - Sign-and-trade: a good player leaving in free agency can be signed-and-traded to the team he picked, so his old team gets something back (new team must end under the hard cap).
 - Trade grades and reactions: every trade saves an A-F grade per team (a bug had stopped this for AI trades), the media grades big deals, fans react, and the star says if he got his wish. Grade pills on Completed trades.
 - New: Trades > Market > Star watch, "Asked out" / "Won't re-sign" / "Timeline" pills, How it works sections.

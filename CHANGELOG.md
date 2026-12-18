@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Automation quick wins: A7, A4, A5, A8, G25 (Dec 18 2026)
+
+- Settings > Automation (each optional, off by default): **Auto roster fill** signs the best minimum-deal free agents when your roster drops under 13 and fills empty two-way slots; **Coach runs training** lets your coach set and update every training focus; **Trade call filter** turns down offers graded D or F for you (or anything under B). Bids on a player you shop always reach you.
+- Every staff move shows in News as "Staff: …" and in Settings (Recent staff moves). Trades > Offers says how many calls were turned down.
+- New sim stops: only big trade offers, a player asks for a trade, a top-5 player out 10+ games. One popup with links and a "don't stop for this" box.
+- To-do list: low coach trust, a player asking out, a player on the block.
+- How it works: Automation and sim stops. Cache v44.
+
 ## G11 Minutes shape growth (Dec 18 2026)
 
 - Young players (23 and under) grow a bit faster as starters (half their games, 20+ minutes).

@@ -7,8 +7,8 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## T1 Tutorial, to-do/goals and achievements for Dec 17+ features (Opus thread, Dec 18 2026)
-- [ ] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth.
-- [ ] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG).
+- [x] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth. Posted in the thread.
+- [x] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
 - [ ] T1.3 To-do and goals: new to-do items (staff, cap planner, star watch, GM offers, re-sign rules, FA recap, owner reactions) + owner reactions on the goal bar.
 - [ ] T1.4 Tutorial: GM + coach tour steps for new features, new "What's new" tour (Settings + How it works), How it works "What's new" list.
 - [ ] T1.5 Checks: node check (achievements unlock), f3-same = main, FAST autopilot run, browser test + desktop/phone screenshots.
@@ -269,8 +269,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [ ] G12 (Sonnet, Haiku text) Season-end front office report
 
 ## T1 Long team-building test (last, after G1-G8 + H1)
-- [ ] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins).
-- [ ] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report).
+- [x] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins). Posted in the thread.
+- [x] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
 - [ ] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`.
 - [ ] T1.4 (Opus) Read results, tune types that act the same or break balance.
 - [ ] T1.5 (Sonnet -> Haiku review) Re-run, notes for Kenneth.

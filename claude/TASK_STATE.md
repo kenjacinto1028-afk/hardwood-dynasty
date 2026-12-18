@@ -6,6 +6,13 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## G11 Minutes shape growth (current; design `claude/g11-growth.md`)
+- [x] G11.1 (Opus) Design: role, coach-system fit, summer league growth boost, player page line. Doc `claude/g11-growth.md`.
+- [x] G11.2 (Sonnet) Engine: `GROW`, `growthRead`, `growFitGap`, `minKOf` in src/league.js; season-end minK x growth k; summerLeague sets `p.slg`. Diag `tools/g11-diag.js` (mean k 1.014).
+- [x] G11.3 (Sonnet) UI: `growLineHtml` player page line "Growth this season" with tooltip + How it works sentence (src/app.js).
+- [x] G11.4 (Sonnet) g11-check 6/6, browser-g11 ALL PASS, 10-season balance in design doc section 5, f3-same G11=0 = main.
+- [x] G11.5 (Haiku) Cache v43, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
+
 ## G14 Realistic aging (done; design `claude/g14-aging.md`)
 - [x] G14.1 (Opus) Design: aging type from ratings (athletic / balanced / shooter / smart), decline speed + start, AI value. Doc `claude/g14-aging.md`, diag `tools/g14-diag.js`.
 - [x] G14.2 (Sonnet, Opus review) Engine: `AGE_STY` + `ageStyle` / `regStartOf` in src/engine.js, progressPlayer / regressYear / nbaRegK hooks, playerTV age cut (src/league.js).
@@ -190,8 +197,8 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [ ] G7 More contract tools
 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
-- [ ] G14 (Sonnet, Opus review) Realistic aging by player type
-- [ ] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost
+- [x] G14 (Sonnet, Opus review) Realistic aging by player type (PR 71 merged)
+- [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR open)
 - [ ] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
 - [ ] A6 (Haiku) Weekly front office digest
 - [ ] A1 (Sonnet) Auto lineup and minutes

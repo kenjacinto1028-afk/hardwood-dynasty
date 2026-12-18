@@ -1,5 +1,8 @@
 # PBL progress
 
+## Minutes shape growth, G11 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
+- [x] Starting role, coach-system fit and a strong summer league add to the minutes growth boost for players 23 and under; player page "Growth this season" line + How it works. Cache v43. Installer not touched.
+
 ## Realistic aging, G14 (Opus design, Sonnet build, Haiku docs, Dec 18 2026)
 - [x] Aging type (Athletic / Balanced / Shooter / Smart) sets when and how fast a player declines; AI trade value knows it; player page line + How it works. Cache v42. Installer not touched.
 

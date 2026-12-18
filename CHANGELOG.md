@@ -2,6 +2,14 @@
 
 Old version notes, newest first (moved from README.md).
 
+## G11 Minutes shape growth (Dec 18 2026)
+
+- Young players (23 and under) grow a bit faster as starters (half their games, 20+ minutes).
+- How well a young player's game fits his coach's offense and defense now counts: a good fit grows up to 6% faster, a poor fit up to 5% slower. It's about style, not talent, so where he lands matters.
+- A top-10 summer league showing speeds up the next season's growth (5%). The small summer league rating bumps stay.
+- Player page: "Growth this season" (Very fast / Fast / Normal / Slow) with a tooltip listing minutes, role, system fit, summer league and mentor.
+- How it works: Player development explains it.
+
 ## G14 Realistic aging (Dec 18 2026)
 
 - Every player has an aging type read from how he plays: Athletic, Balanced, Shooter or Smart (IQ and passing). Shown on his page with a tooltip.

@@ -65,3 +65,17 @@ All fields lazy (`csOf`, `t.cgt == null` = 60). Old saves start every coach at 6
 - `tools/g4-check.js`: franchise snap, scripted moves (good trade, bad trade, trade favorite, good / bad signing, release), asks met / missed, 30 weeks of ignored asks -> leaks + leave request, effort sign check (200 games eff -6 vs 0 on a cloned league).
 - Balance: PBL16 commish snap, 10 seasons, `CSAY.on` true vs false: trades / season, coach firings / season, win spread (stdev of win%), avg coach tenure. Targets: trades within +-10%, firings within +-20%, tenure not shorter by > 10%.
 - `f3-same` with `CSAY.on=false` = same fingerprint as main.
+
+## Results (G4.5, Opus review)
+PBL16 commish snap, 10 seasons each (`tools/g4-balance.js`), avg of seeds 21 / 22 / 23:
+| | Off | On |
+|---|---|---|
+| AI trades / season | 38.9 (45.5 / 33.4 / 37.9) | 37.8 (37.9 / 37.5 / 37.9) |
+| Coach changes / season | 2.13 | 2.37 |
+| Coach tenure (seasons) | 4.76 | 4.69 |
+| Win% spread (SD) | 0.16 | 0.16 |
+| Teams with a coach keep list | 0 | 6.4 of 16 |
+- Tuning: the AI coach's +0.15 weight on his system want cut trades ~18% (seed 21, 8 of 10 seasons lower), so it is now text only ("say coach X wants a ..."). The keep list stays.
+- AI GM-coach trust (`t.cgt`) stays near 60 (never under 35 in 30 seasons): the keep list stops most sales that would hurt it, so rifts are rare by design.
+- Effort (`tools/g4-effort.js`, 600 games, same matchup): engine weight `CSAY.effK` 0.0012 per point. Margin +2.08 at 0, +1.22 at -6 (checked out), +2.61 at +2 (bought in): about 1 point a game, 2-3 wins a season.
+- `CSAY.on=false`: f3-same fingerprint 12d338d2402e21f88c16c3071f916866, same as main.

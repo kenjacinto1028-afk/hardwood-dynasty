@@ -1,0 +1,11 @@
+{"S":11,"tr":30,"mid":0,"ch":3,"sd":0.173,"tn":4.44,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":12,"tr":37,"mid":0,"ch":2,"sd":0.172,"tn":4.44,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":13,"tr":39,"mid":0,"ch":3,"sd":0.154,"tn":4.44,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":14,"tr":31,"mid":0,"ch":2,"sd":0.161,"tn":4.81,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":15,"tr":37,"mid":0,"ch":2,"sd":0.176,"tn":4.75,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":16,"tr":35,"mid":0,"ch":2,"sd":0.204,"tn":4.44,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":17,"tr":43,"mid":0,"ch":3,"sd":0.175,"tn":3.44,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":18,"tr":37,"mid":0,"ch":1,"sd":0.171,"tn":4.06,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":19,"tr":47,"mid":0,"ch":1,"sd":0.17,"tn":4.69,"cgt":60,"low":0,"ck":0,"rift":0}
+{"S":20,"tr":43,"mid":0,"ch":1,"sd":0.134,"tn":5.38,"cgt":60,"low":0,"ck":0,"rift":0}
+CSAY.on=false seasons=10 trades=37.90 midFires=0.00 coachChanges=2.00 winSD=0.17 tenure=4.49 cgt=60.00 cgtLow=0.00 keepLists=0.00

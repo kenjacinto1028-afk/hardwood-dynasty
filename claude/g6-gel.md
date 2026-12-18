@@ -44,3 +44,18 @@ AI trade / signing logic is unchanged (no valuation change), so trade volume sho
 - `tools/g6-check.js`: from PBL16 snap: trade a starter, check `p.gel` set (0 in season, 0.35 in summer, 0.5 returning), speed factors (mentor / ego / friend), progress after N games, gel removed at 1, `GEL.on=false` = no record; effect check: 300 games same matchup, a whole new five at 0 vs settled (margin drop).
 - Balance (`tools/g6-balance.js`): PBL16 commish snap, 10 seasons, `GEL.on` true vs false, seeds 21 / 22: trades a season, PPG, FG%, win% spread. Targets: trades within +-10%, PPG within 1, FG% within 0.5.
 - `f3-same` with `GEL.on=false` = same fingerprint as main.
+
+## Results (G6.4)
+PBL16 commish snap, 10 seasons each (`tools/g6-balance.js`), seeds 21 / 22:
+| | Off | On |
+|---|---|---|
+| AI trades / season | 37.7 (37.9 / 37.5) | 37.1 (38.4 / 35.7) |
+| Points per game | 105.4 | 105.1 |
+| FG% | 47.4 | 47.5 |
+| 3P% | 36.1 | 36.2 |
+| Win% spread (SD) | 0.16 | 0.17 |
+| Players starting to gel / season | - | 126 |
+| Still gelling at season end | - | 4 |
+- All within targets (trades -2%, PPG -0.3, FG% +0.1).
+- `f3-same` with `GEL=0`: same fingerprint as main (328876a4...).
+- Effect (`tools/g6-check.js`, 300 games, same matchup): whole roster brand new = margin 2.0 -> -0.2 (about 2 points a game); half settled = +0.1. One new starter is about 0.4 points a game at first.

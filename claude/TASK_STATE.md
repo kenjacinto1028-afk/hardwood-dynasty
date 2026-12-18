@@ -11,7 +11,7 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] G11.2 (Sonnet) Engine: `GROW`, `growthRead`, `growFitGap`, `minKOf` in src/league.js; season-end minK x growth k; summerLeague sets `p.slg`. Diag `tools/g11-diag.js` (mean k 1.014).
 - [x] G11.3 (Sonnet) UI: `growLineHtml` player page line "Growth this season" with tooltip + How it works sentence (src/app.js).
 - [ ] G11.4 (Sonnet) Checks: tools/g11-check.js, 10-season balance on vs off, f3-same G11=0 = main, browser-g11.
-- [ ] G11.5 (Haiku) Cache, CHANGELOG, roadmap, PROGRESS. PR for Kenneth.
+- [x] G11.5 (Haiku) Cache v43, CHANGELOG, roadmap, PROGRESS. PR open for Kenneth.
 
 ## G14 Realistic aging (done; design `claude/g14-aging.md`)
 - [x] G14.1 (Opus) Design: aging type from ratings (athletic / balanced / shooter / smart), decline speed + start, AI value. Doc `claude/g14-aging.md`, diag `tools/g14-diag.js`.
@@ -198,7 +198,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
 - [x] G14 (Sonnet, Opus review) Realistic aging by player type (PR 71 merged)
-- [ ] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost
+- [x] G11 (Opus design, Sonnet) Minutes shape growth + summer league boost (PR open)
 - [ ] A7 + A4 + A5 + A8 (Sonnet) Auto roster fill, smart sim stops, trade call filter, coach runs training; G25 (Haiku) to-do list
 - [ ] A6 (Haiku) Weekly front office digest
 - [ ] A1 (Sonnet) Auto lineup and minutes

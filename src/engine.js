@@ -1169,6 +1169,7 @@ function newLeague(opts) {
   if (typeof aiFillTwoWay === 'function') aiFillTwoWay(league);
   if (typeof setLgOvr === 'function') { setLgOvr(league); league.lgOvr0 = league.lgOvr; }
   if (typeof storyStart === 'function') { try { initFamilies(league); storyStart(league); } catch (e) { } }
+  if (opts.blur && league.user != null) league.blur = 1;   // H1: Blurry ratings mode
   league.nextId = NEXT_ID;
   return league;
 }

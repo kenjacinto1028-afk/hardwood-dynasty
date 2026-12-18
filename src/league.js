@@ -2722,10 +2722,10 @@ function shopTeams(L, p) {
   }
   return out.sort((a, b) => b.sc - a.sc).slice(0, SHOP.quietN).map(x => x.id);
 }
-function shopStart(L, p, mode) {
+function shopStart(L, p, mode, tids) {
   if (p.team !== L.user) return;
   p.block = true; p.protect = false;
-  p.shop = { m: mode === 'quiet' ? 'quiet' : 'public', tids: mode === 'quiet' ? shopTeams(L, p) : [], at: teStamp(L), leak: 0, s: L.season, calls: 0 };
+  p.shop = { m: mode === 'quiet' ? 'quiet' : 'public', tids: mode === 'quiet' ? (tids && tids.length ? tids : shopTeams(L, p)) : [], at: teStamp(L), leak: 0, s: L.season, calls: 0 };
   SHOP_CNT[mode === 'quiet' ? 'quiet' : 'pub']++;
   if (mode !== 'quiet') logNews(L, `${L.teams[L.user].abbr} put ${p.name} (${p.ovr} OVR) on the trading block: every team knows he's available`, L.user, 'trade');
 }

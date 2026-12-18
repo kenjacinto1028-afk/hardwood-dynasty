@@ -30,7 +30,7 @@ Plan with Opus. Build with Sonnet. Review with Haiku. Repo: kenjacinto1028-afk/h
 | A3 | Draft board autopilot | Scouts rank prospects by team needs and draft for you if you skip draft night. Builds on today's "Auto-pick for me" and your custom board (`myBoard`); check whether auto-pick already uses your board. | Sonnet |
 | A4 | Smart sim stops | Today the sim already pauses for new offers, drama, coach asks out, meetings, deadline / extension / buyout warnings and to-do stops, each with a switch. Add: star asks out (G10), starter injured, and "only big offers" (pairs with A5). | Sonnet |
 | A5 | Trade call filter | Low-value AI calls declined for you; only serious offers reach you. | Sonnet |
-| A6 | Weekly front office digest | One summary instead of many popups: injuries, rumors, offers, coach mood. | Haiku |
+| A6 | Weekly front office digest (built Dec 18, design `claude/a6-digest.md`) | One summary instead of many popups: injuries, rumors, offers, coach mood. | Haiku |
 | A7 | Auto roster fill | Empty spots filled with the best minimum-deal players. Today this is a button when the roster is short (`autoFillUser`); make it automatic, plus two-way spots. | Sonnet |
 | A8 | Coach runs training | One switch: your coach sets every player's training focus and updates it each season. Today you set focus per player (Training check) and AI teams already pick their own; reuse that AI logic. | Sonnet |
 | A9 | Free agent shortlist | Before free agency, staff ranks targets that fit your needs and cap space. Builds on today's coach targets and fit checks; your scouting director's skill shapes the list. | Sonnet |

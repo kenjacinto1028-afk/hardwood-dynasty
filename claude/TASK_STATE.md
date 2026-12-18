@@ -10,7 +10,7 @@ Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 - [x] G6.1 (Opus) Design: gel progress per player, mentors / egos / friends, camp head start, engine form penalty. Doc `claude/g6-gel.md`.
 - [x] G6.2 (Opus engine) `GEL` + `gelStart` / `gelSpeed` / `gelTick` in src/league.js, join hooks, engine form + progress.
   - Done: src/league.js (GEL block near frChem; hooks in addToTeam, executeTrade move, executeTrade3, expansion), src/engine.js (buildSide form, applyGame gelTick), tools/g6-check.js 8/8, tools/g6-balance.js, f3-same GEL=0 switch.
-- [ ] G6.3 (Sonnet) UI: roster pill, player page line, chemistry panel newcomers, trade / sign line, live commentary, How it works.
+- [x] G6.3 (Sonnet) UI: roster pill, player page line, chemistry panel newcomers, trade / sign line, live commentary, How it works. Done: src/app.js (gelPill, gelLine, gelBlock, gelNewsLine, gelSay, How it works), tools/browser-g6.js; index.html loads src so no rebuild.
 - [ ] G6.4 (Sonnet) `tools/g6-check.js` + `tools/g6-balance.js` (on vs off, 2 seeds) + f3-same + quick tests.
 - [ ] G6.5 (Haiku) Review text, cache bump, CHANGELOG, roadmap.
 

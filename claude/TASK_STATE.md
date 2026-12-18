@@ -6,6 +6,13 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## A6 Weekly front office digest (design `claude/a6-digest.md`)
+- [x] D.1 (Opus) Design: quiet stops, digest sections, timing. Doc `claude/a6-digest.md`.
+- [ ] D.2 (Sonnet) Engine: `DGST`, `dgOn/dgReset/dgDue/dgData` in src/league.js, season-start reset; `tools/a6-check.js`.
+- [ ] D.3 (Sonnet, Haiku text) UI: Settings switch, quiet offers / injury stops, `digestDialog` replaces sim summary, sim-menu "Open digest", How it works; `tools/browser-a6.js` + screenshots.
+- [ ] D.4 (Sonnet) Checks: a6-check, a-check, f3-same = main, franchise sim stops on vs off.
+- [ ] D.5 (Haiku) Cache bump, CHANGELOG, roadmap, PROGRESS, PR.
+
 ## A7 + A4 + A5 + A8 + G25 Automation quick wins (done; design `claude/a-quick-wins.md`)
 - [x] A.1 (Opus) Design: switches, rules, staff note. Doc `claude/a-quick-wins.md`.
 - [x] A.2 (Sonnet) Engine: `AUTO` block in src/league.js (autoRoster, autoTrainSet, callScreen, bigOffer, autoAlert / injAlert, autoDay); hooks in afterDay, faDay end, startNewSeason, srAsk, injuries, trainSync. `tools/a-check.js` 12/12.
@@ -201,7 +208,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G5 Quiet vs public shopping (PR 65)
 - [x] G4 Coach has a say: see section below
 - [x] G6 New players need time to gel (with or after F2)
-- [ ] G7 More contract tools
+- [x] G7 More contract tools (PR 69)
 
 ## New ideas (Kenneth approved Dec 18; order in roadmap, after G6, G7, H1)
 - [x] G14 (Sonnet, Opus review) Realistic aging by player type (PR 71 merged)

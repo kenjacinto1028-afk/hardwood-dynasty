@@ -2673,7 +2673,8 @@ function goalTracker(t) {
   else if (['po', 'poC', 'cf', 'finals', 'r2', 'title'].includes(g.key)) { const conf = seedOrder(L, t.conf), seed = conf.indexOf(t.id) + 1; const D = poDirect(L), P = poPlayinTo(L), rnd = g.key === 'r2' || g.key === 'title'; pctv = !gp ? 0 : rnd ? (seed <= D ? 50 : seed <= P ? 25 : 10) : seed <= D ? 100 : seed <= P ? 60 : 25; txt = `Conference seed ${seed} of ${conf.length} · ${seed <= D ? 'in a playoff spot' : seed <= P ? 'play-in range' : 'outside'}`; }
   else { const pr = seasonProjection(L, t), pf = pr.profit != null ? pr.profit : pr.revenue - pr.expenses, need = t.market === 1 ? -10 : 0; pctv = !gp ? 0 : pf >= need ? 100 : Math.max(0, 100 + (pf - need) * 5); txt = `Projected ${pf >= 0 ? 'profit' : 'loss'} ${money(Math.abs(pf))}`; }
   const cls = pctv >= 80 ? '' : pctv >= 50 ? 'warn' : 'bad';
-  return `<div class="goalbar"><div class="k">Owner goal: ${esc(g.txt)}</div>${meter(pctv, cls)}<div class="muted" style="font-size:12px">${txt}${left > 0 ? ` · ${left} games left` : ''}</div></div>`;
+  const mv = t.owner.mv && t.owner.mv.s === L.season && t.owner.mv.list.length ? t.owner.mv : null;   // T1 (G22): owner reactions to big moves
+  return `<div class="goalbar"><div class="k">Owner goal: ${esc(g.txt)}</div>${meter(pctv, cls)}<div class="muted" style="font-size:12px">${txt}${left > 0 ? ` · ${left} games left` : ''}${mv ? ` · <span title="Owner reactions to big trades and signings this season (Finances > Owner)">big moves ${mv.sum > 0 ? '+' : ''}${mv.sum} trust</span>` : ''}</div></div>`;
 }
 function votesHtml(A, key) {
   const v = (A.votes || {})[key]; if (!v || !v.length) return '';
@@ -5454,6 +5455,10 @@ function todoItems() {
   add('start', 's1h', 'Extensions: decide on players who can extend now', 'Needs attention lists them. Ticks itself when nobody willing is left to extend.', todoGo('myteam', todoRoster), { auto: () => !todoExtOpen() });
   add('start', 's1i', 'Roster legal: 13-15 players, both two-way slots filled', 'Under 13 or over 15 stops the season from starting.', todoGo('myteam', todoRoster), { auto: () => !userRosterProblem(L) && twOf(L, t).length >= TW_MAX, star: true });
   add('start', 's1j', 'Locker room check: harmony, unhappy players, open one-on-ones', 'Ticks itself when harmony is out of the red and no issue, meeting or unhappy player is open.', todoGo('myteam', todoRoster), { auto: () => !dramaOpen(L) && !mtgOpen(L) && !todoUnhappy(false) && lrOf(t).v >= 45 });   // v36d: harmony too (red bar under 45)
+  // T1: Dec 17+ systems
+  const myStint = L.me && L.me.stints && L.me.stints[L.me.stints.length - 1];
+  if (typeof STAFF !== 'undefined' && STAFF.on && t.trn) add('start', 's1k', 'Meet your staff: trainer, medical director and area scouts', 'Front office > Staff shows what each one does for growth, injuries and draft reads, and who you can hire. Ticks itself once you open it.', todoGo('myteam', () => { ui.teamTab = 'overview'; ui.mtab = 'office'; }), { auto: () => !!T.seen.staff });
+  if (myStint && myStint.from === L.season) add('start', 's1l', 'Pick what your staff handles for you (Settings > Automation)', 'Roster fill, training, lineup, trade call filter, weekly digest, draft, shortlist and re-signs. All optional. Ticks itself once one is on.', () => { const b = document.getElementById('b-settings') || document.getElementById('b-more'); if (b) b.click(); }, { auto: () => autoCount(L) > 0 });
   // 2. Early season
   add('early', 's2a', 'Review lineup chemistry and the first 10 games\' play types / coverage', 'Chemistry and Play types tabs show what works early.', todoGo('myteam', () => { ui.mtab = 'plays'; }));
   add('early', 's2b', 'Check unhappy players and promises at risk', 'Promises panel. Ticks itself when none is due within 14 days or 10 games.', todoGo('myteam', todoRoster), { auto: () => !todoPromiseRisk() && !todoUnhappy(false) });
@@ -5465,6 +5470,8 @@ function todoItems() {
   add('mid', 's3d', 'Injury report: long injuries, call-ups from EABL / APBA if short-handed', 'Injuries tab.', todoGo('injuries'));
   add('mid', 's3e', 'Deadline interview (open now)', 'Your answers are checked against the season at the end.', () => runDialog(ivDialog), { auto: () => !ivOpen(L), star: true, show: () => !!ivOpen(L) });
   add('mid', 's3f', 'Trade deadline day', 'Ticks itself when the deadline passes.', todoGo('trades'), { auto: () => L.phase !== 'regular' || L.day >= deadlineDay(L) });
+  if (typeof CPL !== 'undefined' && CPL.on) add('mid', 's3g', 'Check the 3-year cap planner before deadline deals', 'Salary cap tab: room, tax line and roster spots for the next 3 seasons, with "what if" switches. Ticks itself once you open it.', todoGo('myteam', () => { ui.teamTab = 'overview'; ui.mtab = 'cap'; }), { auto: () => !!T.seen.cap });   // T1
+  add('mid', 's3h', 'Check Star watch: stars who asked out or won\'t re-sign', 'Trades > Market. Their price drops the longer it drags on. Ticks itself once you open it.', todoGo('trades', () => { ui.trTab = 'market'; }), { auto: () => !!T.seen.market });   // T1
   // 4. After the deadline
   add('late', 's4a', 'Buyout market / free agents / two-way conversions to fill holes', 'Free agency tab.', todoGo('fa'));
   add('late', 's4b', 'Playoff push or tank: load management for stars, minutes for young players', 'Lineup & rotation panel.', todoGo('myteam', todoLineup));
@@ -5482,12 +5489,17 @@ function todoItems() {
   add('off', 's6f', 'Free agency: cap room, owner limit, targets that fit, mid-level exception; roster back to 13+', 'Free agency tab.', todoGo('fa'), { star: true });
   if (faShortNow(L)) add('off', 's6i', 'Look over your staff\'s free agent shortlist', 'Free agency tab > Overview. Ticks itself once you open it.', todoGo('fa', () => { ui.faTab = 'over'; }), { auto: () => !!T.seen.fashort });   // A9
   add('off', 's6g', 'Development report: who grew, who dropped; reset training focus', 'Training check.', () => trainCheckDialog());
+  // T1: offseason items for the Dec 17+ systems
+  if ((L.gmOffers || []).length) add('off', 's6j', 'GM job offers: take one or stay', 'Other teams want you as their GM. Staying makes your owner happy. Offers end when the season starts.', () => gmOffersDialog(), { auto: () => !(L.gmOffers || []).length, star: true });
+  if (typeof autoRsOn === 'function' && autoRsOn(L) && ['off-resign', 'off-fa'].includes(L.phase)) add('off', 's6k', 'See who your staff re-signed and who they left for you', 'Free agency > Overview lists each one with the reason. Ticks itself once you open it.', todoGo('fa', () => { ui.faTab = 'over'; }), { auto: () => !!T.seen.faover });
+  if (L.faRecap && L.faRecap.s === L.season && ['off-fa', 'off-ready'].includes(L.phase)) add('off', 's6l', 'Read the free agency day 1 recap and signing grades', 'Free agency > Overview: the biggest deals, their A-F grades and the best and toughest days. Ticks itself once you open it.', todoGo('fa', () => { ui.faTab = 'over'; }), { auto: () => !!T.seen.faover });
   // G25: new systems. Shown in the current phase once they apply; each ticks itself when it is resolved.
   { const gN = todoGroup(), once = (k, c) => () => { if (c()) T.seen[k] = 1; return !!T.seen[k]; };
     const lowTrust = () => csOk(L) && csOf(L).v < 45, asked = () => teamPlayers(L.user).filter(p => srActive(L, p)), block = () => teamPlayers(L.user).filter(p => p.block);
     add(gN, 'g25a', `Coach trust is low${csOk(L) ? ' (' + csBand(csOf(L).v).name.toLowerCase() + ')' : ''}: follow his asks or talk to him`, 'Low trust costs effort in games, leaks to the press and can end with him asking to leave. Ticks itself when trust is back to 45+.', () => { backStack.push(snapNow()); ui.coach = t.coach && t.coach.id; ui.player = null; ui.game = null; render(); window.scrollTo(0, 0); }, { auto: () => !lowTrust(), show: once('g25a', lowTrust), star: true });
     add(gN, 'g25b', `${asked().length ? asked()[0].name : 'A player'} asked for a trade: deal him or patch it up`, 'His value drops the longer it drags on. Ticks itself when the request is settled.', () => { const p = asked()[0]; if (!p) { todoGo('trades')(); return; } backStack.push(snapNow()); ui.player = p.id; ui.game = null; ui.coach = null; render(); window.scrollTo(0, 0); }, { auto: () => !asked().length, show: once('g25b', () => asked().length > 0), star: true });
     add(gN, 'g25c', `${block().length ? block()[0].name + (block().length > 1 ? ' and ' + (block().length - 1) + ' more' : '') : 'A player'} on the block: check bids and offers`, 'Trades tab. Ticks itself when no offer is waiting or nobody is on the block.', todoGo('trades', () => { ui.trTab = 'offers'; }), { auto: () => !block().length || !(L.offers || []).length, show: once('g25c', () => block().length > 0) }); }
+  { const mv = t.owner && t.owner.mv; if (mv && mv.s === L.season && mv.sum <= -6) add(todoGroup(), 't1a', `Your owner didn't like recent moves (trust ${mv.sum} this season)`, 'Finances > Owner lists each reaction. Good trades, signings and a happy coach win it back. Ticks itself once you open it.', todoGo('myteam', () => { ui.teamTab = 'fin'; }), { auto: () => !!T.seen.own }); }   // T1 (G22)
   add('off', 's6h', 'Before the new season: roster 13-15, no unhappy-star surprises', 'Ticks itself when the roster is legal and no top-5 player is unhappy.', todoGo('myteam', todoRoster), { auto: () => !userRosterProblem(L) && !dramaOpen(L) && !todoUnhappy(true), star: true });
   return I;
 }
@@ -5526,6 +5538,9 @@ function todoTick() {   // called from render(): lineup-seen flag + reminders (o
   const T = todoState(), g = todoGroup();
   if (ui.view === 'myteam' && ui.player == null && ui.coach == null && ui.game == null && !['history', 'fin'].includes(ui.teamTab) && !['office', 'cap', 'shoot', 'rivals', 'games', 'plays', 'watch'].includes(ui.mtab) && (ui.twin || {}).rot === 'Lineup & rotation') T.seen.lineup = 1;   // v36d: only when the Roster tab (where the panel is) is showing
   if (ui.view === 'fa' && ui.faTab === 'over' && faShortNow(L)) T.seen.fashort = 1;   // A9
+  if (ui.view === 'fa' && ui.faTab === 'over') T.seen.faover = 1;   // T1
+  if (ui.view === 'myteam' && ui.player == null && ui.coach == null && ui.game == null) { if (ui.teamTab === 'fin') T.seen.own = 1; else if (ui.teamTab === 'history') { } else if (ui.mtab === 'office') T.seen.staff = 1; else if (ui.mtab === 'cap') T.seen.cap = 1; }   // T1
+  if (ui.view === 'trades' && ui.trTab === 'market') T.seen.market = 1;   // T1
   if (ui.busy) return;
   const first = !T.toast[g]; T.toast[g] = 1;
   if (L.phase === 'regular') {

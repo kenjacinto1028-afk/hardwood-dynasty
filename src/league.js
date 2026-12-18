@@ -1113,7 +1113,7 @@ function playerTV(L, t, p, giving) {
 // ===================== TE.2 trade engine: team value, plans, calendar, GM relationships =====================
 // TE: every effect below is behind TE.on; TE.on=false keeps the older quota engine and values exactly as before.
 const TE = { on: true,
-  rate: 1.3,           // TE: (TE.8 tune 1.2 -> 1.7 -> 1.3 once targeted calls built more deals) base chance per team per day that a team starts a call (x heat x calendar), used by the engine loop (TE.3)
+  rate: 1.2,           // TE: (TE.8 tune 1.2 -> 1.7 -> 1.3 once targeted calls built more deals) base chance per team per day that a team starts a call (x heat x calendar), used by the engine loop (TE.3)
   weekSoft: 6,         // TE: soft cap on a week's deals (30-team scale)
   minPick: 0.25,       // TE: a pick must be worth at least this to count as a real asset
   fitUp: 0.08, fitDn: 0.10, wishK: 0.18, lo: 0.8, hi: 1.3,   // TE: coach fit bonus/penalty, wish-list match weight, team value factor clamp
@@ -1595,7 +1595,7 @@ function teMarket(L) {
 // ===== G10: star trades (design claude/g10-star-trades.md) =====
 // A star (OVR SR.ovr+) who asked out (p.sreq), told his team he won't re-sign (p.walk) or doesn't fit a rebuild (p.tml) loses his protection,
 // goes on the for-sale list and draws a market. Contenders bid with consolidation packages (starPkg): 2-3 players + picks, fine-tuned with protections and swaps.
-const SR = { on: true, ovr: 78, walkOvr: 76, tmlOvr: 76, k: 0.15, kw: 0.1, sumK: 3, prefUp: 0.08, nonPref: 0.15, walkNon: 0.10, levWk: 0.03, levMin: 0.5, maxP: 3, maxK: 3 };
+const SR = { on: true, ovr: 78, walkOvr: 76, tmlOvr: 76, k: 0.22, kw: 0.15, sumK: 3, prefUp: 0.08, nonPref: 0.15, walkNon: 0.10, levWk: 0.03, levMin: 0.5, maxP: 3, maxK: 3 };
 const SR_CNT = { req: 0, walk: 0, tml: 0, pkg: 0, pkgOk: 0, prot: 0, swap: 0 };   // G10: counters (harnesses read and reset)
 function srCntReset() { for (const k in SR_CNT) SR_CNT[k] = 0; }
 const srActive = (L, p) => !!(p && p.sreq && p.sreq.s === L.season && p.tradeReq === L.season && p.team === p.sreq.tid);
@@ -2082,8 +2082,8 @@ function aiProt(L, A, k) {
   // G10: most traded 1sts carry some protection. Teams in the middle protect their next two 1sts; contenders often add a light (top-3/5) protection. Stable per pick and season.
   if (SR.on && k.s <= nextDraftS(L) + 1) {
     const h = hrand(k.orig * 31 + k.s, L.season, 57), ty = gmType(L, A);
-    if (A.mode === 'hopeful' || A.status === 'rising' || A.status === 'retool') return h < 0.7 ? protOpts(L)[2] : protOpts(L)[1];
-    if (A.mode === 'contend') { if (h < (ty === 'builder' ? 0.6 : ty === 'star' || ty === 'winnow' ? 0.3 : 0.45)) return h < 0.15 ? protOpts(L)[1] : protOpts(L)[0]; }
+    if (A.mode === 'hopeful' || A.status === 'rising' || A.status === 'retool') return h < 0.3 ? protOpts(L)[2] : h < 0.5 ? protOpts(L)[1] : 0;
+    if (A.mode === 'contend') { if (h < (ty === 'builder' ? 0.35 : ty === 'star' || ty === 'winnow' ? 0.15 : 0.25)) return h < 0.08 ? protOpts(L)[1] : protOpts(L)[0]; }
   }
   return 0;
 }
@@ -3283,11 +3283,11 @@ function aiCash(L, A, B, gap) {
 // (about 1 in 3 chances, after cash). It picks the cheapest year whose value to the other team covers the gap (and not more than 2.5x it).
 // Value is the same swapPts for both sides, weighted by each team's pick taste, so contenders tend to give swaps to rebuilders.
 function aiSwap(L, A, B, gap, inDeal) {
-  if (!(gap > 0) || R() > (SR.on ? 0.6 : 0.35)) return null;   // G10: swaps close gaps more often
+  if (!(gap > 0) || R() > (SR.on ? 0.9 : 0.35)) return null;   // G10: swaps close gaps more often
   let best = null;
   for (let s = nextDraftS(L); s <= L.season + PICK_YEARS; s++) {
     const sw = { s, g: A.id, r: B.id }; if (swapCheck(L, sw, inDeal)) continue;
-    const v = swapTV(L, B, [sw]); if (v >= gap && v <= gap * 2.5 + 0.2 && (!best || v < best.v)) best = { sw, v };
+    const v = swapTV(L, B, [sw]); if (v >= gap && v <= gap * (SR.on ? 4 : 2.5) + 0.2 && (!best || v < best.v)) best = { sw, v };
   }
   if (best) SWAP_CNT.made++;
   return best ? best.sw : null;
@@ -6530,11 +6530,11 @@ function startResign(L) {
       if (out === 't:cap' && p.ovr >= 60 && L.resignLog && L.resignLog.o60) { const o = L.resignLog.o60, k = iconStay ? 'capIcon' : !(canFit(L, t, p.ask, hg, 're-sign') || p.ask <= MINSAL) ? 'capHard' : 'capOwner'; o[k] = (o[k] || 0) + 1; }   // v36a: why the cap / owner said no (counted apart from the t:* reasons)
       if (iconOk) signContract(L, p, t.id, keep, Math.min(capBetYrs(L, t, p, yrsFor(p, keep)), p.age >= 34 ? 1 : p.age >= 31 ? 2 : 4), 're-sign');
       else if (!out) { const y = capBetYrs(L, t, p, yrsFor(p, keep)), bt = capBetPref(L, p, capSeason(L)), k2 = keep > MINSAL ? r1(Math.min(maxForTeam(L, p, t.id), keep * capTermK(L, y, capSeason(L)) * (bt && y > bt.y ? 1 + CBET.prem * bt.firm : 1))) : keep; const amt = k2 > keep && fitsAt(k2) ? k2 : keep, po = bt && bt.firm >= CBET.hold && y > bt.y && amt >= maxForTeam(L, p, t.id) - 0.05; signContract(L, p, t.id, amt, po ? bt.y + 1 : y, 're-sign', po ? 'PO' : undefined); }   // G8: same cap-share terms as in free agency
-      else if (rs.leave && SR.on && p.ovr >= 68 && R() < 0.45 * 30 / L.teams.length && sntTry(L, p, rs.leave)) continue;   // G10: a sign-and-trade gets his old team something back
+      else if (rs.leave && SR.on && p.ovr >= 66 && R() < 0.8 * 30 / L.teams.length && sntTry(L, p, rs.leave)) continue;   // G10: a sign-and-trade gets his old team something back
       else if (rs.leave) { p.tx.push({ s: S, t: `Turned down ${t.abbr}: ${RESIGN_WHY[rs.leave]}` }); if (rs.leave === 'win') p.tx.push({ s: S, t: `Wants to join a contender` }); if (p.ovr >= 68) logNews(L, flL(L, 'news.leave', { name: p.name, team: t.abbr, why: RESIGN_WHY[rs.leave] }), t.id, 'tx', 'walk'); }
       else {
         // a good player on his way out: sometimes the team works a sign-and-trade instead of losing him for nothing
-        if (SR.on ? p.ovr >= 68 && R() < 0.45 * 30 / L.teams.length && sntTry(L, p) : false) continue;
+        if (SR.on ? p.ovr >= 66 && R() < 0.8 * 30 / L.teams.length && sntTry(L, p) : false) continue;
         if (!SR.on && p.ovr >= 65 && R() < 0.25 * 16 / L.teams.length) { const ofs = sntOffers(L, p.id)   /* v21: same league-wide volume with more teams */.filter(o => o.a !== L.user); if (ofs.length && !typeFull(L, tradeType(ofs[0].aGive, ofs[0].bGive)) && rosterFits(L, ofs[0].a, p.team, ofs[0].aGive, ofs[0].bGive)) { if (typeof doSignAndTrade(L, ofs[0]) !== 'string') continue; } }
         if ((p.morale != null && p.morale < 40 && p.ovr >= 65) || (!want && p.ovr >= 66 && rotationOf(L, t).slice(0, 5).some(x => x.id === p.id))) addGrudge(L, p, t.id, 'leaving on bad terms');   // v17
         frictionRival(L, p, t.id);

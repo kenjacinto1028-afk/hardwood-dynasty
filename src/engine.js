@@ -1611,7 +1611,7 @@ function buildSide(league, tid, isHome, playoff) {
     }
   }
   if (!playoff && t.twoWay && t.twoWay.length) { const healthy = avail.length; for (const id of t.twoWay) { const p = league.players[id]; if (p && p.tw && p.tw.games < 20 && p.injury <= 0 && !(p.susp && p.susp.g > 0) && (p.tw.active || healthy < 12 || (lgU(league) !== tid && t.roster.length <= 13))) avail.push(p); } }
-  const g = { ce: typeof CSAY !== 'undefined' && CSAY.on && coach.say && coach.say.eff || 0, t, coach, isHome, players: avail, st: {}, stRows: [], zs: {}, dz: {}, zsOpp: new Array(ZONES * 2).fill(0), form: {}, slotOf: {}, court: [null, null, null, null, null], target: {}, fouled: new Set(), out: new Set(), qFouls: 0, pts: 0, hurt };
+  const g = { ce: typeof CSAY !== 'undefined' && CSAY.on && league.user === tid && coach.say && coach.say.eff || 0, t, coach, isHome, players: avail, st: {}, stRows: [], zs: {}, dz: {}, zsOpp: new Array(ZONES * 2).fill(0), form: {}, slotOf: {}, court: [null, null, null, null, null], target: {}, fouled: new Set(), out: new Set(), qFouls: 0, pts: 0, hurt };
   for (const id of [...hurt]) if (!avail.some(p => p.id === id)) hurt.delete(id);   // rested after all
   for (const p of avail) {
     g.st[p.id] = new Array(BX.length).fill(0); g.stRows.push(g.st[p.id]);   // F3.4: stRows = the same rows as a list (team shot totals each trip)

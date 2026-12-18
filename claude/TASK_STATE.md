@@ -166,4 +166,4 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G4.3 (Sonnet) AI coaches: clout, keep list + want boost in `tePlan`, `t.cgt` GM-coach trust, heat. Done: csClout/csKeep/csSummer, tePlan keep list (t.te.ck, ckTxt) + coach want boost, t.cgt in csTradePre, coachHeat +0.15 via t.cgtLow.
 - [x] G4.4 (Sonnet, Haiku text) UI: coach panel trust block, trade / sign line, leave popup, AI plan keep line, news keys `cs.*`, How it works. Done: app.js csBlock in coachPanel, coachOutDialog + interruptKind 'coachOut', coach line in trade / signing result, ckTxt on AI plan, help section; tools/browser-g4.js passes at 1280 and 390.
 - [ ] G4.5 (Sonnet -> Opus review) `tools/g4-check.js` + 10-season PBL16 balance on vs off, f3-same off.
-- [ ] G4.6 (Haiku review) Browser check, sw bump, CHANGELOG, PROGRESS, PR.
+- [x] G4.6 (Haiku review) Browser check, sw bump, CHANGELOG, PROGRESS, PR. Done: fixed effort bonus leaking to other teams (engine `ce` only for your team), screenshots scroll to trust block and hide toast, cache v38, `browser-g4.js` ALL PASS.

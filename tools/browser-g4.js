@@ -22,14 +22,16 @@ async function run2(W, touch, tag) {
   await pg.reload(); await pg.waitForTimeout(5000);
   const ev = js => pg.evaluate(j => { const L = window.__pbl.L, ui = window.__pbl.ui; return eval(j); }, js);
   await ev("document.querySelector('#modal').innerHTML=''");
-  const shot = async n => pg.screenshot({ path: SHOT + n + '-' + tag + '.png' });
+  // before each shot: hide the to-do toast (it covers the popup buttons) and optionally scroll a target into view
+  const shot = async (n, scroll) => { await ev("const tb = document.getElementById('todotoast'); if (tb) tb.hidden = true"); if (scroll) { await ev(scroll); await pg.waitForTimeout(200); } await pg.screenshot({ path: SHOT + n + '-' + tag + '.png' }); };
+  const trustIntoView = "[...document.querySelectorAll('h4')].filter(h => /Trust with you/.test(h.textContent)).forEach(h => h.scrollIntoView({ block: 'center' }))";
   const txt = () => ev("document.querySelector('#main').textContent");
   const overflow = () => ev('document.documentElement.scrollWidth>document.documentElement.clientWidth+1');
   await ev("csAdd(L,-4,'This trade hurts our team.','trade');csAsk(L,'deadline');ui.player=null;ui.coach=L.teams[L.user].coach.id;ui.view='coach';window.__pbl.render()"); await pg.waitForTimeout(700);
   let t = await txt();
   if (!/Trust with you/.test(t)) { await ev("ui.view='myteam';window.__pbl.render()"); await pg.waitForTimeout(600); t = await txt(); }
   ok(tag + ' trust block renders', /Trust with you/.test(t) && /Game effort/.test(t) && /His ask/.test(t) && /This trade hurts/.test(t));
-  await shot('1-coach-trust'); ok(tag + ' no horizontal overflow (coach panel)', !(await overflow()));
+  await shot('1-coach-trust', trustIntoView); ok(tag + ' no horizontal overflow (coach panel)', !(await overflow()));
   await ev("csOf(L).v=20;csOf(L).low=4;L.coachOut={s:L.season,cid:L.teams[L.user].coach.id,day:L.day,id:'t1'};window.__pbl.render()"); await pg.waitForTimeout(400);
   await pg.evaluate(() => { const b = document.querySelector('[data-sim="coachOut"]'); if (b) b.click(); else window.__pbl.ui.__x = 1; }); await pg.waitForTimeout(500);
   const has = await ev("!!document.querySelector('#co-go')");

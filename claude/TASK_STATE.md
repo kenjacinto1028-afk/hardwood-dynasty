@@ -254,7 +254,7 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [x] G16 (Sonnet) 3-year cap planner. Done: league.js CPL/capPlan/cplEst/cplPicks, app.js capPlanPanel (Salary cap tab), tools/g16-check.js 12/12, browser-g16 ALL PASS, f3-same = main. Doc `claude/g16-planner.md`.
 - [x] A2 (Opus) Auto re-sign rules. Done: league.js RSR/rsRules/rsRuleWhy/autoResign (hook in startResign), app.js rsPanel + rsRulesHtml (FA overview), fx.js switch + rules; tools/a2-check.js 12/12, browser-a2 ALL PASS, a2-balance 2 seeds. Doc `claude/a2-resign-rules.md`.
 - [x] G18 (Opus) Staff that matters. Done: engine.js STAFF/staffQ (medFactor, injury rate, regressYear tk), league.js staff block (staffSetup/Pool/Hire/Year/AvgSet, ascK, ascSlotK, staffCost), app.js staffPanel + How it works; tools/g18-check.js 12/12, browser-g18 ALL PASS, g18-balance 4 seeds. Doc `claude/g18-staff.md`.
-- [ ] G22 (Opus) Owner reacts to big moves
+- [x] G22 (Opus) Owner reacts to big moves. Done: league.js OWNX/ownerReact/ownerTradeReact/ownerSignReact/ownerSreqReact + hooks (executeTrade, mvSignPost, srAsk, csQuit, coach out, csSummer rift), ownerReview hist.mv; app.js ownerMovesHtml + help; tools/g22-check.js 9/9, browser-g22 ALL PASS, g22-balance 2 seeds. Doc `claude/g22-owner-moves.md`.
 - [ ] G17 (Opus) GM career mode + G23 (Opus, Sonnet) coach mode trust both ways
 - [ ] G15 + G21 (Sonnet, Haiku text) Living storylines (stories, commentary, press) + All-Star snubs
 - [ ] G13 (Opus) League eras + Hall of Fame by era

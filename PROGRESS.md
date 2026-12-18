@@ -1,5 +1,8 @@
 # PBL progress
 
+## Owner reacts to big moves, G22 (Opus design, Sonnet UI, Haiku review, Dec 18 2026)
+- [x] Owner trust moves during the season on big trades, signings, trade requests and coach trouble (±12 cap). Owner panel + News. 10-season sims on vs off, 2 seeds: trades and payroll unchanged. Cache v52. Installer not touched.
+
 ## Staff that matters, G18 (Opus design + engine, Sonnet UI, Haiku review, Dec 18 2026)
 - [x] Trainer, medical director and area scouts with ratings that change growth, aging, injuries and draft reads; Staff panel with hiring. 10-season sims on vs off, 4 seeds. Cache v51. Installer not touched.
 

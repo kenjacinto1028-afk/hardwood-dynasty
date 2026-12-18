@@ -1084,7 +1084,7 @@ function playerTV(L, t, p, giving) {
   // the younger he is, the more of the gap to his potential counts (more time to develop)
   const yw = p.age <= 20 ? 0.6 : p.age <= 21 ? 0.55 : p.age <= 22 ? 0.5 : p.age <= 23 ? 0.45 : p.age <= 24 ? 0.4 : p.age <= 25 ? 0.25 : 0;
   const o = hiddenFor(L, p) ? ovrRead(L, t.id, p) : blurOn(L) ? proOvr(L, t.id, p) : p.ovr;   // H1: its own read
-  let e = o + (sp - o) * yw - (p.age >= 31 ? (p.age - 30) * 1.5 : 0);
+  let e = o + (sp - o) * yw - (p.age >= 31 ? (p.age - 30) * 1.5 * ageSty(p).tv : 0);   // G14: teams know shooters age better than dunkers
   let v = baseV(e);
   const young = p.age <= 23, vet = p.age >= 28;
   switch (t.mode) {

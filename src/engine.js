@@ -970,11 +970,28 @@ function styleBias(p) {
   return b;
 }
 const FT_GATE = 15;   // a shooting focus can't push his 3-point rating more than 15 above his free throw
+// G14: aging type from how he plays. Athletic players fall off sooner and faster; shooters and smart players last longer.
+// Read live until 27, then fixed (p.ags), so a fading athlete doesn't turn into a "shooter". AGE_STY.on = false: old behavior.
+const AGE_STY = { on: true, fixAt: 27,
+  t: { ath: { n: 'Athletic', k: 1.25, off: -1, tv: 1.3, d: 'Leans on his legs: usually declines sooner and faster' },
+    bal: { n: 'Balanced', k: 1, off: 0, tv: 1, d: 'Ages like most players' },
+    sht: { n: 'Shooter', k: 0.8, off: 1, tv: 0.7, d: 'His shot ages well: usually lasts longer' },
+    iq: { n: 'Smart', k: 0.85, off: 1, tv: 0.75, d: 'Feel and passing age well: usually lasts longer' } } };
+function ageStyleRead(p) {
+  const a = (p.spd + p.agi + p.vrt) / 3, sh = (p.tp + p.mid + p.ft) / 3, sm = (p.iq + p.pas) / 2;
+  if (Math.max(sh, sm) - a <= -8 && a >= 55) return 'ath';
+  if (sh - a >= 3 && sh >= sm) return 'sht';
+  if (sm - a >= 3) return 'iq';
+  return 'bal';
+}
+function ageStyle(p) { return p.ags || ageStyleRead(p); }
+function ageSty(p) { return AGE_STY.on ? AGE_STY.t[ageStyle(p)] : AGE_STY.t.bal; }
+function regStartOf(p) { return p.regStart + ageSty(p).off; }   // decline start after the aging type
 // v27 U13 (NBA mode): decline starts gently and speeds up; stars lose less (skill and feel hold while the legs go): about -1.5 to -2.5 a year from the early 30s, faster after 36
 const NBA_AGE = { base: 0.8, star: 0.8, starAt: 80, ramp: [0.55, 0.75, 0.9], late: 36, lateK: 1.25 };
-function nbaRegK(p, ageNow) { const y = Math.max(0, ageNow - (p.regStart || ageNow)), A = NBA_AGE; return A.base * (ovr(p) >= A.starAt ? A.star : 1) * (A.ramp[y] != null ? A.ramp[y] : 1) * (ageNow >= A.late ? A.lateK : 1); }
+function nbaRegK(p, ageNow) { const y = Math.max(0, ageNow - ((p.regStart + ageSty(p).off) || ageNow)), A = NBA_AGE; return A.base * (ovr(p) >= A.starAt ? A.star : 1) * (A.ramp[y] != null ? A.ramp[y] : 1) * (ageNow >= A.late ? A.lateK : 1); }
 function regressYear(p, ageNow) {
-  const tm = (p.wet != null ? WET_R[p.wet] : 1) * (p.ipt != null ? IPT_REG[p.ipt] : 1) * (typeof NBA_ON !== 'undefined' && NBA_ON ? nbaRegK(p, ageNow) : 1);   // v24.3: work ethic and injury-proneness set how fast he declines
+  const tm = (p.wet != null ? WET_R[p.wet] : 1) * (p.ipt != null ? IPT_REG[p.ipt] : 1) * (typeof NBA_ON !== 'undefined' && NBA_ON ? nbaRegK(p, ageNow) : 1) * ageSty(p).k;   // G14: aging type   // v24.3: work ethic and injury-proneness set how fast he declines
   for (const k of PROG_KEYS) {
     const athletic = ATH.includes(k);
     let pct = rnd(0.02, 0.05) * p.regr * tm * (athletic ? 1.3 * (p.focus === 'cond' ? 0.8 : 1) : k === 'iq' ? 0 : k === 'ft' || k === 'tp' || k === 'mid' || k === 'pas' ? 0.5 : 0.8);   // v24.9: conditioning slows the athletic part
@@ -990,16 +1007,18 @@ function progressPlayer(p, coach, season) {
   if (p.rust) { for (const k in p.rust.d) p[k] = r99(p[k] + p.rust.d[k]); p.rust = null; p.ovr = ovr(p); }
   fillTv(p);
   const before = {}; for (const k of PROG_KEYS) before[k] = p[k];
-  const athAge = p.athAge != null ? p.athAge : p.regStart;
+  if (AGE_STY.on && !p.ags && age >= AGE_STY.fixAt) p.ags = ageStyleRead(p);   // G14: aging type is fixed from 27
+  const ags = ageSty(p), regStart = p.regStart + ags.off;   // G14: athletic players start declining a year sooner, shooters / smart players a year later
+  const athAge = (p.athAge != null ? p.athAge : p.regStart) + ags.off;
   // v24.3: hidden traits. Work ethic sets growth and decline speed; injury-proneness adds decline and stalls, and a major injury (25+ games) costs athleticism
   const wet = p.wet != null ? p.wet : null, ipt = p.ipt != null ? p.ipt : 1;
-  const tm = (wet != null ? WET_R[wet] : 1) * IPT_REG[ipt];
+  const tm = (wet != null ? WET_R[wet] : 1) * IPT_REG[ipt] * ags.k;
   const majors = season != null ? (p.injuries || []).filter(x => x.s === season && x.games >= 25).length : 0;
-  if (age >= p.regStart) {
+  if (age >= regStart) {
     regressYear(p, age);
   } else if (age >= athAge) {
     // athletic decline starts first; skills hold. A long, evolving career keeps adding shooting, passing and feel while the legs go.
-    const evolving = p.traj === 'long' && age < (p.skillPeak || p.regStart);
+    const evolving = p.traj === 'long' && age < (p.skillPeak ? p.skillPeak + ags.off : regStart);
     if (p.holdOvr == null) p.holdOvr = ovr(p);
     for (const k of PROG_KEYS) p[k] = r99(p[k] * (ATH.includes(k) ? 1 - rnd(0.02, 0.045) * p.regr * tm * (p.focus === 'cond' ? 0.75 : 1) : 1 + (evolving ? rnd(0.004, 0.016) : rnd(-0.01, 0.012))));
     if (evolving) { const cur = ovr(p), tgt = cur + eliteTaper(cur, Math.min(p.holdOvr - rnd(0.5, 2) - 0.4 * (age - athAge), cur + 3) - cur); if (cur < tgt - 0.5) growTo(p, tgt, age, EVOLVE); }
@@ -1019,7 +1038,7 @@ function progressPlayer(p, coach, season) {
   }
   if (typeof NBA_ON !== 'undefined' && NBA_ON) devSwing(p, age);   // v27 P3
   // v24.9: focused work adds to the focus skills (more for young players, some in his prime and early decline), paid for by other skills so overall stays put
-  if (p.focus && p.focus !== 'bal' && p.focus !== 'cond' && age < (p.regStart || 31)) {
+  if (p.focus && p.focus !== 'bal' && p.focus !== 'cond' && age < (regStart || 31)) {
     const fk = Object.keys(FOCUS[p.focus].k).filter(k => k !== 'iq' && !ATH.includes(k)), wg2 = wet != null ? WET_G[wet] : 1, o0 = ovr(p);
     const amt = (age < p.peak ? rnd(1, 2.5) : rnd(0.4, 1.4)) * wg2;
     if (fk[0]) p[fk[0]] = r99(p[fk[0]] + amt); if (fk[1]) p[fk[1]] = r99(p[fk[1]] + amt * 0.5);

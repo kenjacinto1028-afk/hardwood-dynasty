@@ -1084,3 +1084,9 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 
 ## Dec 19 2026: W1 10-season test
 - [x] New test tool `tools/w1-run.js` (fast mode, counts every trade once, fixes the "none" trade log) + `tools/w1-report.js`. Results `claude/w1-test.md` (+ seed logs). ~1 wish granted a season, ~3 misses; no effect on trades/payroll. 3 bugs found (double build, stale lists, easy misses), not fixed yet.
+
+## Dec 19 2026: W1 wishlist bug fixes (Kenneth)
+- [x] Lists made twice a season: free agency + mid-season (halfway, before the 70% deadline); can change each time (30% keep a cleaned list). Fixes the double build.
+- [x] Lists cleaned at each build and weekly: retired players, new 80+ stars, "keep him" friends who left drop off.
+- [x] A "went elsewhere" miss counts only if his team was chasing the player (go), could still get him (checked weekly), and he was available (FA, seller team, or on the block). Friends no longer count automatically.
+- [x] Share tuned toward 50-70% of stars (pStar 0.4, pSuper 0.6). Cache v63. Test results below.

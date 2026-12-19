@@ -5,7 +5,7 @@
 const N = +process.argv[2] || 10, ON = process.env.WL !== '0';
 const pre = `WL.on=${ON};globalThis.WEV=[];globalThis.WSUM=[];
 const _ln=logNews;logNews=function(L,txt){const r=_ln.apply(this,arguments);if(/wishlist|wants help next to him|wanted him|is unhappy that/.test(txt))WEV.push({s:L.season,ph:L.phase,t:txt});return r;};
-const _wb=wlBuild;wlBuild=function(L){_wb(L);if(!WL.on)return;let st=0,w=0,nm=0,go=0,kp=0,fr=0;for(const t of L.teams)for(const p of rosterOf(L,t)){if(p.ovr<WL.ovr||p.age<22)continue;st++;if(p.wish&&p.wish.tid===t.id){w++;for(const n of p.wish.names){nm++;if(n.go)go++;if(n.k==='keep')kp++;if(n.k==='friend')fr++;}}}WSUM.push({s:L.season,stars:st,wished:w,names:nm,go,keep:kp,friend:fr});};
+const _wb=wlBuild;wlBuild=function(L){_wb(L);if(!WL.on)return;let st=0,w=0,nm=0,go=0,kp=0,fr=0;for(const t of L.teams)for(const p of rosterOf(L,t)){if(p.ovr<WL.ovr||p.age<22)continue;st++;if(p.wish&&p.wish.tid===t.id){w++;for(const n of p.wish.names){nm++;if(n.go)go++;if(n.k==='keep')kp++;if(n.k==='friend')fr++;}}}const cc={};for(const t of L.teams)for(const p of rosterOf(L,t))if(p.wish&&p.wish.tid===t.id)for(const n of p.wish.names)if(n.k==='arch')cc[n.id]=(cc[n.id]||0)+1;const sh=Object.values(cc);WSUM.push({s:L.season,stars:st,wished:w,names:nm,go,keep:kp,friend:fr,uniq:sh.length,shared:sh.filter(x=>x>=2).length,shared3:sh.filter(x=>x>=3).length});};
 if(WL.on)wlBuild(L);
 const pick=['Luka Doncic','Victor Wembanyama','Cade Cunningham','Jalen Duren'];const all=Object.values(L.players).filter(p=>!p.retired&&p.team!=null);
 const trk=pick.map(n=>all.find(p=>p.name===n)).filter(Boolean);

@@ -1096,3 +1096,4 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 - [x] Stars skip names 2+ other stars already want; affordable free agents can be listed; teams bid a bit more on wished free agents and sometimes call about wished trade targets (normal checks kept).
 - [x] A trade/FA miss needs a real call or offer by his team that season. Counters split grants/misses by route.
 - [x] Test (4 seeds x 10 seasons): ~1.5 grants vs ~1.8 misses a season (was ~1.2 vs ~2.4); trades/payroll unchanged. `claude/w1-tune-test.md`. Cache v64. Installer not touched.
+- [x] Shared wishes (Kenneth): 72+ role player up to 4 stars, 66-71 up to 3, others 2. 2 seeds x 10 seasons: ~2 grants vs ~1.5 misses a season, 2-3 names wanted by 2+ stars per build.

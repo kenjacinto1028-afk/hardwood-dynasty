@@ -1869,7 +1869,7 @@ function srTraded(L, p, to) {
 }
 // W1 star wishlists (claude/w1-wishlists.md): a star (80+) can want 1-3 types of player and up to 5 named players who are realistic for his team to get.
 // Effects stay small: his team values a wished player up to +15%, a free agent likes joining him a bit, and granted / missed wishes move his mood.
-const WL = { on: true, ovr: 80, pStar: 0.4, pSuper: 0.6, keep: 0.3, maxQ: 80, maxN: 5, up: 0.05, upMax: 0.15, faUp: 0.04, crowd: 2, crowdK: 0.3, faBid: 0.03, wantW: 0.65, callP: 0.12, ok: 0.2, grant: 4, miss: 2, gmK: { star: 1, winnow: 1, steady: 0.7, wheeler: 0.6, builder: 0.3 } };
+const WL = { on: true, ovr: 80, pStar: 0.4, pSuper: 0.6, keep: 0.3, maxQ: 80, maxN: 5, up: 0.05, upMax: 0.15, faUp: 0.04, crowd: [[72, 3, 0.1], [66, 2, 0.2], [0, 1, 0.3]], faBid: 0.03, wantW: 0.65, callP: 0.12, ok: 0.2, grant: 4, miss: 2, gmK: { star: 1, winnow: 1, steady: 0.7, wheeler: 0.6, builder: 0.3 } };
 const WL_FOR = {   // what each kind of star wants next to him (archetype names from ARCH)
   guard: ['Rim runner', 'Rim protector', '3-and-D wing', 'Stretch 4', 'Stretch 5', 'Spot-up shooter', 'Glass cleaner', 'Wing stopper'],
   wing: ['Rim protector', 'Stretch 5', '3pt sniper', 'Rim runner', 'Playmaking hub', 'Glass cleaner', 'Floor general'],
@@ -1941,8 +1941,9 @@ function wlBuild(L) {
         if (q.retired || q.id === p.id || (q.team != null && q.team === t.id && !frIds.has(q.id))) continue;
         const f = frIds.has(q.id), am = (q.arch || []).some(a => want.includes(a.n));
         if (!f && (!am || q.ovr < 58 || q.age > 34)) continue;
-        const cr = f ? 0 : crowd[q.id] || 0; if (cr >= WL.crowd) continue;   // already wanted by enough other stars
-        const sc = wlGettable(L, t, p, q, f, A) - cr * WL.crowdK; if (sc >= WL.ok) cands.push({ id: q.id, sc: sc + (am ? 0.1 : 0) + Math.max(0, q.ovr - 58) / 30 + R() * 0.15, k: f && q.team === t.id ? 'keep' : f ? 'friend' : 'arch' });
+        // Kenneth (Dec 19): several stars may want the same player, more for a good role player: 72+ up to 4 stars, 66-71 up to 3, others 2
+        const cr = f ? 0 : crowd[q.id] || 0, cw = WL.crowd.find(c => q.ovr >= c[0]); if (cr > cw[1]) continue;
+        const sc = wlGettable(L, t, p, q, f, A) - cr * cw[2]; if (sc >= WL.ok) cands.push({ id: q.id, sc: sc + (am ? 0.1 : 0) + Math.max(0, q.ovr - 58) / 30 + R() * 0.15, k: f && q.team === t.id ? 'keep' : f ? 'friend' : 'arch' });
       }
       cands.sort((a, b) => b.sc - a.sc);
       const names = []; for (const c of cands) { if (names.length >= WL.maxN) break; if (c.k === 'keep' && !(L.players[c.id].contract && yrsLeft(L, L.players[c.id]) <= 1)) continue; if (c.k === 'arch' && names.filter(x => x.k === 'arch').length >= 3) continue; names.push({ id: c.id, k: c.k, go: R() < 0.2 + 0.1 * Math.min(3, 1 + (trv(p, 'win') >= 60 ? 1 : 0) + (p.ovr >= 88 ? 1 : 0)) }); }

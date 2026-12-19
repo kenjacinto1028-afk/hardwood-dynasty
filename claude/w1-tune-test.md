@@ -25,3 +25,17 @@ Raw reports: `claude/w1-tune-test-seed*.txt`.
 - Grants: mostly trades (47), free agency 11.
 - Direct wish calls rarely become trades themselves (about 1-4 deals in 10 seasons): the normal salary / value / roster rules block most. No rules were loosened.
 - Seeds differ a lot (seed 11: 7 grants, 21 misses, 12 of them "keep him" friends leaving).
+
+## Shared wishes (Kenneth, Dec 19)
+Several stars can want the same player again, more for good role players: 72+ OVR up to 4 stars, 66-71 up to 3, others up to 2 (`WL.crowd`; each extra star lowers his score a little).
+10 seasons, fast mode, seeds 21 and 7 (`claude/w1-share-test-seed*.txt`):
+
+| | Seed 21 | Seed 7 |
+|---|---|---|
+| Stars 80+ with a list | 51% | 59% |
+| Names wanted by 2+ stars (per build, of ~20) | 2.7 | 2.1 |
+| Granted (10 seasons) | 22 | 17 |
+| Missed (10 seasons) | 16 | 14 |
+| Lost races to another wishing team | 1 | 0 |
+| Trades a season, on vs off | 66 vs 65 | 66 vs 60 |
+| Avg payroll, on vs off | 212 vs 210 | 211 vs 210 |

@@ -22,6 +22,11 @@ Teams feel pressure to trade for them and may overpay a bit; the star gets a bit
   - Fits: works with the coach's system and the team's needs (G9 fit), and doesn't block a player the team is building around.
   - Contract: no huge long deal the team can't carry; expiring or fair deals score higher.
   - If nobody passes, the list is just archetypes (no names), or no wishlist that year.
+- **Friends (Kenneth Dec 19):** the game already has friendships (`L.fr`, `friendsOf`; free agents already lean toward a team with a friend).
+  - A friend who passes the gettable check goes to the top of the list, even if he isn't one of the wished-for player types.
+  - "Keep him" wishes: a friend already on his team with an ending contract becomes a re-sign wish (Luka wanting Reaves re-signed).
+    His team values re-signing that friend a bit more (same +5% to +15% cap). Letting him walk counts as a clear miss (morale hit).
+  - Friends of friends are not used (keeps it simple).
 - Strength 1-3 (mild / wants / pushing), from his win drive and ego. Higher = bigger effects below.
 
 ## 2. Effects (all small, capped)

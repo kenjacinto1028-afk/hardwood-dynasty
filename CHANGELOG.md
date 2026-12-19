@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Long team-building test + 50-season parity check: T1 + T2 (Dec 18 2026)
+
+- **Team building (25 seasons, fast mode):** the five GM types build in their own ways and none wins too much. One oddity: Wheeler-dealer GMs trade a bit less than Balanced ones. A fix is built but left off, because in 50-season runs it made the league a little less even. The game plays as before.
+- **Parity (50 seasons, fast mode, 16- and 30-team leagues):** titles spread across 12-22 teams, dynasties rise and fade, champions repeat about a quarter to a third of the time, and about half of the worst teams are back in the playoffs within 3 seasons. No tune needed. Cache v56.
+
 ## League eras + Hall of Fame by era + season report: G13 + G12 (Dec 18 2026)
 
 - **League eras:** play style drifts over decades (Modern, Three-point, Run-and-gun, Grind-it-out, Big-man; 10-18 seasons each). Each summer the league moves a little toward the era's three-point rate and pace; shooters or post scorers are worth a bit more in trades and contracts to match. History > Dynasties & eras > League eras; Settings > League eras (on / off).

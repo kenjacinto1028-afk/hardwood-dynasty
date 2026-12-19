@@ -4,7 +4,7 @@
 // trades (count, best OVR in minus best OVR out, 45 when none), summer signings (count, money), grudges held, title.
 const fs = require('fs');
 const N = +process.argv[2] || 25, OUT = process.argv[3] || 'tools/_t1.json';
-const r = require('./fastrun.js')({ src: process.env.SRC || 'src', seed: +process.env.SEED || 21, nba: process.env.NBA !== '0', size: +process.env.SIZE || 30, seasons: N, log: 'true',
+const r = require('./fastrun.js')({ src: process.env.SRC || 'src', seed: +process.env.SEED || 21, nba: process.env.NBA !== '0', size: +process.env.SIZE || 30, seasons: N, log: 'true', pre: `if(typeof T1X!=='undefined'){T1X.on=${process.env.T1X === '1'};${process.env.T1XB ? 'T1X.wdBar=' + process.env.T1XB + ';' : ''}${process.env.T1XP ? 'T1X.wdPlan=' + process.env.T1XP + ';' : ''}}`,
   row: `(()=>{const S=L.season,win=(s,ph)=>(s===S&&!/^off/.test(ph||''))||(s===S-1&&/^off/.test(ph||''));
    const tr={},sg={};for(const x of L.trades||[]){if(!win(x.s,x.ph))continue;const sides=x.multi?['a','b','c']:['a','b'];for(const k of sides){const t=x[k];const ins=((x[k+'In']||{}).players||[]).map(id=>L.players[id]).filter(Boolean);const outs=sides.filter(o=>o!==k).flatMap(o=>((x[o+'In']||{}).players||[])).map(id=>L.players[id]).filter(p=>p&&(!x.multi||(p.exT&&p.exT.tid===t)));
      const o=tr[t]=tr[t]||{n:0,net:0,pin:0,pout:0};o.n++;o.net+=ins.reduce((a,p)=>Math.max(a,p.ovr),45)-outs.reduce((a,p)=>Math.max(a,p.ovr),45);o.nin=(o.nin||0)+ins.length;o.nout=(o.nout||0)+outs.length;o.pin+=((x[k+'In']||{}).picks||[]).length;o.pout+=sides.filter(q=>q!==k).reduce((a,q)=>a+(((x[q+'In']||{}).picks||[]).length),0)/(x.multi?2:1);}}

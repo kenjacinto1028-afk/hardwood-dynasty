@@ -7,8 +7,8 @@ const r = JSON.parse(run(`(()=>{const L=SL,o={};
  E.end=L.season;eraYear(L);o.k1=E.k;o.news=L.log[0].k==='era';o.tp1=E.tp;const tgt=ERA_KINDS[E.k].tp;
  for(let i=0;i<12;i++){E.end=L.season+99;eraYear(L);}o.tp12=E.tp;o.tgt=tgt;
  // same seed, same path
- const p1=[],p2=[];for(const P of [p1,p2]){const X={teams:L.teams,season:1,y0:0,log:[],logN:0};for(let s=1;s<60;s++){X.season=s;eraYear(X);P.push(X.era.k);}}o.same=p1.join()===p2.join();o.kinds=[...new Set(p1)];
- o.lens=(()=>{const X={teams:L.teams,season:1,y0:0,log:[],logN:0};for(let s=1;s<120;s++){X.season=s;eraYear(X);}const lg=X.era.log;return lg.slice(1).map((x,i)=>x.s-lg[i].s);})();
+ const p1=[],p2=[];for(const P of [p1,p2]){const X={teams:L.teams,players:L.players,season:1,y0:0,log:[],logN:0};for(let s=1;s<60;s++){X.season=s;eraYear(X);P.push(X.era.k);}}o.same=p1.join()===p2.join();o.kinds=[...new Set(p1)];
+ o.lens=(()=>{const X={teams:L.teams,players:L.players,season:1,y0:0,log:[],logN:0};for(let s=1;s<120;s++){X.season=s;eraYear(X);}const lg=X.era.log;return lg.slice(1).map((x,i)=>x.s-lg[i].s);})();
  // value: shooter up, big down in a three-point era
  E.k='three';E.tp=1.2;const sh={tp:80,pst:30,fin:50},big={tp:30,pst:75,fin:75};o.vSh=eraValK(L,sh);o.vBig=eraValK(L,big);
  E.tp=0.85;o.vSh2=eraValK(L,sh);o.vBig2=eraValK(L,big);

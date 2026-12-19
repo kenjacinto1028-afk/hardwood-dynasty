@@ -1081,3 +1081,6 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 - Stars 80+ get a wishlist each summer (about 40% of them): 1-3 types + up to 5 names, only gettable players (not stars, affordable, salary match, coach fit); friends first, "keep him" for a friend on an ending deal.
 - Effects: team values a wished player up to +15%, goes after him in about 30-50% of lists, FA pull, re-sign +15%, mood part + small trade-request nudge.
 - Test: `node tools/w1-check.js [snap] [seasons]` follows 7-8 stars. Result in the PR.
+
+## Dec 19 2026: W1 10-season test
+- [x] New test tool `tools/w1-run.js` (fast mode, counts every trade once, fixes the "none" trade log) + `tools/w1-report.js`. Results `claude/w1-test.md` (+ seed logs). ~1 wish granted a season, ~3 misses; no effect on trades/payroll. 3 bugs found (double build, stale lists, easy misses), not fixed yet.

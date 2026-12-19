@@ -21,7 +21,7 @@ Raw reports: `claude/w1-tune-test-seed*.txt`.
 | Trades a season, on vs off (seeds 21 / 7) | 62 vs 65 / 64 vs 60 | 67 vs 65 / 60 vs 60 |
 | Avg payroll, on vs off | 210 vs 210 / 213 vs 210 | 210 vs 210 / 210 vs 210 |
 
-- Misses now: mostly a wished player traded to another team after his team called (49%), then a "keep him" friend leaving (40%). Lost races between two wishing teams: 2 in 40 seasons.
+- Misses now: mostly a wished player traded to another team after his team called (55%), then a "keep him" friend leaving (39%). Lost races between two wishing teams: 2 in 40 seasons.
 - Grants: mostly trades (47), free agency 11.
 - Direct wish calls rarely become trades themselves (about 1-4 deals in 10 seasons): the normal salary / value / roster rules block most. No rules were loosened.
 - Seeds differ a lot (seed 11: 7 grants, 21 misses, 12 of them "keep him" friends leaving).

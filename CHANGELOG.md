@@ -2,6 +2,13 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Contract value in trades: CV (Dec 19 2026)
+
+- Bargain deals now count +9% up to +20% in trades (more the bigger the gap), overpaid deals -9% down to -20%. A 1-year deal counts 70%. The owning team feels it too (keeps a bargain, happy to move a bad deal).
+- Contenders pay more for a good player (72+, 29 or under) on a 3+ year deal: +8% base, star and win-now GMs up to +20%.
+- New: salary filler. In the 3 weeks before the deadline, contenders give up mid-size deals ($6-25M, 2 years or less, outside their top 7) more easily to match salary.
+- C1-C4, C6-C8 skipped: already in the game (expiring-room wish list, cheap rookie deals, rental / walk risk, dump picks, tax-aware money weight, offseason value refresh, Bargain / Overpaid tags). 8-season NBA test: trades 65 -> 60 a season, payroll and tax about the same. `CV.on = false` turns it off.
+
 ## Color themes (Dec 19 2026)
 
 - Settings > Look: 6 color themes (Hardwood, Midnight, Royal, Crimson, Ocean, Graphite), each with its own light and dark version, plus Light / Dark / Match device. Saved per browser; the game plays the same. Checkboxes and sliders follow the theme color. Cache v62.

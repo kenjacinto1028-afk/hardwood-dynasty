@@ -3,4 +3,4 @@
 - [x] Bargain up to +20%, overpaid up to -20% (scaled, both sides)
 - [x] Contender long-control bonus +8% to +20% by GM type / status
 - [x] C5 salary filler near the deadline (payTV, ctlK, fillerK, CV in src/league.js)
-- [ ] Balance test vs base (NBA 30, 8 seasons) + commit + PR update
+- [x] Balance test vs base (NBA 30, 8 seasons): trades 65 -> 60, payroll same; commit + PR update

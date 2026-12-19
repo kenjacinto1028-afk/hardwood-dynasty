@@ -13,6 +13,15 @@ Teams feel pressure to trade for them and may overpay a bit; the star gets a bit
   - Archetypes come from his type: e.g. Heliocentric engine -> 3pt sniper / Rim protector; Dominant big -> Stretch big / 3-and-D wing;
     Point god -> Lob threat / 3-and-D wing.
   - Named players: mostly good role players (OVR 65-82) of those archetypes, plus friends and former teammates. Rarely another superstar.
+- **Realistic picks (Kenneth Dec 19):** a name only makes the list if his team could actually get him. Each candidate gets a
+  "gettable" score and only the top ones are kept:
+  - Not a star: no 80+ players, never a franchise icon or cornerstone (no Wemby / AD as "the lob threat").
+  - Affordable: his trade value fits inside what the team can offer (its tradeable players + picks), and his salary can be matched
+    under the cap rules (or fits cap space / an exception in FA).
+  - Available-ish: his team would sell (rebuilding, on the block, expiring, or surplus at his spot); untouchables are skipped.
+  - Fits: works with the coach's system and the team's needs (G9 fit), and doesn't block a player the team is building around.
+  - Contract: no huge long deal the team can't carry; expiring or fair deals score higher.
+  - If nobody passes, the list is just archetypes (no names), or no wishlist that year.
 - Strength 1-3 (mild / wants / pushing), from his win drive and ego. Higher = bigger effects below.
 
 ## 2. Effects (all small, capped)
@@ -37,7 +46,7 @@ Teams feel pressure to trade for them and may overpay a bit; the star gets a bit
 ## 5. Build plan
 | # | Part | Model |
 |---|---|---|
-| W1.1 | Wishlist creation (who, archetypes, names, strength) + save data | Sonnet |
+| W1.1 | Wishlist creation (who, archetypes, names, strength) + "gettable" filter (assets, salary match, availability, coach fit, contract) + save data | Sonnet (Opus review of the filter) |
 | W1.2 | AI trade + FA value boost, "try for wish" chance by GM type | Sonnet (Opus review of the balance) |
 | W1.3 | Morale: granted / missed events, small link to trade requests | Sonnet |
 | W1.4 | UI: player page panel, tags, your-star meeting line | Sonnet |

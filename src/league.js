@@ -1007,11 +1007,13 @@ function computeModes(L, label) {
   if (pre) for (const t of L.teams) { if (t.id === L.user) continue; const low0 = t.status === 'rebuild' || t.status === 'tank'; t.lowRun = low0 ? (t.lowRun || 0) + 1 : 0; if (!t.lowRun) t.ycExt = null;
     // D4: a rebuild whose young core is clearly improving gets one more season before the fatigue rule (3 low seasons) kicks in
     const yc = ycGrowth(L, t);
-    if (low0 && t.lowRun === 3 && !t.ycExt && yc.n >= 3 && yc.shared >= 2 && yc.g >= DRT.ycGain) { t.lowRun = 2; t.ycExt = L.season; if (!(t.plan && t.plan.until >= L.season)) t.plan = { k: 'rebuild', until: L.season, firm: 1 }; DRT_CNT.ycExt++; }
+    if (low0 && t.lowRun === 3 && !t.ycExt && (t.missRun || 0) < DRT.call && yc.n >= 3 && yc.shared >= 2 && yc.g >= DRT.ycGain) { t.lowRun = 2; t.ycExt = L.season; if (!(t.plan && t.plan.until >= L.season)) t.plan = { k: 'rebuild', until: L.season, firm: 1 }; DRT_CNT.ycExt++; }
     if (t.lowRun >= 4 && !(t.newGM >= L.season - 2)) gmReset(L, t);
     // D1: stuck in the middle. DRT.call+ playoff misses in a row without a real rebuild: the owner forces a choice (rebuild or buy); DRT.fire+ and the GM is replaced
     else if (!low0 && (t.missRun || 0) >= DRT.fire && !(t.newGM >= L.season - 2) && t.ownerCall != null) { gmReset(L, t); DRT_CNT.midFire++; }
     else if (!low0 && (t.missRun || 0) >= DRT.call && !(t.newGM >= L.season - 1) && !(t.ownerCall >= L.season - 2)) t.ownerCall = L.season;
+    // D5 tune: a rebuild that has missed the playoffs DRT.lowCall+ years in a row ends: the owner wants to win now (no tank, no plan)
+    else if (low0 && (t.missRun || 0) >= DRT.lowCall && !(t.newGM >= L.season - 1) && !(t.ownerCall >= L.season - 2)) { t.ownerCall = L.season; t.plan = null; }
   }
   const order = L.teams.map(t => t.id).sort((a, b) => score[b] - score[a]);
   const B = k => Math.round(n * k / 30);                // band edges on the 30-team scale
@@ -1054,7 +1056,8 @@ function computeModes(L, label) {
     if (m === 'tank' && t.owner && t.owner.trust != null && t.owner.trust < 25) m = 'rebuild';   // an owner on the edge won't sit through a tank
     if (m === 'tank' && t.market === 3 && t.tankedS === L.season - 1) m = 'rebuild';                                // big markets tank one season at most
     if (m === 'tank' && (t.lowRun || 0) >= 3 && t.id !== L.user) m = 'rebuild';   // v26.5 review: no tanking in a 4th straight low season
-    if (pre && t.ownerCall === L.season && t.id !== L.user && m !== 'rebuild' && m !== 'tank') {   // D1: the owner's call
+    if (pre && t.ownerCall === L.season && t.id !== L.user && (prev === 'rebuild' || prev === 'tank')) { m = b <= 2 ? 'push' : 'hopeful'; t.ownerCallK = 'win'; DRT_CNT.call_win++; t.plan = null; logNews(L, `${t.city} ${t.name}: after ${t.missRun} straight seasons out of the playoffs, the owner ends the rebuild and wants to win now`, tid, 'league', 'status'); }   // D5 tune
+    else if (pre && t.ownerCall === L.season && t.id !== L.user && m !== 'rebuild' && m !== 'tank') {   // D1: the owner's call
       const k = young >= 2 || age5 >= 28 || r > B(16) ? 'rebuild' : 'push'; m = k; t.ownerCallK = k; DRT_CNT['call_' + k]++;
       if (k === 'rebuild') t.plan = { k: 'rebuild', until: L.season + 1, firm: 1 };
       logNews(L, k === 'rebuild' ? `${t.city} ${t.name}: after ${t.missRun} straight seasons out of the playoffs, the owner orders a full rebuild` : `${t.city} ${t.name}: after ${t.missRun} straight seasons out of the playoffs, the owner tells the front office to buy and win now`, tid, 'league', 'status');
@@ -10421,8 +10424,8 @@ function blendStatus(L, t, c) {
 const RISE_CNT = {};   // test counter: rolls by reason
 // D1-D4 (Dec 19 2026): long playoff droughts. call / fire: playoff misses in a row (not rebuilding) before the owner's call / a new GM;
 // starAge / starOvr: young star a rebuilder keeps (D2); ycGain: average OVR gain a season of the young core that buys one more rebuild season (D4)
-const DRT = { call: 5, fire: 8, starAge: 26, starOvr: 76, ycGain: 3 };
-const DRT_CNT = { call_rebuild: 0, call_push: 0, midFire: 0, gmPlan: 0, ycExt: 0 };   // test counters
+const DRT = { call: 5, fire: 8, lowCall: 7, starAge: 26, starOvr: 76, ycGain: 3 };
+const DRT_CNT = { call_win: 0, call_rebuild: 0, call_push: 0, midFire: 0, gmPlan: 0, ycExt: 0 };   // test counters
 // D4: the young core (24 or under, prospect or 65+) and how much it improved since last preseason (players on the team both times)
 function ycGrowth(L, t) {
   const ys = rosterOf(L, t).filter(p => p.age <= 24 && ((p.scout || 0) >= 70 || p.ovr >= 65)), prev = t.ycSnap || {}, d = [];
@@ -10437,7 +10440,7 @@ function gmReset(L, t) {
   const fo = gmTypeFill({ style: x < 0.2 ? 'picks' : x < 0.6 ? 'neutral' : 'win', belief: r1(0.5 + v * 0.5), pat: Math.round(15 + u * 35), amb: Math.round(55 + v * 35) }, u, x);
   if (t.gm) gmLeave(L, t, t.gm, 'fired');   // v27 S2: a person loses his job (news: st.newGM below)
   gmTakeOver(L, t, genGM(L, { fo }), L.season); t.fo = fo;
-  t.plan = { k: 'rebuild', until: L.season + 1, firm: 1 }; t.newGM = L.season; t.lowRun = 0; t.ycExt = null; t.ownerCall = null; RISE_CNT.newGM = (RISE_CNT.newGM || 0) + 1;
+  t.plan = { k: 'rebuild', until: L.season + 1, firm: 1 }; t.newGM = L.season; t.lowRun = 1; t.ycExt = null; t.ownerCall = null; RISE_CNT.newGM = (RISE_CNT.newGM || 0) + 1;
   const vv = { team: `${t.city} ${t.name}`, abbr: t.abbr, n };
   logNews(L, flL(L, mid ? 'st.newGMmid' : 'st.newGM', vv), t.id, 'league', 'status');
   addPost(L, 'newGM', 'nat', 'calm', vv, { tid: t.id, size: 1.3 }); addPost(L, 'newGM', 'fan', 'happy', vv, { tid: t.id, size: 0.8 });
@@ -11092,7 +11095,7 @@ function gmTakeOver(L, t, gm, from, why) {
   gmFill(L, gm, null); gm.since = from; gm.to = null; const ls = gm.stints[gm.stints.length - 1]; if (ls && ls.to == null) ls.to = L.season; gm.stints.push({ tid: t.id, from, to: null });
   t.gm = gm; t.fo = gm.fo; t.newGM = L.season; GM_CNT.hired++;
   t.plan = t.id !== L.user && (t.status === 'rebuild' || t.status === 'tank') ? { k: 'rebuild', until: from + 1, firm: 1 } : null;   // D3: a new GM of a rebuilding team gets 2 seasons to finish it
-  if (t.plan) { t.lowRun = 0; t.ycExt = null; DRT_CNT.gmPlan++; }
+  if (t.plan) DRT_CNT.gmPlan++;   // D5 tune: the low-season count carries over (a reset let rebuilds run forever)
   if (TE.on) gmRelReset(L, t.id);   // TE: a new GM starts fresh
   if (why) logNews(L, flL(L, 'gm.hired', { abbr: t.abbr, team: `${t.city} ${t.name}`, name: gm.name }), t.id, 'league');
 }

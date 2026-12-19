@@ -1075,3 +1075,19 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 ## Nov 24 2026: fix flaky My Career tests (Sonnet)
 - Cause: tests, not game code. `tools/career-biz.js` let the agent-counter step remove its own shoe offer (a walk-away is by design), so the next step found no shoe offer. It now makes a fresh one if none. `tools/career-draft-check.js` allowed only 12 spots between real pick and mock; seed 4 lands 13 above, so tolerance is 15.
 - Both tools ALL PASS. No game or installer files touched.
+
+## Dec 19 2026: W1 star wishlists design (Opus)
+- Built (Sonnet). Design `claude/w1-wishlists.md`. Code: `league.js` (WL, wlBuild, wlTick, wlGettable, wlValueK, wlWants, wlAppeal), `app.js` (wishPanel, help text), cache v62.
+- Stars 80+ get a wishlist each summer (about 40% of them): 1-3 types + up to 5 names, only gettable players (not stars, affordable, salary match, coach fit); friends first, "keep him" for a friend on an ending deal.
+- Effects: team values a wished player up to +15%, goes after him in about 30-50% of lists, FA pull, re-sign +15%, mood part + small trade-request nudge.
+- Test: `node tools/w1-check.js [snap] [seasons]` follows 7-8 stars. Result in the PR.
+
+## Dec 19 2026: W1 10-season test
+- [x] New test tool `tools/w1-run.js` (fast mode, counts every trade once, fixes the "none" trade log) + `tools/w1-report.js`. Results `claude/w1-test.md` (+ seed logs). ~1 wish granted a season, ~3 misses; no effect on trades/payroll. 3 bugs found (double build, stale lists, easy misses), not fixed yet.
+
+## Dec 19 2026: W1 wishlist bug fixes (Kenneth)
+- [x] Lists made twice a season: free agency + mid-season (halfway, before the 70% deadline); can change each time (30% keep a cleaned list). Fixes the double build.
+- [x] Lists cleaned at each build and weekly: retired players, new 80+ stars, "keep him" friends who left drop off.
+- [x] A "went elsewhere" miss counts only if his team was chasing the player (go), could still get him (checked weekly), and he was available (FA, seller team, or on the block). Friends no longer count automatically.
+- [x] Share tuned toward 50-70% of stars (pStar 0.4, pSuper 0.6). Cache v63. Test results below.
+- [x] Test (2 seeds x 10 seasons, on vs off): 55-56% of stars have a list, 0 stale names, ~1-1.6 grants and ~2.3 misses a season, trades/payroll unchanged. `claude/w1-fix-test.md`. A miss is cancelled if he gets the player later that season.

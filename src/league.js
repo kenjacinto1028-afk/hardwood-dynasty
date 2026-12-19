@@ -2559,6 +2559,7 @@ function tradeGrades(L, a, b, aGive, bGive) {
 }
 function executeTrade(L, tr) {
   const { a, b, aGive, bGive } = tr;
+  let achQ = null; if (L.me && L.user != null && (a === L.user || b === L.user)) { const q = (a === L.user ? aGive : bGive).players.map(id => L.players[id]).find(p => p && shopMode(p) === 'quiet'); achQ = q ? q.name : null; }   // T1
   const csU = CSAY.on ? csTradePre(L, a, b, aGive, bGive) : null;   // G4
   let grades = null; try { grades = tradeGrades(L, a, b, aGive, bGive); } catch (err) { grades = null; }
   let mvP = null; try { mvP = mvTradePre(L, [{ tid: a, ins: bGive.players, outs: aGive.players, inPicks: bGive.picks.length, wk: tr.wkA || (tr.dump ? 'dump' : null) }, { tid: b, ins: aGive.players, outs: bGive.players, inPicks: aGive.picks.length, wk: tr.wkB || (tr.dump ? 'absorb' : null) }]); } catch (err) { }   // v30c #5
@@ -2602,6 +2603,7 @@ function executeTrade(L, tr) {
   if (tr.exp || tr.dump || tr.clear) rec.wk = tr.exp ? 'expiring' : tr.clear ? 'clear' : 'dump';   // v36e: 'clear' = hard-cap clear room (capClear)   // v32e: reason key for reports
   try { if (mvP) mvTradePost(L, mvP, rec); } catch (err) { }   // v30c #5
   L.trades.unshift(rec); if (L.trades.length > 200) L.trades.length = 200;
+  try { achTrade(L, tr, rec, tpP, achQ); } catch (e) { }   // T1
   if (TE.on) { gmRelAdd(L, a, b); if (L.tmk) for (const m of L.tmk.list) if (m.st === 'open' && (aGive.players.includes(m.pid) || bGive.players.includes(m.pid))) mkClose(L, m, 'sold'); }   // TE: GM relationship +1; a sold player's market is settled
   const nsh = (() => { try { const d = tr.drv && tr.rsn && tr.rsn[tr.drv.tid] != null ? tr.drv.tid : tr.rsn ? [tr.a, tr.b].find(t => tr.rsn[t]) : null; if (d == null) return ''; const c = tr.rsn[d].replace(/, (saved|added|got) .*$/, '').replace(/\.$/, ''); return TE.on ? `${c.length > 90 ? c.slice(0, 87) + '...' : c}. ` : ''; } catch (e) { return ''; } })();   // TE: the team's own short reason leads the news line
   logNews(L, nsh + flL(L, 'news.trade', { a: L.teams[a].abbr, b: L.teams[b].abbr, aGets: rec.aGets, bGets: rec.bGets, grades: grades ? ` (grades: ${L.teams[a].abbr} ${grades.a}, ${L.teams[b].abbr} ${grades.b})` : '' }), a, 'trade');
@@ -5514,9 +5516,52 @@ function gmAch251(L, t) {
   if (prev && prev.s === S - 1 && lastS && lastS.standings && !/Missed|play-in/.test(po)) { const worst = lastS.standings.slice().sort((a, b) => a.w / Math.max(1, a.w + a.l) - b.w / Math.max(1, b.w + b.l))[0]; if (worst && worst.tid === t.id) unlock(L, 'worst2po'); }
   if (prev && prev.s === S - 1 && prev.trust != null && prev.trust < 35 && /semis|conference finals|Finals|Champion/.test(po)) unlock(L, 'hotseat');
 }
+// T1 (Dec 18 2026): 15 GM achievements for the Dec 17+ systems. Display only: they write L.me.ach and the timeline, never the sim.
+Object.assign(ACH, {
+  bluff: 'Called his bluff: caught an agent bluffing in contract talks', counter: 'Meet in the middle: closed a trade on the other GM\'s counter',
+  quietsale: 'Kept it quiet: traded a player you shopped quietly before word leaked', starhunt: 'Star hunter: traded for a 78+ player',
+  fineprint: 'Fine print: a trade with a pick swap or a protected first-round pick', tpe: 'Exception artist: took in a player with a trade exception',
+  draftdeal: 'Draft night dealer: made a trade on draft night', smartmoney: 'Smart money: 2 A-grade signings or re-signings in one offseason',
+  samepage: 'Same page: your head coach\'s trust at 85+ at season end', blurtitle: 'Trust your scouts: a title in Blurry ratings mode',
+  ageless: 'Ageless: a 34-year-old on your team rated 75+', machine: 'Front office machine: playoffs with 5+ automation switches on',
+  elitestaff: 'Best in the business: trainer, medical director and area scouts all better than the league average', ownerfan: 'Owner\'s favorite: +8 owner trust from big moves in one season',
+  hired: 'Hired away: took another team\'s GM job while you still had one'
+});
+const ACH_T1 = ['bluff', 'counter', 'quietsale', 'starhunt', 'fineprint', 'tpe', 'draftdeal', 'smartmoney', 'samepage', 'blurtitle', 'ageless', 'machine', 'elitestaff', 'ownerfan', 'hired'];
+function achOK(L) { return !!(L && L.me && L.mode === 'team' && L.user != null && !L.auto && !L.jobless); }
+function achU(L, k, txt) { try { if (achOK(L)) unlock(L, k, txt); } catch (e) { } }
+const autoCount = L => [L.autoFill, L.autoTrain, L.callFilter, L.pauseOffers, L.autoLineup, L.autoDraft, L.faList, L.digest, L.autoRs].filter(Boolean).length;
+// a trade you made: called from executeTrade after the record is saved (q = a quietly shopped player of yours was in it)
+function achTrade(L, tr, rec, tpP, q) {
+  const u = L.user; if (!achOK(L) || (tr.a !== u && tr.b !== u)) return;
+  const mine = tr.a === u ? tr.aGive : tr.bGive, theirs = tr.a === u ? tr.bGive : tr.aGive;
+  if (mine.ctr || theirs.ctr) achU(L, 'counter');
+  if (q) achU(L, 'quietsale', `Kept it quiet: ${q}`);
+  const star = theirs.players.map(id => L.players[id]).find(p => p && p.ovr >= 78); if (star) achU(L, 'starhunt', `Star hunter: traded for ${star.name}`);
+  if ([mine, theirs].some(g => (g.swaps || []).length || Object.values(g.prot || {}).some(Boolean))) achU(L, 'fineprint');
+  if (tpP && tpP.some(x => x.tid === u && x.use)) achU(L, 'tpe');
+  if (rec.when === 'Draft' || L.phase === 'off-draft') achU(L, 'draftdeal');
+}
+// a graded signing or re-signing of yours (mvSignPost)
+function achSign(L, tid, g) {
+  if (!achOK(L) || tid !== L.user || !/^A/.test(g || '')) return;
+  const m = L.me.agr && L.me.agr.s === L.season ? L.me.agr : (L.me.agr = { s: L.season, n: 0 }); m.n++;
+  if (m.n >= 2) achU(L, 'smartmoney');
+}
+// season end (gmMilestones)
+function gmAchT1(L, t) {
+  const po = poResult(L, t.id);
+  if (typeof csOk === 'function' && csOk(L) && t.coach.say && t.coach.say.v >= 85) unlock(L, 'samepage');
+  if (L.blur && po === 'Champion') unlock(L, 'blurtitle');
+  const old = rosterOf(L, t).find(p => p.age >= 34 && p.ovr >= 75); if (old) unlock(L, 'ageless', `Ageless: ${old.name}, ${old.age}, rated ${old.ovr}`);
+  if (!/Missed|play-in/.test(po) && autoCount(L) >= 5) unlock(L, 'machine');
+  if (STAFF.on && t.trn && t.med && staffQ(t, 'trn') > 0 && staffQ(t, 'med') > 0 && ascQ(L, t.id) > 0) unlock(L, 'elitestaff');
+  const mv = t.owner && t.owner.mv; if (mv && mv.s === L.season && mv.sum >= 8) unlock(L, 'ownerfan');
+}
 function gmMilestones(L, t) {
   try { gmAchExtra(L, t); } catch (e) { }
   try { gmAch251(L, t); } catch (e) { }
+  try { gmAchT1(L, t); } catch (e) { }
   const po = poResult(L, t.id), me = L.me, prev = me.hist.filter(h => h.tid === t.id).slice(-1)[0];
   if (!/Missed|play-in/.test(po)) unlock(L, 'po');
   if (/conference finals|Finals|Champion/.test(po)) unlock(L, 'cf');
@@ -5669,7 +5714,7 @@ function gmSwitch(L, tid) {
   L.user = null; L.gmOffers = [];
   takeJob(L, tid);
   addTimeline(L, `Left the ${t0.city} ${t0.name} for the ${L.teams[tid].city} ${L.teams[tid].name}`, 'job');
-  GMC_CNT.moved++;
+  GMC_CNT.moved++; achU(L, 'hired');
   return null;
 }
 function gmStay(L) { if ((L.gmOffers || []).length) { logNews(L, `You turned down ${L.gmOffers.map(o => L.teams[o.tid].abbr).join(' and ')} to stay with ${L.teams[L.user].abbr}`, L.user, 'league'); if (typeof ownerReact === 'function') ownerReact(L, L.teams[L.user], 2, 'stay', 'likes that you turned down other teams to stay'); } L.gmOffers = []; }
@@ -7651,7 +7696,7 @@ function callBluff(L, pid) {
   const sd = (p ? p.id : 0) * 7 + (tk ? tk.r || 0 : 0);
   if (!bl || tk.walk) return { ok: false, msg: fl('talk.noBluff', {}, sd) };
   const a = agentOf(L, p), an = a ? a.name : 'His agent'; tk.bl = null; let msg;
-  if (!bl.real) { tk.gap = 0; tk.pat -= 10; agBump(L, a, 'bluff', -2, pid); msg = fl('talk.bluffNo', { agent: an }, sd); }
+  if (!bl.real) { tk.gap = 0; tk.pat -= 10; agBump(L, a, 'bluff', -2, pid); msg = fl('talk.bluffNo', { agent: an }, sd); achU(L, 'bluff'); }
   else { tk.pat -= 25; const MX = r1(maxForTeam(L, p, L.user)); if (p.ask < MX) { p.ask = Math.min(MX, r1(p.ask * 1.03)); capAsk(L, p); } agBump(L, a, 'bluffWrong', -3, pid); msg = fl('talk.bluffReal', { agent: an }, sd); }
   if (tk.pat <= 0) return { ok: true, real: bl.real, walked: true, msg: msg + ' ' + tkWalk(L, p, tk), talk: tkView(tk, null, null, a) };
   const v = talkState(L, p, tk.ty, p.faTalk && p.faTalk.yrs);
@@ -12236,7 +12281,7 @@ function mvSignPost(L, p, tid, pre, amt, yrs) {
   if (!pre) return;
   const wu = [mvWU(L, tid, 'sign', pre.why, pre.s0, pre.type === 're-sign' ? null : mvSnap(L, tid), false)];
   const e = mvRec(L, { kind: pre.type === 're-sign' ? 'resign' : 'sign', tids: [tid], pid: p.id, name: p.name, amt, yrs, wu });
-  if (pre.gr) { e.gr = pre.gr.g; e.grw = pre.gr.why; e.grs = pre.gr.sc; const c = p.contracts && p.contracts[p.contracts.length - 1]; if (c && c.tid === tid) c.gr = pre.gr.g; try { ownerSignReact(L, p, tid, amt, pre.gr.g); } catch (e2) { } }   // G20; G22 owner reacts to a big signing
+  if (pre.gr) { e.gr = pre.gr.g; e.grw = pre.gr.why; e.grs = pre.gr.sc; const c = p.contracts && p.contracts[p.contracts.length - 1]; if (c && c.tid === tid) c.gr = pre.gr.g; try { ownerSignReact(L, p, tid, amt, pre.gr.g); } catch (e2) { } achSign(L, tid, pre.gr.g); }   // G20; G22 owner reacts to a big signing
 }
 // ===================== G20: free agency grades + first-day recap =====================
 // A media view of each signing and re-sign above the minimum: value for the money, length vs age, fit, the team's plan. AI decisions never read it.

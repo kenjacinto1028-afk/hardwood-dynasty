@@ -5,7 +5,13 @@ Old version notes, newest first (moved from README.md).
 ## Long team-building test + 50-season parity check: T1 + T2 (Dec 18 2026)
 
 - **Team building (25 seasons, fast mode):** the five GM types build in their own ways and none wins too much. One oddity: Wheeler-dealer GMs trade a bit less than Balanced ones. A fix is built but left off, because in 50-season runs it made the league a little less even. The game plays as before.
-- **Parity (50 seasons, fast mode, 16- and 30-team leagues):** titles spread across 12-22 teams, dynasties rise and fade, champions repeat about a quarter to a third of the time, and about half of the worst teams are back in the playoffs within 3 seasons. No tune needed. Cache v56.
+- **Parity (50 seasons, fast mode, 16- and 30-team leagues):** titles spread across 12-22 teams, dynasties rise and fade, champions repeat about a quarter to a third of the time, and about half of the worst teams are back in the playoffs within 3 seasons. No tune needed. Cache v57.
+
+## Tutorial, to-do and achievements for the new features: T1 (Dec 18 2026)
+
+- **What's new tour:** 15 cards covering every feature added since Dec 17. Opens once by itself for existing leagues; Settings > What's new opens it any time. The GM tour gets 3 new steps (trades and contracts; coach, owner and staff; automation); the coach tour mentions GM trust and new players gelling. How it works has a new "What's new (since Dec 17)" list.
+- **To-do:** meet your staff, pick automation (first season with a team), 3-year cap planner and Star watch before the deadline, GM job offers, staff re-signs, free agency day-1 recap, and an owner-unhappy item. Each ticks itself once opened. The owner goal bar shows this season's big-move trust.
+- **15 GM achievements:** Called his bluff, Meet in the middle, Kept it quiet, Star hunter, Fine print, Exception artist, Draft night dealer, Smart money, Same page, Trust your scouts, Ageless, Front office machine, Best in the business, Owner's favorite, Hired away. Display only: sim unchanged (f3-same fingerprint = main). Cache v56.
 
 ## League eras + Hall of Fame by era + season report: G13 + G12 (Dec 18 2026)
 

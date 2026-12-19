@@ -7,11 +7,19 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 - [x] G15 + G21 living storylines + All-Star snubs (`claude/g15-g21-stories.md`, cache v54)
 - [x] G13 league eras + Hall of Fame by era (`claude/g13-eras.md`, cache v55)
 - [x] G12 season-end front office report (`claude/g12-fo-report.md`, same PR)
-- [x] T1 long team-building test (fast mode) (`claude/t1-teambuild.md`; wheeler-dealer tune `T1X` built, off by default; cache v56)
+- [x] T1 long team-building test (fast mode) (`claude/t1-teambuild.md`; wheeler-dealer tune `T1X` built, off by default; cache v57)
 - [x] T2 50-season parity check (fast mode) (`claude/t2-parity.md`; no tune)
 
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
+
+## T1 Tutorial, to-do/goals and achievements for Dec 17+ features (Opus thread, Dec 18 2026)
+- [x] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth. Posted in the thread.
+- [x] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
+- [x] T1.3 To-do and goals: new to-do items (staff, cap planner, star watch, GM offers, re-sign rules, FA recap, owner reactions) + owner reactions on the goal bar. Done: app.js todoItems s1k s1l s3g s3h s6j s6k s6l t1a + seen flags in todoTick, goalTracker big-moves line.
+- [x] T1.4 Tutorial: GM + coach tour steps for new features, new "What's new" tour (Settings + How it works), How it works "What's new" list. Done: pb.js "new" tour (14 cards, auto once for existing leagues) + GM/coach steps; fx.js What's new button; app.js How it works list; cache v54.
+- [x] T1.5 Checks: node check (achievements unlock), f3-same = main, FAST autopilot run, browser test + desktop/phone screenshots. Done: t1-check 8/8, f3-same c6655a71 = main, FAST auto.js same as main (1 old roster fail), a/g17/g22/g18/a2 checks pass, browser-t1 ALL PASS (shots t1/1-6).
+- [x] T1.6 Pull main, cover any newly merged roadmap items, cache bump, CHANGELOG, PROGRESS, PR. Done: no roadmap items merged since PR 82; PR open.
 
 ## A3 + A9 Draft board autopilot + free agent shortlist (design `claude/a3-a9-draft-fa.md`)
 - [x] B.1 (Opus) Design: board check, sim-through rule, 2nd-round settle, director-read shortlist. Doc `claude/a3-a9-draft-fa.md`.
@@ -268,10 +276,10 @@ Targets: game opens in under 3 s on a phone; one NBA season sims in under 30 s. 
 - [ ] G12 (Sonnet, Haiku text) Season-end front office report
 
 ## T1 Long team-building test (last, after G1-G8 + H1)
-- [ ] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins).
-- [ ] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report).
-- [ ] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`.
-- [ ] T1.4 (Opus) Read results, tune types that act the same or break balance.
+- [x] T1.1 (Opus) Design: what to measure per team status, GM type, coach type (roster age, stars, depth, payroll, signings, trades bought / sold, grudges, wins). Posted in the thread.
+- [x] T1.2 (Sonnet) Build `tools/t1-teambuild.js` (20-30 season sim, per-type report). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.
+- [x] T1.3 (Sonnet) Run it, write `claude/t1-teambuild.md`. Done: app.js todoItems s1k s1l s3g s3h s6j s6k s6l t1a + seen flags in todoTick, goalTracker big-moves line.
+- [x] T1.4 (Opus) Read results, tune types that act the same or break balance. Done: pb.js "new" tour (14 cards, auto once for existing leagues) + GM/coach steps; fx.js What's new button; app.js How it works list; cache v54.
 - [ ] T1.5 (Sonnet -> Haiku review) Re-run, notes for Kenneth.
 
 ## T2 50-season parity check (very last, after T1)

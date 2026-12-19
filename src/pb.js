@@ -26,9 +26,11 @@ const PB = (function () {
 
   // ---------- guided tour ----------
   const TOUR_KEY = 'pbl-tour';   // GM and commissioner share the old key; other modes have their own
-  const keyOf = m => m === 'career' ? 'pbl-tour-career' : m === 'coach' ? 'pbl-tour-coach' : m === 'fantasy' ? 'pbl-tour-fantasy' : TOUR_KEY;
+  const keyOf = m => m === 'career' ? 'pbl-tour-career' : m === 'coach' ? 'pbl-tour-coach' : m === 'fantasy' ? 'pbl-tour-fantasy' : m === 'new' ? NEW_KEY : TOUR_KEY;
+  const NEW_KEY = 'pbl-tour-new-dec17';   // T1: "What's new" tour (features since Dec 17 2026); bump the key when it gets new steps
   const modeOf = () => { const L = window.PBL && window.PBL.L; return !L ? 'gm' : L.career ? 'career' : L.mode === 'coach' ? 'coach' : L.user != null ? 'gm' : 'commish'; };
   let tourMode = null;
+  let hadMain = null; try { hadMain = localStorage.getItem(TOUR_KEY); } catch (e) { }   // T1: the main tour was done before this visit
   const steps = (mode) => {
     mode = mode || modeOf();
     const common = [
@@ -39,6 +41,24 @@ const PB = (function () {
       { el: () => pick('#b-settings', '#b-more'), t: 'Settings', b: 'Sound, music, animation speed, difficulty, when the sim should stop, and this tour again.' }
     ];
     const pages = { el: () => pick('#p3-bnav', '#tabs'), t: 'Pages', b: 'Everything is grouped here. On a phone you can swipe left and right between pages.' };
+    // T1: "What's new" tour: every feature added since Dec 17 2026, grouped (franchise first; still readable in other modes)
+    if (mode === 'new') return [
+      { t: "What's new", b: 'A lot changed since Dec 17. This tour walks through all of it in 14 short cards. Every rule is also in How it works.' },
+      { el: () => pick('#b-back', '#simctl'), t: 'Faster and easier to use', b: 'Seasons sim about twice as fast and the app opens faster. Back and forward buttons, a compact Sim menu, one-line tables with sticky headers, filters and click-to-expand trades.' },
+      { el: () => pick('#simctl'), t: 'Live games feel alive', b: 'Hot and cold hands, tired legs, home crowds and clutch time. New plays (slip, flare, drag), alley-oops and step-backs. Timeouts open a huddle with tap-to-sub.' },
+      { t: 'Smarter AI GMs', b: 'Every AI GM has a type: Rebuilder, Win-now, Wheeler-dealer, Star chaser or Balanced. They hold grudges after bad trades. Standings > Front offices shows them all.' },
+      { el: () => pick('#tabs a[href="#trades"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'New trade engine', b: 'Teams trade from real needs and say why. GMs counter your offers (one click to accept), lose patience with lowballs and call you with a reason. Trades > Market has bidding wars.' },
+      { el: () => pick('#tabs a[href="#trades"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Stars, picks and shopping', b: 'Stars ask out and name teams they like. Protected picks, pick swaps and sign-and-trades. Shop a player quietly (3 teams, it can leak) or publicly. Every trade gets an A-F grade.' },
+      { el: () => pick('#tabs a[href="#fa"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Contract talks and agents', b: 'Agents haggle, counter and sometimes bluff: call it if you dare. Your relationship with each agent matters. Free agents favor teams where they would start.' },
+      { el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Money and the salary cap', b: 'The cap grows each year with league money and TV deals. Trade exceptions, rising or falling pay, contract-year raises. Salary cap tab: a 3-year cap planner with "what if" switches.' },
+      { el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Your coach has a say', b: 'Coach trust from 0 to 100. Moves that fit his system raise it; he asks for players and remembers. New players need about 15 games to gel ("New" tag on the roster).' },
+      { t: 'How players grow and age', b: 'Minutes, a starting role, system fit and summer league shape growth. Each player has an aging type (Athletic, Balanced, Shooter, Smart). Optional Blurry ratings: every number is your staff\'s estimate.' },
+      { el: () => pick('#b-settings', '#b-more'), t: 'Let your staff help', b: 'Settings > Automation (all optional): roster fill, training, lineup and minutes, trade call filter, smart sim stops, weekly digest, draft autopilot, free agent shortlist and re-sign rules.' },
+      { el: () => pick('#tabs a[href="#draft"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Draft and free agency', b: 'AI teams move up and down on draft night. Every signing gets an A-F grade, with a day-1 recap. The expansion draft now picks by team needs, with a reason per pick.' },
+      { el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Front office', b: 'Trainer, medical director and area scouts with ratings (Front office > Staff). Your owner reacts to big moves (Finances > Owner). Teams can call you for their GM job. Coach mode: trust with your GM both ways.' },
+      { el: () => pick('#todochip', '#tabs a[href="#myteam"]', '#tabs'), t: 'To-do, goals and achievements', b: 'New to-do items for staff, the cap planner, Star watch, job offers and free agency. The owner goal bar shows how he took your big moves. 15 new GM achievements: see Staff > Your GM profile.' },
+      { t: "That's everything", b: 'Open this tour again from Settings > What\'s new. Good luck!' }
+    ];
     if (mode === 'career') return [
       { t: 'Welcome to My Career', b: 'You are the player. Start as a draft prospect, make the calls in big games, get drafted, sign deals and chase the Hall of Fame. This tour shows the main parts.' },
       ...common,
@@ -55,9 +75,9 @@ const PB = (function () {
     if (mode === 'coach') return [
       { t: 'Welcome, Coach', b: 'You run the bench: lineup, minutes, playbook and live games. An AI general manager handles trades, signings and the draft. Keep winning or you get fired.' },
       ...common,
-      { el: () => pick('#tabs a[href="#cmjob"]', '#tabs a[data-v="cmjob"]', '#p3-bnav', '#tabs'), t: 'My job', b: 'The job security meter, your GM, the team plan and expected wins, offers from other teams and your coaching history.' },
+      { el: () => pick('#tabs a[href="#cmjob"]', '#tabs a[data-v="cmjob"]', '#p3-bnav', '#tabs'), t: 'My job', b: 'The job security meter, your GM, the team plan and expected wins, offers from other teams and your coaching history. You and your GM: trust goes both ways. Ask him to keep up to 3 players or to find a player type.' },
       { el: () => pick('#tabs a[href="#myteam"]', '#tabs a[data-v="myteam"]', '#tabs'), t: 'Lineup and minutes', b: 'Set starters, minutes, sliders and the playbook on My team. You can also coach live games and make calls on the fly.' },
-      { el: () => pick('#tabs a[href="#rmoves"]', '#tabs a[data-v="trades"]', '#tabs'), t: 'Roster moves', b: 'Trades, free agents and the draft are the GM\'s job. You can read them but not make them.' },
+      { el: () => pick('#tabs a[href="#rmoves"]', '#tabs a[data-v="trades"]', '#tabs'), t: 'Roster moves', b: 'Trades, free agents and the draft are the GM\'s job. You can read them but not make them. New arrivals need about 15 games to gel.' },
       pages, ...saves,
       { t: "You're ready", b: 'Press Sim day. If the GM warns you about your job, win more or you may be shown the door. Job offers come in the offseason.' }
     ];
@@ -78,9 +98,12 @@ const PB = (function () {
       { el: () => pick('#tabs a[href="#rmoves"], #tabs a[data-v="trades"], #tabs a[data-v="fa"], #tabs a[data-v="draft"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Roster moves', b: 'Trades, free agents and the draft. AI teams say yes or no and tell you what they would want instead.' },
       ...(mine ? [{ el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Roster tags', b: 'On My team › Roster, the Core, Shop and Untouchable buttons tag a player in one click. Core players are protected from coach targets. A player whose contract has expired can\'t be traded until he re-signs.' }] : []),
       ...(mine ? [{ el: () => pick('#tabs a[href="#fantasy"]', '#tabs a[data-v="fantasy"]', '#tabs'), t: 'Fantasy league', b: 'Under My team there is also a Fantasy league you can start any time in the regular season. It has its own short tour.' }] : []),
+      ...(mine ? [{ el: () => pick('#tabs a[href="#trades"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Trades and contracts', b: 'AI GMs counter your offers and call you with a reason. Shop a player quietly or publicly. Agents haggle and sometimes bluff. Trades > Market shows bidding wars and Star watch.' }] : []),
+      ...(mine ? [{ el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Coach, owner and staff', b: 'Your coach has a trust level and asks for players. Your owner reacts to big moves. Your trainer, medical director and scouts change growth, injuries and draft reads. Salary cap tab has a 3-year planner.' }] : []),
+      ...(mine ? [{ el: () => pick('#b-settings', '#b-more'), t: 'Let your staff help', b: 'Settings > Automation can fill the roster, run training and minutes, filter trade calls, send a weekly digest, draft and re-sign for you. All optional.' }] : []),
       { el: () => pick('#gsearch'), t: 'Search', b: 'Find any player, coach or team. Every underlined name opens its page.' },
       ...saves,
-      { t: "You're ready", b: 'Press Sim day to start. The "How it works" page explains every rule if you want the details. Good luck!' }
+      { t: "You're ready", b: 'Press Sim day to start. The "How it works" page explains every rule, and Settings > What\'s new walks through the newest features. Good luck!' }
     ];
   };
   let cur = -1;
@@ -114,6 +137,7 @@ const PB = (function () {
     const idle = () => { const m = document.getElementById('modal'); return cur < 0 && !(m && m.firstChild) && !document.getElementById('fx-modal')?.firstChild; };
     // Fantasy: the first time its page opens
     if (P.ui && P.ui.view === 'fantasy') { let f = null; try { f = localStorage.getItem(keyOf('fantasy')); } catch (e) { } if (!f) { setTimeout(() => { if (idle() && P.ui.view === 'fantasy') tour(false, 'fantasy'); }, 700); return; } }
+    if ((L.season !== 1 || (L.day || 0) > 0) && L.mode === 'team' && L.user != null && !L.career) { let sn = null, sm = null; try { sn = localStorage.getItem(NEW_KEY); sm = localStorage.getItem(keyOf(modeOf())); } catch (e) { } if (!sn && sm && hadMain) { setTimeout(() => { if (idle()) tour(false, 'new'); }, 900); return; } }   // T1: existing leagues get the What's new tour once
     if (L.season !== 1 || (L.day || 0) > 0 || L.phase !== 'regular') return;
     const mode = modeOf(); let seen = null; try { seen = localStorage.getItem(keyOf(mode)); } catch (e) { } if (seen) return;
     setTimeout(() => { if (idle()) tour(false, mode); }, 900);

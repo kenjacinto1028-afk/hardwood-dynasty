@@ -2,6 +2,12 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Tutorial covers storylines, eras and the season report: T2 (Dec 19 2026)
+
+- What's new tour: 2 more cards (Stories, eras and history; Season report), 17 in all. It shows once more for players who saw the old one. How it works list updated.
+- To-do: "Read your season report" in the offseason (shows your front office grade and rank; ticks itself once opened).
+- 2 more GM achievements: Front office of the year (league's best front office grade) and Built for any era (titles in two league eras). Sim unchanged (f3-same = main). Cache v59.
+
 ## Longer primes + Acuff and Knueppel reworks (Dec 19 2026)
 
 - **Longer primes:** "Early peak" careers are now rare (12% of new players, was 36-38%). Nobody's athleticism starts to fade before 27 or his skills before 29, whatever his aging type. The league's rating balance now leaves 25-29 year olds mostly alone (20% of the pull, was 50-100%) and puts more of it on 30-32 year olds. 6-season NBA tests, 2 seeds: 25-29 year olds went from -0.5 OVR a year to +0.1; 30+ still decline as before. Sudden "bad summer" drops are unchanged.

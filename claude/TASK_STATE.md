@@ -13,6 +13,10 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## T2 Tutorial coverage for G15/G21/G13/G12 (Opus thread, Dec 19 2026)
+- [x] T2.1 Tour cards + How it works + season report to-do + foyear/twoeras achievements. Done: pb.js, app.js, league.js; t1-check 10/10, browser-t1 ALL PASS, f3-same = main, cache v59.
+- [ ] T2.2 After the long team-building test + 50-season parity check merge: check if they add anything players see.
+
 ## Progression fixes (Dec 19 thread "Report player progression")
 - [x] P1 Acuff volume scorer + Knueppel shooter (`src/nba-setup.js` NBA_SET + NBA_POT)
 - [x] P2 Longer primes (`src/engine.js` PRIME, pickTraj, regStartOf/athStartOf; `src/league.js` LG_GRAV.primeK, NBA_BAL prime/vetK)

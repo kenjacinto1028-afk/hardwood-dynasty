@@ -1077,4 +1077,7 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 - Both tools ALL PASS. No game or installer files touched.
 
 ## Dec 19 2026: W1 star wishlists design (Opus)
-- Not in the game yet. Design written: `claude/w1-wishlists.md`. Waiting for Kenneth's OK before building.
+- Built (Sonnet). Design `claude/w1-wishlists.md`. Code: `league.js` (WL, wlBuild, wlTick, wlGettable, wlValueK, wlWants, wlAppeal), `app.js` (wishPanel, help text), cache v62.
+- Stars 80+ get a wishlist each summer (about 40% of them): 1-3 types + up to 5 names, only gettable players (not stars, affordable, salary match, coach fit); friends first, "keep him" for a friend on an ending deal.
+- Effects: team values a wished player up to +15%, goes after him in about 30-50% of lists, FA pull, re-sign +15%, mood part + small trade-request nudge.
+- Test: `node tools/w1-check.js [snap] [seasons]` follows 7-8 stars. Result in the PR.

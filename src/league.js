@@ -1004,7 +1004,17 @@ function computeModes(L, label) {
   const score = L.teams.map((t, i) => gp[i] >= 8 ? (live ? 0.4 * st[i] + 0.5 * (0.5 * wp[i] + 0.5 * pd[i]) + 0.1 * rf[i] : 0.45 * st[i] + 0.55 * (0.5 * wp[i] + 0.5 * pd[i])) : st[i]);
   const holdMap = {};
   // v26.5 review: rebuild fatigue. lowRun = seasons in a row that ended Rebuilding / Tanking. 3+: no more tanking, the plan stops holding and buying gets likelier; 4+: the owner fires the GM (new front office)
-  if (pre) for (const t of L.teams) { if (t.id === L.user) continue; t.lowRun = t.status === 'rebuild' || t.status === 'tank' ? (t.lowRun || 0) + 1 : 0; if (t.lowRun >= 4 && !(t.newGM >= L.season - 2)) gmReset(L, t); }
+  if (pre) for (const t of L.teams) { if (t.id === L.user) continue; const low0 = t.status === 'rebuild' || t.status === 'tank'; t.lowRun = low0 ? (t.lowRun || 0) + 1 : 0; if (!t.lowRun) t.ycExt = null;
+    // D4: a rebuild whose young core is clearly improving gets one more season before the fatigue rule (3 low seasons) kicks in
+    const yc = ycGrowth(L, t);
+    if (low0 && t.lowRun === 3 && !t.ycExt && (t.missRun || 0) < DRT.call && yc.n >= 3 && yc.shared >= 2 && yc.g >= DRT.ycGain) { t.lowRun = 2; t.ycExt = L.season; if (!(t.plan && t.plan.until >= L.season)) t.plan = { k: 'rebuild', until: L.season, firm: 1 }; DRT_CNT.ycExt++; }
+    if (t.lowRun >= 4 && !(t.newGM >= L.season - 2)) gmReset(L, t);
+    // D1: stuck in the middle. DRT.call+ playoff misses in a row without a real rebuild: the owner forces a choice (rebuild or buy); DRT.fire+ and the GM is replaced
+    else if (!low0 && (t.missRun || 0) >= DRT.fire && !(t.newGM >= L.season - 2) && t.ownerCall != null) { gmReset(L, t); DRT_CNT.midFire++; }
+    else if (!low0 && (t.missRun || 0) >= DRT.call && !(t.newGM >= L.season - 1) && !(t.ownerCall >= L.season - 2)) t.ownerCall = L.season;
+    // D5 tune: a rebuild that has missed the playoffs DRT.lowCall+ years in a row ends: the owner wants to win now (no tank, no plan)
+    else if (low0 && (t.missRun || 0) >= DRT.lowCall && !(t.newGM >= L.season - 1) && !(t.ownerCall >= L.season - 2)) { t.ownerCall = L.season; t.plan = null; }
+  }
   const order = L.teams.map(t => t.id).sort((a, b) => score[b] - score[a]);
   const B = k => Math.round(n * k / 30);                // band edges on the 30-team scale
   const tankMax = Math.floor(n * 0.2);
@@ -1046,6 +1056,12 @@ function computeModes(L, label) {
     if (m === 'tank' && t.owner && t.owner.trust != null && t.owner.trust < 25) m = 'rebuild';   // an owner on the edge won't sit through a tank
     if (m === 'tank' && t.market === 3 && t.tankedS === L.season - 1) m = 'rebuild';                                // big markets tank one season at most
     if (m === 'tank' && (t.lowRun || 0) >= 3 && t.id !== L.user) m = 'rebuild';   // v26.5 review: no tanking in a 4th straight low season
+    if (pre && t.ownerCall === L.season && t.id !== L.user && (prev === 'rebuild' || prev === 'tank')) { m = b <= 2 ? 'push' : 'hopeful'; t.ownerCallK = 'win'; DRT_CNT.call_win++; t.plan = null; logNews(L, `${t.city} ${t.name}: after ${t.missRun} straight seasons out of the playoffs, the owner ends the rebuild and wants to win now`, tid, 'league', 'status'); }   // D5 tune
+    else if (pre && t.ownerCall === L.season && t.id !== L.user && m !== 'rebuild' && m !== 'tank') {   // D1: the owner's call
+      const k = young >= 2 || age5 >= 28 || r > B(16) ? 'rebuild' : 'push'; m = k; t.ownerCallK = k; DRT_CNT['call_' + k]++;
+      if (k === 'rebuild') t.plan = { k: 'rebuild', until: L.season + 1, firm: 1 };
+      logNews(L, k === 'rebuild' ? `${t.city} ${t.name}: after ${t.missRun} straight seasons out of the playoffs, the owner orders a full rebuild` : `${t.city} ${t.name}: after ${t.missRun} straight seasons out of the playoffs, the owner tells the front office to buy and win now`, tid, 'league', 'status');
+    }
     want[tid] = m;
   }
   // at most 20% of the league tanks: the best of the would-be tankers rebuild instead
@@ -2725,6 +2741,8 @@ function fitCheck(L, t, outIds, inIds) {
   const after = rosterAfter(L, t, outIds, inIds), now = memoT('f', t, () => { const before = rosterOf(L, t); return [lineupScore(L, t, before), balanceIssues(L, t, before)]; });   // F3.4: the current roster's score once per search
   return { dLine: lineupScore(L, t, after) - now[0], worse: balanceIssues(L, t, after) > now[1] };
 }
+// D2: a young star a rebuilding / tanking team won't trade (26 or under, already good or a top prospect)
+const youngStar = p => !!p && p.age <= DRT.starAge && (p.ovr >= DRT.starOvr || (p.age <= 24 && (p.scout || 0) >= 80));
 // Does this deal make sense for this team's plan, not just on value?
 function planOK(L, t, outIds, inIds, picksIn, picksOut) {
   const f = fitCheck(L, t, outIds, inIds);
@@ -2734,8 +2752,8 @@ function planOK(L, t, outIds, inIds, picksIn, picksOut) {
   switch (t.mode) {
     case 'contend': return f.dLine >= 0.5;                                   // must make the team better now
     case 'hopeful': return f.dLine >= 0 || picksIn >= 1 && f.dLine >= -2;
-    case 'rebuild': return !outs.some(p => p.age <= 23 && p.scout >= 74) && (ins.some(p => p.age <= 25) || picksIn >= 1); // keep the young core
-    case 'tank': return !ins.some(p => p.age >= 29 && p.contract && p.contract.amt > 5 && Math.max(0, p.contract.exp - capSeason(L) + 1) > 1) && (ins.every(p => p.age <= 25) || picksIn >= 1);
+    case 'rebuild': return !outs.some(p => (p.age <= 23 && p.scout >= 74) || youngStar(p)) && (ins.some(p => p.age <= 25) || picksIn >= 1); // keep the young core
+    case 'tank': return !outs.some(youngStar) && !ins.some(p => p.age >= 29 && p.contract && p.contract.amt > 5 && Math.max(0, p.contract.exp - capSeason(L) + 1) > 1) && (ins.every(p => p.age <= 25) || picksIn >= 1);
   }
   return true;
 }
@@ -2755,7 +2773,8 @@ function refreshTradeStatus(L) {
     const yc = ps.filter(p => p.age <= 24 && p.scout >= 72).sort((a, b) => b.scout - a.scout), low = t.mode === 'rebuild' || t.mode === 'tank';
     // v26.5 mixed protection: Rising teams protect 2 young players + their top star; Hopeful teams with a young core (2+) protect 1-2 young (2 with 3+) + their top star
     const mixed = !low && (t.status === 'rising' || t.status === 'hopeful') && yc.length >= 2;
-    const prot = low ? yc.slice(0, 2) : mixed ? [...new Set([...yc.slice(0, t.status === 'rising' || yc.length >= 3 ? 2 : 1), byVal[0]].filter(Boolean))] : byVal.slice(0, 2);
+    const y26 = low ? ps.filter(p => youngStar(p) && !yc.slice(0, 2).includes(p)).sort((a, b) => b.ovr - a.ovr)[0] : null;   // D2: a rebuilding team also keeps its best young star up to 26
+    const prot = low ? [...yc.slice(0, 2), ...(y26 ? [y26] : [])] : mixed ? [...new Set([...yc.slice(0, t.status === 'rising' || yc.length >= 3 ? 2 : 1), byVal[0]].filter(Boolean))] : byVal.slice(0, 2);
     const leaving = p => p.tradeReq === L.season || !!starOut(L, p) || (p.contract && p.contract.exp <= capSeason(L) && p.morale != null && p.morale < 40);   // G10: asked out, won't re-sign, timeline   // v25.8 tune: a star who asked out or won't re-sign isn't a cornerstone
     for (const p of prot.filter(p => !leaving(p))) st[p.id] = { k: 'protect', why: low || (mixed && yc.includes(p) && p !== byVal[0]) ? 'Part of the young core' : 'Franchise cornerstone' };
     for (const p of ps) { const it = iconTier(L, p, t.id); if (it === 2 && p.tradeReq !== L.season && !starOut(L, p)) st[p.id] = { k: 'protect', why: 'Franchise icon', icon: 2 }; else if (it === 1 && !leaving(p) && !(low && p.age >= 31)) st[p.id] = { k: 'protect', why: iconLabel(L, p, t.id), icon: 1 }; }   // v27 L2
@@ -4954,6 +4973,7 @@ function closeSeasonFinance(L) {
     const sponsor = sponsorFor(L, t, S), bonus = sponsorBonus(L, t, po);
     t.prevPo = t.lastPo; t.lastPo = po;
     t.drought = /Missed|play-in/.test(po) ? (t.drought || 0) + (droughtGrace(L, t, S) ? 0 : 1) : 0;   // v24.6: season 1 and a GM's first 2 seasons don't count
+    t.missRun = /Missed|play-in/.test(po) ? (t.missRun || 0) + 1 : 0;   // D1: playoff misses in a row (no grace; for the owner's stuck-in-the-middle call)
     const payCost = (f.payDays ? f.paySum / f.payDays : cashPayroll(L, t, S)) - (f.suspSaved || 0), staff = staffCost(L, t, S);
     const ct = t.cashTr && t.cashTr.s === S ? t.cashTr : { sent: 0, got: 0 };   // v25.7c cash sent and received in trades this season
     const revenue = f.gate + f.playoff + mediaFor(L) + merch + sponsor + bonus + shareIn + taxIn + ct.got + (f.fines || 0), expenses = payCost + staff + r.tax + shareOut + ct.sent + (f.intlBuy || 0);   /* v29 P8: international buyouts */
@@ -10366,7 +10386,7 @@ function blendStatus(L, t, c) {
   if (b <= 1) return null;
   if (b === 4 && r > n - B(3) && !fat) return null;
   const fo = foOf(L, t), low = prev === 'rebuild' || prev === 'tank', fromLow = low || prev === 'rising';
-  const impatient = fo.pat <= 35 || fo.style === 'win';
+  const impatient = (fo.pat <= 35 || fo.style === 'win') && !(plan && plan.firm);   // D3: a firm plan (new GM / owner's call / D4) runs its course
   let w, kind;
   if (young >= 3 && r <= B(20) && (fromLow || plan || young >= 4)) {
     const last = plan && plan.until <= L.season;   // the plan's final season: the young core may be ready early
@@ -10402,16 +10422,27 @@ function blendStatus(L, t, c) {
   return out;
 }
 const RISE_CNT = {};   // test counter: rolls by reason
+// D1-D4 (Dec 19 2026): long playoff droughts. call / fire: playoff misses in a row (not rebuilding) before the owner's call / a new GM;
+// starAge / starOvr: young star a rebuilder keeps (D2); ycGain: average OVR gain a season of the young core that buys one more rebuild season (D4)
+const DRT = { call: 5, fire: 8, lowCall: 7, starAge: 26, starOvr: 76, ycGain: 3 };
+const DRT_CNT = { call_win: 0, call_rebuild: 0, call_push: 0, midFire: 0, gmPlan: 0, ycExt: 0 };   // test counters
+// D4: the young core (24 or under, prospect or 65+) and how much it improved since last preseason (players on the team both times)
+function ycGrowth(L, t) {
+  const ys = rosterOf(L, t).filter(p => p.age <= 24 && ((p.scout || 0) >= 70 || p.ovr >= 65)), prev = t.ycSnap || {}, d = [];
+  for (const p of ys) if (prev[p.id] != null) d.push(p.ovr - prev[p.id]);
+  t.ycSnap = {}; for (const p of ys) t.ycSnap[p.id] = p.ovr;
+  return { n: ys.length, shared: d.length, g: d.length ? d.reduce((a, x) => a + x, 0) / d.length : 0 };
+}
 // v26.5 review: after 4+ low seasons in a row the owner fires the GM. The new front office is impatient and ambitious (pat 15-50, amb 55-90), the plan is cleared.
 function gmReset(L, t) {
   const h = flHash('gm|' + t.id + '|' + L.season), u = (h % 1000) / 1000, v = ((h >>> 10) % 1000) / 1000, x = ((h >>> 20) % 1000) / 1000;
-  const n = t.lowRun;
+  const mid = !((t.lowRun || 0) >= 4), n = mid ? t.missRun || 0 : t.lowRun;   // D1: fired for missing the playoffs in the middle (not after a long rebuild)
   const fo = gmTypeFill({ style: x < 0.2 ? 'picks' : x < 0.6 ? 'neutral' : 'win', belief: r1(0.5 + v * 0.5), pat: Math.round(15 + u * 35), amb: Math.round(55 + v * 35) }, u, x);
   if (t.gm) gmLeave(L, t, t.gm, 'fired');   // v27 S2: a person loses his job (news: st.newGM below)
   gmTakeOver(L, t, genGM(L, { fo }), L.season); t.fo = fo;
-  t.plan = null; t.newGM = L.season; t.lowRun = 3; RISE_CNT.newGM = (RISE_CNT.newGM || 0) + 1;
+  t.plan = { k: 'rebuild', until: L.season + 1, firm: 1 }; t.newGM = L.season; t.lowRun = 1; t.ycExt = null; t.ownerCall = null; RISE_CNT.newGM = (RISE_CNT.newGM || 0) + 1;
   const vv = { team: `${t.city} ${t.name}`, abbr: t.abbr, n };
-  logNews(L, flL(L, 'st.newGM', vv), t.id, 'league', 'status');
+  logNews(L, flL(L, mid ? 'st.newGMmid' : 'st.newGM', vv), t.id, 'league', 'status');
   addPost(L, 'newGM', 'nat', 'calm', vv, { tid: t.id, size: 1.3 }); addPost(L, 'newGM', 'fan', 'happy', vv, { tid: t.id, size: 0.8 });
 }
 function statusNews(L, t, old, m, why, label) {
@@ -11062,7 +11093,9 @@ function gmFill(L, gm, t) {   // old saves / first GMs: age, stints and the team
 // a GM takes over a team: his personality becomes the front office's, the old plan is dropped
 function gmTakeOver(L, t, gm, from, why) {
   gmFill(L, gm, null); gm.since = from; gm.to = null; const ls = gm.stints[gm.stints.length - 1]; if (ls && ls.to == null) ls.to = L.season; gm.stints.push({ tid: t.id, from, to: null });
-  t.gm = gm; t.fo = gm.fo; t.plan = null; t.newGM = L.season; GM_CNT.hired++;
+  t.gm = gm; t.fo = gm.fo; t.newGM = L.season; GM_CNT.hired++;
+  t.plan = t.id !== L.user && (t.status === 'rebuild' || t.status === 'tank') ? { k: 'rebuild', until: from + 1, firm: 1 } : null;   // D3: a new GM of a rebuilding team gets 2 seasons to finish it
+  if (t.plan) DRT_CNT.gmPlan++;   // D5 tune: the low-season count carries over (a reset let rebuilds run forever)
   if (TE.on) gmRelReset(L, t.id);   // TE: a new GM starts fresh
   if (why) logNews(L, flL(L, 'gm.hired', { abbr: t.abbr, team: `${t.city} ${t.name}`, name: gm.name }), t.id, 'league');
 }
@@ -12201,7 +12234,7 @@ Object.assign(FLAVOR, {
   'pp.callup': ['The {team} call up {name} from the {club} ({lg}): {buy}.', 'The {team} call up {name} from the {club} ({lg}), {buy}.', '{name} is called up by the {team} from the {club} ({lg}): {buy}.', 'The {team} bring in {name} from the {club} ({lg}): {buy}.'],
   'fd.pipe.award': ['{award} goes to {name} of the {team}. Keep an eye on him.', '{award} goes to {name} of the {team} ({lg}).', 'The {team}\'s {name} wins the {award} in the {lg}.', 'Honor: {name} of the {team} is the {award}. Keep an eye on him.']
 });
-if (typeof module !== 'undefined') module.exports = { PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, T1X, FOR, foSeason, foMedia, foGrade, ERA, ERA_KINDS, eraLive, eraOf, eraYear, eraTp, eraPace, eraName, eraValK, eraSeason, eraTopSeasons, eraPeak, STX, STX_CNT, stxFormer, stxStart, stxAdd, stxPressQ, asSnubs, stxLeft, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay, autoLineupOn, autoLineupFix, autoDraftOn, autoDraftPick, autoDraftSettle, dirOvrRead, faShortlist, faShortBuild, faShortNow, FAL, GMC, GMC_CNT, gmPoach, gmSwitch, gmStay, OWNX, OWNX_CNT, ownerReact, ownerMv, ownerTradeReact, ownerSignReact, ownerSreqReact, STAFF_ROLE, staffSetup, staffPool, staffHire, staffCanHire, staffYear, staffFx, staffPay, ascQ, ascK, ascSlotK, RSR, rsRules, autoRsOn, rsRuleWhy, autoResign, CPL, capPlan, DGST, dgOn, dgReset, dgBase, dgDue, dgData };
+if (typeof module !== 'undefined') module.exports = { DRT, DRT_CNT, ycGrowth, youngStar, PIPE_LGS, PIPE_LG, PIPE_CONF, PIPE_TEAMS, PIPE_AW, PIPE_ACH, PIPE_FX, PIPE_CNT, PIPE_YR_LABEL, pipeTeam, pipeTeamName, pipeLabel, pipeYear, pipeAssignClass, pipeBuild, pipeSeason, pipeStock, pipeRosters, pipeBuyout, pipeOnClub, pipeLeave, pipeCallable, callUp, pipeDay, pipeHofPts, preHonors, pipeAfterDraft, pipeMigrate, pipeBytes, finePlayer, fineAmt, fineStr, suspend, suspendPlayer, isSusp, suspGames, discOf, temperOf, lr2Game, posWeek, POS_KINDS, POS_FX, conductPick, drChoicesFor, drSuspGames, IV_OUTLETS, IV_Q, IV_STAGES, ivOpen, ivTrigger, ivText, ivAnswers, ivAnswer, ivExpire, claimsSettle, MTG_OPTS, meetPlayer, mtgOpen, mtgOptions, mtgAnswer, mtgRequests, mtgExpire, mkPromise, hasPromise, promiseLabel, promiseList, checkGmPromises, gmTrustOf, lr2Day, lr2SeasonEnd, lr2Auto, lr2Morale, discLeaders, LR2_FX, LR2_FINE, LR2_CNT, dramaWeek, answerDrama, dramaOpen, dramaList, drMorale, lrOf, lrLabel, DR_FX, DR_CNT, DR_CHOICES, DR_HINT, dynSeasons, dynasties, dynCore, dynWatch, dynEras, autoBegin, autoStep, autoEnd, autoDone, autoRestore, autoRow, AUTO_FX, coachEvolve, coachTree, coachNew, caExQueue, CA_FX, CA_CNT, gmOffseason, gmCareer, gmTakeOver, gmLeave, findGM, GM_FX, GM_CNT, dayDate, MON, NBA_CAL, setSeasonLen, devRole, devRoleBoost, devUsage, sysFocus, SKILL_FOCUS, faLeak, faReason, faDecision, noteNearDeal, RUMOR_REAL, RUMOR_CNT, repAppeal, repTrustWeek, publicUnhappy, pubStar, pubReady, hotSeat, hotSeatWeek, storyGame, raceWeek, retireTribute, jerseyTribute, fanMood, fanMoodWeek, realismWeek, gmReset, foPersona, foTraits, foSummary, FO_TRAIT, planYears, blendStatus, RISE_CNT, RISING_MAX, statusNews, risingOK, risingKeepsPick, statusMinBoost, FEED_MAX, FEED_AUTH, addPost, postText, feedList, feedKey, playerTone, mediaRep, mediaTone, gameReactions, bigGame, rxText, rxWho, mediaGame, feedTrade, feedSign, feedInjury, feedAward, feedMilestone, feedPromise, feedHoldout, mediaSeries, PRESS_CHOICES, PRESS_LABEL, PRESS_GOOD, PRESS_CNT, pressOpen, pressTrigger, pressText, pressChoices, pressEffects, answerPress, rumorWeek, beatReport, prBlurbs, prBlurb, featureWeek, mediaDay, migrateV265, isWatched, ptagOf, watchList, toggleWatch, setPtag, watchScan, WATCH_MAX, PTAGS, rivalsOf, activeRivals, friendsOf, friendOn, frGet, addFriend, seedFriends, setupFriends, frChem, FR, GEL, GEL_CNT, isEgo, gelStart, gelWhy, gelSpeed, gelLeft, gelPen, gelTick, isRivalry, rivalKind, rivalKinds, rivalOpps, rivalPairs, setupRivals, refreshPoRivals, RIV_LABEL, tradeTempo, payIncentives, holdoutCheck, resolveHoldout, holdoutTerms, agentOf, AGENT_STYLE, NTC_ELIGIBLE, incLikely, INC_LABEL, storyStart, storyEnd, storyTitle, storyStatus, T1X, FOR, foSeason, foMedia, foGrade, ERA, ERA_KINDS, eraLive, eraOf, eraYear, eraTp, eraPace, eraName, eraValK, eraSeason, eraTopSeasons, eraPeak, STX, STX_CNT, stxFormer, stxStart, stxAdd, stxPressQ, asSnubs, stxLeft, familyTies, relatives, teamDuos, updateDuos, gameAch, seasonAch, ACH_P, ACH_T, ACH_C, scoutRecs, scoutReport, interview, interviewsLeft, setAssign, assignReady, signTwoWay, decideSecondRounder, convertTwoWay, releaseTwoWay, twPoDay, twCutCands, decideTeamOption, releaseBlock, twEligible, twOf, coachDevReport, SC_BIAS, TW_GAMES, ASSIGN_MAX, INTERVIEW_MAX, tradeGrades, treadmillCheck, ACH, ownerSales, yearbookStart, updateFame, runAllStar, allStarVotes, jerseysFor, recentWinner, dirFlags, contenderBuy, genClass, CLASS_TYPES, mockSet, mockRanksOf, OUTLETS, coachTargets, positionRead, foOf, FO_STYLE, GM_TYPE, gmType, gmRead, noTalk, cyRoll, cyOn, grudgeList, grudgeOf, grudgeMult, dealView, sideValue, withCtx, tradeSides, afterTradeOK, cashMax, CASH_PTS, cashRoom, cashTV, cashCheck, coreOf, setCore, keptSpots, CORE_MAX, TARGET_TABS, pickProj, pickRange, pickPtsNow, pickTier, bundleSum, PICK_PTS, protOpts, protN, protEv, pickKV, protCheck, resolveProtections, aiProt, manageMoods, dirSd, sponsorValue, staffRoom, canAffordStaff, makeInterim, fireCoach, starPower, closeSeasonFinance, ownerReview, seasonProjection, taxFor, faRoom, salaryDump, takeJob, gmRep, marketPrice, updateMorale, moraleParts, teamPotEst, draftBoard, sntOffers, doSignAndTrade, tradeRestricted, tradeUpOffer, raceInfo, buyoutTerms, buyout, buyoutDeadlineDay, seasonH2H, proposalsFor, tradeStatus, refreshTradeStatus, capProjection, canFireCoach, computeBPM, powerRankings, featList, renameEverywhere, signConcerns, migrateLeague, BLUR, blurOn, blurPull, blurProd, nOvr, awardLadder, coachValue, inTradeWindow, deadlineDay, release, hireCoach, newLeague, simDay, startPlayoffs, simPlayoffDay, startOffseason, runLottery, aiDraftPick, draftPlayer, startResign, startFA, faDay, startNewSeason, finalizeRosters, payroll, capHit, archLabel, posLabel, MODE_LABEL, CAP, money, evaluateUserTrade, DEAL_CNT, addWhy, executeTrade, CSAY, csOk, csOf, csBand, csSet, csAdd, csFav, csAsk, csResolve, csWeek, csOutOpen, csLeaveAnswer, csQuit, csFaDay, csContract, csClout, csKeep, csSummer, negotiate, agRel, agRelLabel, agBump, agScan, agFirstCall, userRosterProblem, autoFillUser, seedOrder, AUTO, autoOK, autoRoster, autoTrainSet, autoTrainOn, callScreen, offerGradeMine, bigOffer, autoAlert, autoDay, autoLineupOn, autoLineupFix, autoDraftOn, autoDraftPick, autoDraftSettle, dirOvrRead, faShortlist, faShortBuild, faShortNow, FAL, GMC, GMC_CNT, gmPoach, gmSwitch, gmStay, OWNX, OWNX_CNT, ownerReact, ownerMv, ownerTradeReact, ownerSignReact, ownerSreqReact, STAFF_ROLE, staffSetup, staffPool, staffHire, staffCanHire, staffYear, staffFx, staffPay, ascQ, ascK, ascSlotK, RSR, rsRules, autoRsOn, rsRuleWhy, autoResign, CPL, capPlan, DGST, dgOn, dgReset, dgBase, dgDue, dgData };
 
 // ---------- v30c #5: per-team write-ups for trades, signings and releases ----------
 // L.mv = recent moves, newest first: { n, s, ph, day, kind: 'trade'|'sign'|'resign'|'release', tids, pid?, name?, amt?, yrs?, wu: [ { tid, k, text, fit: [before, after] | null, ovr: [before, after] | null } ] }

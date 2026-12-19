@@ -24,10 +24,10 @@ Sonnet-level tools, Opus-level review. **Question:** over 50 seasons, do dynasti
 - **Win spread stays flat** decade to decade (standard deviation of win % 0.14-0.17), and the best player stays between 85 and 96 OVR; no slow drift toward one super team or a flat league.
 - **Payroll steady.** This season's payrolls (PBL s22 / NBA s22): top team about 1.7x the lowest on average; average payroll about 80-90% of the cap.
 
-For context (from memory, not checked, so treat as rough): the real NBA had about 20 different champions in the last 50 seasons, its longest title streak in that time was 3, and its longest playoff drought about 16 seasons. The 30-team runs land close to that.
+Real NBA, last 50 seasons (checked Dec 19 2026, see `claude/t3-droughts.md`): 19 different champions, longest title streak 3, champion repeats 24%, top 3 teams won 44% of titles (HHI 0.102), longest playoff drought 16 (Kings, also the all-time record), 7 droughts of 10+ seasons. The 30-team runs land close on droughts and repeats; the real NBA is a bit more top-heavy than the game.
 
 ## Flags
-- **Long droughts happen.** One team per run can miss the playoffs 14-24 seasons in a row (PBL s22: 24). It also happened in every run with the T1 tune on (16-28). I did not dig into why; my guess is a team stuck between rebuild and push. Could be a future tune (for example, a GM change after a long drought).
+- **Long droughts happen.** One team per run can miss the playoffs 14-24 seasons in a row (PBL s22: 24). It also happened in every run with the T1 tune on (16-28). Cause found in `claude/t3-droughts.md` (stuck in the middle, rebuilds reset by GM changes, young stars sold at 25-26). Could be a future tune (for example, a GM change after a long drought).
 - **The T1 wheeler-dealer tune cost some parity**, so it ships off. With it on (NBA, same two seeds): different champions 16 and 19 (vs 18 and 22 off), bottom-3 teams back within 5 seasons 70% and 63% (vs 84% and 73%). Small samples, but both seeds moved the same way.
 - **"Next-season payroll" columns** read contracts already signed for next season at season end (before re-signings and free agency), so a team with many expiring deals can look near-empty. Checked: those teams had full 13-15 man rosters. The tool now also stores this season's payroll (`pay0`).
 

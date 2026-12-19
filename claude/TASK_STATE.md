@@ -7,11 +7,15 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 - [x] G15 + G21 living storylines + All-Star snubs (`claude/g15-g21-stories.md`, cache v54)
 - [x] G13 league eras + Hall of Fame by era (`claude/g13-eras.md`, cache v55)
 - [x] G12 season-end front office report (`claude/g12-fo-report.md`, same PR)
-- [x] T1 long team-building test (fast mode) (`claude/t1-teambuild.md`; wheeler-dealer tune `T1X` built, off by default; cache v59)
+- [x] T1 long team-building test (fast mode) (`claude/t1-teambuild.md`; wheeler-dealer tune `T1X` built, off by default; cache v60)
 - [x] T2 50-season parity check (fast mode) (`claude/t2-parity.md`; no tune)
 
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
+
+## T2 Tutorial coverage for G15/G21/G13/G12 (Opus thread, Dec 19 2026)
+- [x] T2.1 Tour cards + How it works + season report to-do + foyear/twoeras achievements. Done: pb.js, app.js, league.js; t1-check 10/10, browser-t1 ALL PASS, f3-same = main, cache v59.
+- [ ] T2.2 After the long team-building test + 50-season parity check merge: check if they add anything players see.
 
 ## Progression fixes (Dec 19 thread "Report player progression")
 - [x] P1 Acuff volume scorer + Knueppel shooter (`src/nba-setup.js` NBA_SET + NBA_POT)

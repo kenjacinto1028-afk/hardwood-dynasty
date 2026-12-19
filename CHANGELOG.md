@@ -2,6 +2,11 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Long team-building test + 50-season parity check: T1 + T2 (Dec 18 2026)
+
+- **Team building (25 seasons, fast mode):** the five GM types build in their own ways and none wins too much. One oddity: Wheeler-dealer GMs trade a bit less than Balanced ones. A fix is built but left off, because in 50-season runs it made the league a little less even. The game plays as before.
+- **Parity (50 seasons, fast mode, 16- and 30-team leagues):** titles spread across 12-22 teams, dynasties rise and fade, champions repeat about a quarter to a third of the time, and about half of the worst teams are back in the playoffs within 3 seasons. No tune needed. Cache v60.
+
 ## Tutorial covers storylines, eras and the season report: T2 (Dec 19 2026)
 
 - What's new tour: 2 more cards (Stories, eras and history; Season report), 17 in all. It shows once more for players who saw the old one. How it works list updated.

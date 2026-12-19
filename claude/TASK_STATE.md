@@ -13,6 +13,11 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## Progression fixes (Dec 19 thread "Report player progression")
+- [x] P1 Acuff volume scorer + Knueppel shooter (`src/nba-setup.js` NBA_SET + NBA_POT)
+- [ ] P2 Longer primes: rarer early peaks, no athletic decline before 27, balance/gravity go easy on 25-29
+- [ ] P3 6-season test, 2 seeds, compare with `/mnt/project-files/reports/player-progression-dec19.md`
+
 ## T1 Tutorial, to-do/goals and achievements for Dec 17+ features (Opus thread, Dec 18 2026)
 - [x] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth. Posted in the thread.
 - [x] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.

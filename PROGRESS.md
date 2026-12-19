@@ -1090,3 +1090,4 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 - [x] Lists cleaned at each build and weekly: retired players, new 80+ stars, "keep him" friends who left drop off.
 - [x] A "went elsewhere" miss counts only if his team was chasing the player (go), could still get him (checked weekly), and he was available (FA, seller team, or on the block). Friends no longer count automatically.
 - [x] Share tuned toward 50-70% of stars (pStar 0.4, pSuper 0.6). Cache v63. Test results below.
+- [x] Test (2 seeds x 10 seasons, on vs off): 55-56% of stars have a list, 0 stale names, ~1-1.6 grants and ~2.3 misses a season, trades/payroll unchanged. `claude/w1-fix-test.md`. A miss is cancelled if he gets the player later that season.

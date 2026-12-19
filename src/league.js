@@ -1953,9 +1953,9 @@ function wlTick(L) {
       const last = w.seen[n.id], now = q.retired ? -1 : q.team;
       if (last === now) continue;
       w.seen[n.id] = now;
-      if (now === t.id && last !== t.id) { w.granted = L.season; WL_CNT.granted++; logNews(L, `${t.abbr} land ${q.name}, a name on ${p.name}'s wishlist`, t.id, 'trade'); }
+      if (now === t.id && last !== t.id) { w.granted = L.season; WL_CNT.granted++; if (w.miss === L.season && w.missId === q.id) { w.miss = null; WL_CNT.missed--; }   /* got him after all */ logNews(L, `${t.abbr} land ${q.name}, a name on ${p.name}'s wishlist`, t.id, 'trade'); }
       else if (last === t.id && now !== t.id && now !== -1 && w.miss !== L.season) { w.miss = L.season; WL_CNT.missed++; logNews(L, `${p.name} is unhappy that ${t.abbr} let ${q.name} go`, t.id, 'trade'); }
-      else if (n.k !== 'keep' && n.go && n.ok && q.ovr >= 56 && now != null && now !== -1 && now !== t.id && (last == null || (L.teams[last] && (L.teams[last].mode === 'rebuild' || L.teams[last].mode === 'tank' || q.block))) && w.miss !== L.season) { w.miss = L.season; WL_CNT.missed++; logNews(L, `${q.name} signs / lands with ${L.teams[now].abbr}, not ${t.abbr}. ${p.name} wanted him`, t.id, 'trade'); }   // a real chance: his team was chasing him, could afford him, and he was available
+      else if (n.k !== 'keep' && n.go && n.ok && q.ovr >= 56 && now != null && now !== -1 && now !== t.id && (last == null || (L.teams[last] && (L.teams[last].mode === 'rebuild' || L.teams[last].mode === 'tank' || q.block))) && w.miss !== L.season) { w.miss = L.season; w.missId = q.id; WL_CNT.missed++; logNews(L, `${q.name} signs / lands with ${L.teams[now].abbr}, not ${t.abbr}. ${p.name} wanted him`, t.id, 'trade'); }   // a real chance: his team was chasing him, could afford him, and he was available
     }
     wlClean(L, p, w); wlCheckOk(L, t, p, w);
   }

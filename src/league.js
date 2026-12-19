@@ -1859,7 +1859,7 @@ function srTraded(L, p, to) {
 }
 // W1 star wishlists (claude/w1-wishlists.md): a star (80+) can want 1-3 types of player and up to 5 named players who are realistic for his team to get.
 // Effects stay small: his team values a wished player up to +15%, a free agent likes joining him a bit, and granted / missed wishes move his mood.
-const WL = { on: true, ovr: 80, pStar: 0.5, pSuper: 0.7, keep: 0.3, maxQ: 80, maxN: 5, up: 0.05, upMax: 0.15, faUp: 0.03, ok: 0.2, grant: 4, miss: 2, gmK: { star: 1, winnow: 1, steady: 0.7, wheeler: 0.6, builder: 0.3 } };
+const WL = { on: true, ovr: 80, pStar: 0.4, pSuper: 0.6, keep: 0.3, maxQ: 80, maxN: 5, up: 0.05, upMax: 0.15, faUp: 0.03, ok: 0.2, grant: 4, miss: 2, gmK: { star: 1, winnow: 1, steady: 0.7, wheeler: 0.6, builder: 0.3 } };
 const WL_FOR = {   // what each kind of star wants next to him (archetype names from ARCH)
   guard: ['Rim runner', 'Rim protector', '3-and-D wing', 'Stretch 4', 'Stretch 5', 'Spot-up shooter', 'Glass cleaner', 'Wing stopper'],
   wing: ['Rim protector', 'Stretch 5', '3pt sniper', 'Rim runner', 'Playmaking hub', 'Glass cleaner', 'Floor general'],

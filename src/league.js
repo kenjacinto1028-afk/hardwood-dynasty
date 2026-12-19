@@ -1946,7 +1946,7 @@ function wlTick(L) {
       w.seen[n.id] = now;
       if (now === t.id && last !== t.id) { w.granted = L.season; WL_CNT.granted++; logNews(L, `${t.abbr} land ${q.name}, a name on ${p.name}'s wishlist`, t.id, 'trade'); }
       else if (last === t.id && now !== t.id && now !== -1 && w.miss !== L.season) { w.miss = L.season; WL_CNT.missed++; logNews(L, `${p.name} is unhappy that ${t.abbr} let ${q.name} go`, t.id, 'trade'); }
-      else if (n.k !== 'keep' && q.ovr >= 62 && now != null && now !== -1 && now !== t.id && (last == null || (L.teams[last] && (L.teams[last].mode === 'rebuild' || L.teams[last].mode === 'tank'))) && w.miss !== L.season) { w.miss = L.season; WL_CNT.missed++; logNews(L, `${q.name} signs / lands with ${L.teams[now].abbr}, not ${t.abbr}. ${p.name} wanted him`, t.id, 'trade'); }
+      else if (n.k !== 'keep' && (n.go || n.k === 'friend') && q.ovr >= 56 && now != null && now !== -1 && now !== t.id && (last == null || (L.teams[last] && (L.teams[last].mode === 'rebuild' || L.teams[last].mode === 'tank'))) && w.miss !== L.season) { w.miss = L.season; WL_CNT.missed++; logNews(L, `${q.name} signs / lands with ${L.teams[now].abbr}, not ${t.abbr}. ${p.name} wanted him`, t.id, 'trade'); }
     }
   }
 }

@@ -1,5 +1,8 @@
 # PBL progress
 
+## Why long playoff droughts happen + real-NBA check, T3 (Opus, Dec 19 2026)
+- [x] Cause found: stuck in the middle, rebuilds reset by GM changes, young stars sold at 25-26 (`claude/t3-droughts.md`). Real-NBA numbers in T2 checked and fixed. No game change. Fix plan D1-D5 waits for OK. Installer not touched.
+
 ## Long team-building test + 50-season parity check, T1 + T2 (Opus design + review, Sonnet tools, Haiku review, Dec 18 2026)
 - [x] T1: 25-season fast-mode test of GM types, team statuses and coach styles; Wheeler-dealer trade fix built but left off (cost some parity) (`claude/t1-teambuild.md`).
 - [x] T2: 50-season fast-mode parity check, PBL 16 + NBA 30 (2 seeds) (`claude/t2-parity.md`). Cache v60. Installer not touched.

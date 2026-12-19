@@ -6405,7 +6405,7 @@ function archiveSeason(L) {
 // 58 -> 64 (NBA) and 58 -> 65.6 (PBL16) over 20 seasons, which pushed blocks, rebounds, win-first and "team didn't want him" up with it.
 // Each summer, if the rostered mean is above the base (+ band), young players' ceilings are trimmed and 22-30-year-olds in the 52-74 range
 // are nudged down a little. Stars (75+) are left to nbaBalance. Base 58 = where both new leagues start.
-const LG_GRAV = { base: 58, band: 0.4, maxD: 1.5, trimK: 2, nudgeK: 0.8 };   // v33d: the stronger pull again, now that asks follow the league (v33b)
+const LG_GRAV = { base: 58, band: 0.4, maxD: 1.5, trimK: 2, nudgeK: 0.8, primeK: 0.25 };   // Dec 19: 25-29s get a quarter of the pull (long primes)   // v33d: the stronger pull again, now that asks follow the league (v33b)
 // v33a:   // tried 1.5 / 2 / 0.8 (tools/runs32/v33a2-*.txt): NBA mean flat at 58-60 but payroll fell 182 -> 113 (asks are tied to absolute OVR); kept the milder pull (v33a-*.txt)
 function leagueGravity(L, delta) {
   const ps = []; for (const t of L.teams) for (const id of t.roster) { const p = L.players[id]; if (p && !p.retired) ps.push(p); }
@@ -6416,23 +6416,24 @@ function leagueGravity(L, delta) {
   for (const p of active(L)) {
     if (p.prospect || p.retired || p.ovr >= 75) continue;
     if (p.age <= 26) { const x = d * G.trimK * rnd(0.5, 1.5); p.ceil = Math.max(p.ovr + 1, (p.ceil != null ? p.ceil : p.pot) - x); if (p.pot > p.ceil + 4) p.pot = Math.max(p.ovr + 1, p.pot - Math.round(x)); }
-    if (p.age >= 22 && p.age <= 30 && p.ovr >= 52) { const o = p.ovr; growTo(p, o - d * G.nudgeK * rnd(0.5, 1.5), Math.max(p.age, 25)); p.ovr = ovr(p); if (delta) delta[p.id] = (delta[p.id] || 0) + p.ovr - o; }
+    if (p.age >= 22 && p.age <= 30 && p.ovr >= 52) { const o = p.ovr; growTo(p, o - d * G.nudgeK * (p.age >= 25 && p.age <= 29 ? G.primeK : 1) * rnd(0.5, 1.5), Math.max(p.age, 25)); p.ovr = ovr(p); if (delta) delta[p.id] = (delta[p.id] || 0) + p.ovr - o; }
   }
   return { mean, d };
 }
 // v27 P4: league gravity (NBA mode). After each summer's development, gently pull the counts back toward the real league's shape:
 // about 30 players at 75+, 8-10 at 85+, 4-5 at 90+. Random picks among the eligible players, small steps, so the counts move but don't run away.
-const NBA_BAL = { t75: 29, t85: [8, 10], t90: [4, 5], k75: 0.2, max75: 1.6, oldAge: 32, youngAge: 26, youngK: 1, primeK: 0.5, t95: 1, cap: 96, capGen: 97 };   // v36a B: one 95+ player, ceiling 96 (97 generational): top PER ran 34-40.4 (5/20 over 39) with 96-97s; v34 A3 was t95 2 / 97 / 98. v34 A3: very few 95+ (t95), none 98+ except a generational talent (cap / capGen); v27 U12: 75+ target 29, firmer pull near the target, smaller steps far from it (was 30 / 0.15 / 3.5: settled at ~34); U13: players 33+ are left to their natural decline
+const NBA_BAL = { t75: 29, t85: [8, 10], t90: [4, 5], k75: 0.2, max75: 1.6, oldAge: 32, youngAge: 26, youngK: 1, primeK: 0.5, prime: [25, 29], primeHoldK: 0.2, vetK: 1, t95: 1, cap: 96, capGen: 97 };   // v36a B: one 95+ player, ceiling 96 (97 generational): top PER ran 34-40.4 (5/20 over 39) with 96-97s; v34 A3 was t95 2 / 97 / 98. v34 A3: very few 95+ (t95), none 98+ except a generational talent (cap / capGen); v27 U12: 75+ target 29, firmer pull near the target, smaller steps far from it (was 30 / 0.15 / 3.5: settled at ~34); U13: players 33+ are left to their natural decline
 function nbaBalance(L, delta) {
   const all = active(L).filter(p => !p.prospect && !p.retired), cnt = x => all.filter(p => p.ovr >= x).length, B = NBA_BAL;
   const nudge = (p, d) => { const o = p.ovr; growTo(p, o + d, Math.max(p.age, 25)); p.ovr = ovr(p); if (p.ovr > p.pot) p.pot = p.ovr; if (delta) delta[p.id] = (delta[p.id] || 0) + p.ovr - o; };
   // v27 U12: too many good players → trim the ceiling of the young ones (the inflow) so the pull lasts; primes get a light touch, players past oldAge are left to age
   const trim = (p, x) => { p.ceil = Math.max(p.ovr + 1, (p.ceil != null ? p.ceil : p.pot) - x); if (p.pot > p.ceil + 4) p.pot = Math.max(p.ovr + 1, p.pot - Math.round(x)); };
-  const ageK = p => p.age <= B.youngAge ? B.youngK : p.age <= B.oldAge ? B.primeK : 0;
+  const inPrime = p => p.age >= B.prime[0] && p.age <= B.prime[1];   // Dec 19: 25-29 hold their level; the pull falls on the young (and their ceilings) and on 30-32s
+  const ageK = p => inPrime(p) ? B.primeHoldK : p.age <= B.youngAge ? B.youngK : p.age <= B.oldAge ? B.vetK : 0;   // vetK (30-32) was primeK 0.5
   const c75 = cnt(75);
   if (c75 > B.t75 + 1) { const d = -Math.min(B.max75, (c75 - B.t75) * B.k75); for (const p of all) if (p.ovr >= 70 && p.ovr <= 84 && p.age >= 21) { const k = ageK(p); if (!k) continue; nudge(p, d * k * rnd(0.5, 1.5)); if (p.age <= B.youngAge) trim(p, -d * rnd(0.5, 1.5)); } }
   else if (c75 < B.t75 - 4) { const d = Math.min(1.5, (B.t75 - c75) * B.k75); for (const p of all) if (p.ovr >= 69 && p.ovr <= 79 && p.age <= 27) nudge(p, d * rnd(0.5, 1.5)); }
-  const shuf = a => a.sort(() => R() - 0.5), youngFirst = a => shuf(a).sort((x, y) => (x.age <= B.youngAge ? 0 : 1) - (y.age <= B.youngAge ? 0 : 1));
+  const shuf = a => a.sort(() => R() - 0.5), youngFirst = a => shuf(a).sort((x, y) => (inPrime(x) ? 2 : x.age <= B.youngAge ? 0 : 1) - (inPrime(y) ? 2 : y.age <= B.youngAge ? 0 : 1));   // Dec 19: primes last
   const c85 = cnt(85);
   if (c85 > B.t85[1]) for (const p of youngFirst(all.filter(p => p.ovr >= 85 && p.ovr <= 89 && p.age >= 23 && p.age <= B.oldAge)).slice(0, c85 - B.t85[1])) { nudge(p, -rnd(1, 2) * (p.age <= B.youngAge ? 1 : 0.7)); if (p.age <= B.youngAge) trim(p, rnd(1, 3)); }
   else if (c85 < B.t85[0]) for (const p of shuf(all.filter(p => p.ovr >= 81 && p.ovr <= 84 && p.age <= 30)).slice(0, B.t85[0] - c85)) nudge(p, rnd(1.5, 3.5));

@@ -1,5 +1,10 @@
 # PBL progress
 
+## Contract value in trades, CV (Opus, Dec 19 2026)
+- [x] Scaled bargain / overpaid (payTV), contender long-deal bonus by GM type (ctlK), deadline salary filler (fillerK) in `src/league.js` (CV). C1-C4, C6-C8 already covered, skipped. te-balance NBA 30 x 8 seasons: 65 -> 60 trades. Installer not touched.
+
+## Color themes (Opus, Dec 19 2026)
+- [x] 6 themes x light/dark in `src/styles.css` (data-pal), picker + light/dark switch in Settings > Look (`src/fx.js`, setting `pal` / `look`). Test `tools/browser-themes.js` ALL PASS (desktop + phone). Cache v62. Installer not touched.
 ## Drought fixes D1-D5 (Opus plan, Sonnet build, Dec 19 2026)
 - [x] D1-D4 built behind `DRT` settings; tune after round 1. D5: 5 seeds x 35 seasons, 16 + 30 teams. Droughts not shorter (`claude/d5-droughts.md`). Waiting on Kenneth: keep or drop. Cache v61. Installer not touched.
 

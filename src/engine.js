@@ -1959,7 +1959,7 @@ function nbaTpKUpdate(t, season) {
 }
 function shotWeights(g, p) {
   const sys = (typeof NBA_ON !== 'undefined' && NBA_ON ? SYS_SHOT_NBA : SYS_SHOT)[g.coach.off], sd = slD(g.coach), od = g.oppCoach ? slD(g.oppCoach) : SL_ZERO, F = SL_FX;   // v27 K2
-  const kTp = Math.max(0.3, 1 + (F.three.tp * sd.three + F.help.tpMix * od.help) * (typeof NBA_ON !== 'undefined' && NBA_ON ? NBA_TPK : 1)) * (typeof NBA_ON !== 'undefined' && NBA_ON && g.t && g.t.tpK || 1), kRim = Math.max(0.3, 1 + F.rim.rim * sd.rim), kPost = Math.max(0.3, 1 + F.rim.post * sd.rim), kMid = Math.max(0.3, 1 + F.three.mid * sd.three + F.rim.mid * sd.rim);
+  const kTp = Math.max(0.3, 1 + (F.three.tp * sd.three + F.help.tpMix * od.help) * (typeof NBA_ON !== 'undefined' && NBA_ON ? NBA_TPK : 1)) * (typeof NBA_ON !== 'undefined' && NBA_ON && g.t && g.t.tpK || 1) * (g.eraTp || 1), kRim = Math.max(0.3, 1 + F.rim.rim * sd.rim), kPost = Math.max(0.3, 1 + F.rim.post * sd.rim), kMid = Math.max(0.3, 1 + F.three.mid * sd.three + F.rim.mid * sd.rim);
   const iqPow = 1 + p.iq / 50;
   const z = physZ(p);
   const rimSk = 0.6 * eff(g, p, 'fin') + 0.15 * p.vrt + 0.15 * p.str + 0.1 * p.spd;
@@ -2066,6 +2066,7 @@ function liveGameStart(league, homeId, awayId, playoff) {
 function* playGameG(league, homeId, awayId, playoff, LIVE) {
   const H = buildSide(league, homeId, true, playoff), A = buildSide(league, awayId, false, playoff);
   H.oppCoach = A.coach; A.oppCoach = H.coach;   // v27 K2: shot mix reacts to the other coach's help defense
+  if (typeof eraTp === 'function') { H.eraTp = A.eraTp = eraTp(league); H.eraPace = eraPace(league); }   // G13 league era
   // v24.8 late game: settings, timeouts (7 a game, 2 more per overtime), runs, intentional fouls
   for (const [g, o] of [[H, A], [A, H]]) { g.late = lateOf(league, g.t); g.tos = 7; g.toUsed = 0; g.toLate = 0; g.run = 0; g.ifl = 0; g.hacks = 0; g.atoNext = false; }
   H.oppHack = A.late.hack; A.oppHack = H.late.hack;
@@ -2136,7 +2137,7 @@ function* playGameG(league, homeId, awayId, playoff, LIVE) {
   const PHY = playoff ? { pace: 0.985, trans: 0.9, foul: 1.12, shot: 0.007, str: 0.0006 } : { pace: 1, trans: 1, foul: 1, shot: 0, str: 0 };
   // each coach's tempo, nudged by his systems: pace & space and pressure speed it up, inside-out slows it down
   const sysPace = c => c.pace + (SYS_FX.off[c.off] || {}).pace + (SYS_FX.def[c.def] || {}).pace;
-  const pace = (sysPace(H.coach) + sysPace(A.coach)) / 2 * PHY.pace * ENG.pace;
+  const pace = (sysPace(H.coach) + sysPace(A.coach)) / 2 * PHY.pace * ENG.pace * (H.eraPace || 1);   // G13
   const events = { injuries: [], clutch: {} };
   // v22 clutch tracking: final 2 minutes of the 4th quarter or overtime, score within 6. Per player: [points, FGA, FGM, plus/minus, go-ahead buckets]
   const clAdd = (id, i, v) => { const c = events.clutch[id] || (events.clutch[id] = [0, 0, 0, 0, 0]); c[i] += v; };

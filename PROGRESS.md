@@ -1,5 +1,9 @@
 # PBL progress
 
+## League eras + Hall of Fame by era + season report, G13 + G12 (Opus design + engine, Sonnet UI, Haiku text, Dec 18 2026)
+- [x] Eras move 3PA and pace over decades; player value follows; Hall of Fame compares across eras; History and Hall of Fame UI; Settings switch.
+- [x] Season-end front office report: moves and how they worked out, money, grades, media, league rank. My team tab + popup. Cache v55. Installer not touched.
+
 ## Living storylines + All-Star snubs, G15 + G21 (Opus design + build, Haiku text, Dec 18 2026)
 - [x] Storylines from real moves (new home, asked out, new faces, cap bet), free agency return games, live commentary lines, topical press questions, All-Star snubs. Text only: same-seed sim fingerprint = main. Cache v54. Installer not touched.
 

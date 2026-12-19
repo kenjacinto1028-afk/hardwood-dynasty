@@ -5,8 +5,8 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 
 ## Roadmap finish (Dec 18 thread): G15+G21, G13, G12, T1, T2
 - [x] G15 + G21 living storylines + All-Star snubs (`claude/g15-g21-stories.md`, cache v54)
-- [ ] G13 league eras + Hall of Fame by era
-- [ ] G12 season-end front office report
+- [x] G13 league eras + Hall of Fame by era (`claude/g13-eras.md`, cache v55)
+- [x] G12 season-end front office report (`claude/g12-fo-report.md`, same PR)
 - [ ] T1 long team-building test (fast mode)
 - [ ] T2 50-season parity check (fast mode)
 

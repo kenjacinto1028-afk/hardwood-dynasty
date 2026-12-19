@@ -2,6 +2,13 @@
 
 Old version notes, newest first (moved from README.md).
 
+## League eras + Hall of Fame by era + season report: G13 + G12 (Dec 18 2026)
+
+- **League eras:** play style drifts over decades (Modern, Three-point, Run-and-gun, Grind-it-out, Big-man; 10-18 seasons each). Each summer the league moves a little toward the era's three-point rate and pace; shooters or post scorers are worth a bit more in trades and contracts to match. History > Dynasties & eras > League eras; Settings > League eras (on / off).
+- **Hall of Fame by era:** seasons are compared to their own era (high-scoring seasons count a little less) and 6+ seasons in the league's top 10 by game score earn a spot on their own. Hall of Fame page: Era column, era filter, count by era.
+- **Season report:** My team > Season report and a popup after the yearbook: each move of the season with what the player did for you, his pay, the grade then and now, money, owner trust, media and fan view, and an A-F front office grade ranked against every team.
+- Fix: an owner firing a GM on a team with no GM record (the autopilot) no longer stops the sim. Cache v55.
+
 ## Living storylines + All-Star snubs: G15 + G21 (Dec 18 2026)
 
 - **Storylines from real moves:** New home (a star's first season after a trade or signing), Asked out (a star's trade request), New faces (a team still settling in), Betting on the cap (a star on a short deal before new TV money). A deadline trade or a trade request during the season adds one, with a news line. Season Preview > Storylines; wrap-up next preseason.

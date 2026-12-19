@@ -4,7 +4,7 @@ Old version notes, newest first (moved from README.md).
 
 ## Color themes (Dec 19 2026)
 
-- Settings > Look: 6 color themes (Hardwood, Midnight, Royal, Crimson, Ocean, Graphite), each with its own light and dark version, plus Light / Dark / Match device. Saved per browser; the game plays the same. Checkboxes and sliders follow the theme color. Cache v61.
+- Settings > Look: 6 color themes (Hardwood, Midnight, Royal, Crimson, Ocean, Graphite), each with its own light and dark version, plus Light / Dark / Match device. Saved per browser; the game plays the same. Checkboxes and sliders follow the theme color. Cache v62.
 
 ## Long team-building test + 50-season parity check: T1 + T2 (Dec 18 2026)
 

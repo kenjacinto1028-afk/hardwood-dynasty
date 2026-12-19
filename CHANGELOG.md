@@ -2,6 +2,12 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Tutorial, to-do and achievements for the new features: T1 (Dec 18 2026)
+
+- **What's new tour:** 15 cards covering every feature added since Dec 17. Opens once by itself for existing leagues; Settings > What's new opens it any time. The GM tour gets 3 new steps (trades and contracts; coach, owner and staff; automation); the coach tour mentions GM trust and new players gelling. How it works has a new "What's new (since Dec 17)" list.
+- **To-do:** meet your staff, pick automation (first season with a team), 3-year cap planner and Star watch before the deadline, GM job offers, staff re-signs, free agency day-1 recap, and an owner-unhappy item. Each ticks itself once opened. The owner goal bar shows this season's big-move trust.
+- **15 GM achievements:** Called his bluff, Meet in the middle, Kept it quiet, Star hunter, Fine print, Exception artist, Draft night dealer, Smart money, Same page, Trust your scouts, Ageless, Front office machine, Best in the business, Owner's favorite, Hired away. Display only: sim unchanged (f3-same fingerprint = main). Cache v56.
+
 ## League eras + Hall of Fame by era + season report: G13 + G12 (Dec 18 2026)
 
 - **League eras:** play style drifts over decades (Modern, Three-point, Run-and-gun, Grind-it-out, Big-man; 10-18 seasons each). Each summer the league moves a little toward the era's three-point rate and pace; shooters or post scorers are worth a bit more in trades and contracts to match. History > Dynasties & eras > League eras; Settings > League eras (on / off).

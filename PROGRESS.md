@@ -1091,3 +1091,8 @@ Suggested order: T (quick win) → R → G (PBL + pipeline emblems) → F, then 
 - [x] A "went elsewhere" miss counts only if his team was chasing the player (go), could still get him (checked weekly), and he was available (FA, seller team, or on the block). Friends no longer count automatically.
 - [x] Share tuned toward 50-70% of stars (pStar 0.4, pSuper 0.6). Cache v63. Test results below.
 - [x] Test (2 seeds x 10 seasons, on vs off): 55-56% of stars have a list, 0 stale names, ~1-1.6 grants and ~2.3 misses a season, trades/payroll unchanged. `claude/w1-fix-test.md`. A miss is cancelled if he gets the player later that season.
+
+## Dec 19 2026: W1 grants vs misses tune (Kenneth)
+- [x] Stars skip names 2+ other stars already want; affordable free agents can be listed; teams bid a bit more on wished free agents and sometimes call about wished trade targets (normal checks kept).
+- [x] A trade/FA miss needs a real call or offer by his team that season. Counters split grants/misses by route.
+- [x] Test (4 seeds x 10 seasons): ~1.5 grants vs ~1.8 misses a season (was ~1.2 vs ~2.4); trades/payroll unchanged. `claude/w1-tune-test.md`. Cache v64. Installer not touched.

@@ -1512,6 +1512,7 @@ function teRoute(L, A, r) {
     return null;
   }
   const x = r.x; let tr = null;
+  if (x.k === 'wish') wlTried(L, A, x.pid);   // W1 tune
   if (x.k === 'cap') tr = salaryDump(L, false, A) || contenderBuy(L, null, A) || expiringTrade(L, A);
   else if (x.k === 'exp') tr = expiringTrade(L, A);
   else if (x.k === 'picks') { if (R() < 0.3) tr = pickSwap(L, A); }
@@ -1595,6 +1596,15 @@ function teDay(L) {
     if (R() >= TE.rate * heat * cal * dk * soft) continue;
     TE_CNT.calls++;
     if (teCall(L, t)) made++;
+  }
+  // W1 tune (Dec 19): a team whose star asked for players also calls about them now and then (deals still pass every normal check)
+  if (WL.on && L.wlAny) for (const t of L.teams) {
+    if (t.id === L.user || !t.te || R() >= WL.callP * cal * dk * soft) continue;
+    const ws = wlWants(L, t); if (!ws.length) continue;
+    WL_CNT.calls = (WL_CNT.calls || 0) + 1;
+    const outer = !TV_MEMO; if (outer) TV_MEMO = new Map();
+    try { const x = ws[Math.floor(R() * ws.length)]; wlTried(L, t, x.pid); const tr = teRoute(L, t, { k: 'wish', x }) || teRoute(L, t, { k: 'wish', x }); if (tr && teOK(L, tr, 'wish')) { teExec(L, tr, 'wish'); WL_CNT.deals = (WL_CNT.deals || 0) + 1; made++; } }
+    finally { if (outer) TV_MEMO = null; }
   }
   return made;
 }
@@ -1859,13 +1869,13 @@ function srTraded(L, p, to) {
 }
 // W1 star wishlists (claude/w1-wishlists.md): a star (80+) can want 1-3 types of player and up to 5 named players who are realistic for his team to get.
 // Effects stay small: his team values a wished player up to +15%, a free agent likes joining him a bit, and granted / missed wishes move his mood.
-const WL = { on: true, ovr: 80, pStar: 0.4, pSuper: 0.6, keep: 0.3, maxQ: 80, maxN: 5, up: 0.05, upMax: 0.15, faUp: 0.03, ok: 0.2, grant: 4, miss: 2, gmK: { star: 1, winnow: 1, steady: 0.7, wheeler: 0.6, builder: 0.3 } };
+const WL = { on: true, ovr: 80, pStar: 0.4, pSuper: 0.6, keep: 0.3, maxQ: 80, maxN: 5, up: 0.05, upMax: 0.15, faUp: 0.04, crowd: 2, crowdK: 0.3, faBid: 0.03, wantW: 0.65, callP: 0.12, ok: 0.2, grant: 4, miss: 2, gmK: { star: 1, winnow: 1, steady: 0.7, wheeler: 0.6, builder: 0.3 } };
 const WL_FOR = {   // what each kind of star wants next to him (archetype names from ARCH)
   guard: ['Rim runner', 'Rim protector', '3-and-D wing', 'Stretch 4', 'Stretch 5', 'Spot-up shooter', 'Glass cleaner', 'Wing stopper'],
   wing: ['Rim protector', 'Stretch 5', '3pt sniper', 'Rim runner', 'Playmaking hub', 'Glass cleaner', 'Floor general'],
   big: ['3pt sniper', 'Spot-up shooter', '3-and-D wing', 'Floor general', 'Shot creator', 'Wing stopper', 'Scoring wing']
 };
-const WL_CNT = { built: 0, wished: 0, granted: 0, missed: 0 };
+const WL_CNT = { built: 0, wished: 0, granted: 0, missed: 0, gFA: 0, gTr: 0, mFA: 0, mTr: 0, mLet: 0, mRace: 0 };   // g/m = granted / missed by route; mRace = another wishing team got him
 const wlOf = (L, p) => p && p.wish && p.wish.s >= L.season - 1 && p.team === p.wish.tid ? p.wish : null;
 function wlAssets(L, t) {   // what the team could really offer: its players outside the top 2 and its picks
   const ps = rosterOf(L, t).slice().sort((a, b) => b.ovr - a.ovr).slice(2), vs = ps.map(x => playerTV(L, t, x, true)).sort((a, b) => b - a).slice(0, 6);
@@ -1890,8 +1900,8 @@ function wlGettable(L, t, star, q, friend, A) {
     s += Math.min(0.3, (A.a / Math.max(1, v) - 1) * 0.15);
     if (payroll(L, t, capSeason(L)) + amt > cap && A.sal < amt * 0.7) return -1;   // salary cannot be matched
   } else if (q.team == null) {                                  // free agent: needs cap room (or a cheap deal)
-    if (amt > MINSAL * 4 && payroll(L, t, capSeason(L)) + amt > cap * 1.0) return -1;
-    s += 0.1;
+    if (amt > MINSAL * 4 && payroll(L, t, capSeason(L)) + amt > cap * 1.0 && amt > faRoom(L, t)) return -1;   // W1 tune: cap room or the mid-level (real signing rules)
+    s += 0.3;   // W1 tune: a free agent he can afford is the easiest name to get
   } else if (!friend) return -1;
   const g = t.coach ? fitTag(q, t.coach) : null;
   if (g === 'fits') s += 0.2; else if (g === 'clash') { if (!friend) return -1; s -= 0.3; }
@@ -1909,6 +1919,9 @@ function wlClean(L, p, w) {
 }
 function wlBuild(L) {
   if (!WL.on) return; const S = wlFor(L); L.wlBuilt = wlKey(L); WL_CNT.built++;
+  // W1 tune (Dec 19): how many stars already list each player, so stars spread out instead of all wanting the same role player
+  const crowd = {}, bump = (w, d) => { for (const n of w.names) if (n.k === 'arch') crowd[n.id] = (crowd[n.id] || 0) + d; };
+  for (const t of L.teams) for (const p of rosterOf(L, t)) if (p.wish && p.wish.tid === t.id) bump(p.wish, 1);
   for (const t of L.teams) {
     const stars = rosterOf(L, t).filter(p => p.ovr >= WL.ovr && p.age >= 22 && !p.career && !p.hardship);
     if (!stars.length) continue;
@@ -1916,6 +1929,7 @@ function wlBuild(L) {
     for (const p of stars) {
       const old = p.wish && p.wish.tid === t.id ? p.wish : null;
       if (old) { wlClean(L, p, old); if (R() < WL.keep) { if (old.s !== S) { old.s = S; old.miss = null; old.granted = null; } wlCheckOk(L, t, p, old); continue; } }   // keeps his list some of the time (cleaned)
+      if (old) bump(old, -1);
       delete p.wish;
       if (R() > (p.ovr >= SSTAR ? WL.pSuper : WL.pStar)) continue;
       A = A || wlAssets(L, t);
@@ -1927,13 +1941,14 @@ function wlBuild(L) {
         if (q.retired || q.id === p.id || (q.team != null && q.team === t.id && !frIds.has(q.id))) continue;
         const f = frIds.has(q.id), am = (q.arch || []).some(a => want.includes(a.n));
         if (!f && (!am || q.ovr < 58 || q.age > 34)) continue;
-        const sc = wlGettable(L, t, p, q, f, A); if (sc >= WL.ok) cands.push({ id: q.id, sc: sc + (am ? 0.1 : 0) + Math.max(0, q.ovr - 58) / 30 + R() * 0.15, k: f && q.team === t.id ? 'keep' : f ? 'friend' : 'arch' });
+        const cr = f ? 0 : crowd[q.id] || 0; if (cr >= WL.crowd) continue;   // already wanted by enough other stars
+        const sc = wlGettable(L, t, p, q, f, A) - cr * WL.crowdK; if (sc >= WL.ok) cands.push({ id: q.id, sc: sc + (am ? 0.1 : 0) + Math.max(0, q.ovr - 58) / 30 + R() * 0.15, k: f && q.team === t.id ? 'keep' : f ? 'friend' : 'arch' });
       }
       cands.sort((a, b) => b.sc - a.sc);
       const names = []; for (const c of cands) { if (names.length >= WL.maxN) break; if (c.k === 'keep' && !(L.players[c.id].contract && yrsLeft(L, L.players[c.id]) <= 1)) continue; if (c.k === 'arch' && names.filter(x => x.k === 'arch').length >= 3) continue; names.push({ id: c.id, k: c.k, go: R() < 0.2 + 0.1 * Math.min(3, 1 + (trv(p, 'win') >= 60 ? 1 : 0) + (p.ovr >= 88 ? 1 : 0)) }); }
       if (!names.length && R() < 0.4) continue;
       const str = clamp(1 + (trv(p, 'win') >= 60 ? 1 : 0) + (p.ovr >= 88 ? 1 : 0), 1, 3);
-      p.wish = { s: S, tid: t.id, str, arch: want, names, seen: {}, miss: old && old.s === S ? old.miss : null, granted: old && old.s === S ? old.granted : null }; WL_CNT.wished++;
+      p.wish = { s: S, tid: t.id, str, arch: want, names, seen: {}, miss: old && old.s === S ? old.miss : null, granted: old && old.s === S ? old.granted : null }; WL_CNT.wished++; bump(p.wish, 1);
       for (const n of names) { p.wish.seen[n.id] = L.players[n.id].team; n.ok = 1; }
       const nm = names.filter(n => n.k !== 'keep').slice(0, 2).map(n => L.players[n.id].name), kp = names.filter(n => n.k === 'keep').map(n => L.players[n.id].name);
       logNews(L, `${p.name} (${t.abbr}) wants help next to him: ${want.slice(0, 2).join(' / ')}${nm.length ? ', and has his eye on ' + nm.join(' and ') : ''}${kp.length ? '. He wants ' + kp[0] + ' kept' : ''}`, t.id, 'trade');
@@ -1953,9 +1968,9 @@ function wlTick(L) {
       const last = w.seen[n.id], now = q.retired ? -1 : q.team;
       if (last === now) continue;
       w.seen[n.id] = now;
-      if (now === t.id && last !== t.id) { w.granted = L.season; WL_CNT.granted++; if (w.miss === L.season && w.missId === q.id) { w.miss = null; WL_CNT.missed--; }   /* got him after all */ logNews(L, `${t.abbr} land ${q.name}, a name on ${p.name}'s wishlist`, t.id, 'trade'); }
-      else if (last === t.id && now !== t.id && now !== -1 && w.miss !== L.season) { w.miss = L.season; WL_CNT.missed++; logNews(L, `${p.name} is unhappy that ${t.abbr} let ${q.name} go`, t.id, 'trade'); }
-      else if (n.k !== 'keep' && n.go && n.ok && q.ovr >= 56 && now != null && now !== -1 && now !== t.id && (last == null || (L.teams[last] && (L.teams[last].mode === 'rebuild' || L.teams[last].mode === 'tank' || q.block))) && w.miss !== L.season) { w.miss = L.season; w.missId = q.id; WL_CNT.missed++; logNews(L, `${q.name} signs / lands with ${L.teams[now].abbr}, not ${t.abbr}. ${p.name} wanted him`, t.id, 'trade'); }   // a real chance: his team was chasing him, could afford him, and he was available
+      if (now === t.id && last !== t.id) { w.granted = L.season; WL_CNT.granted++; WL_CNT[last == null ? 'gFA' : 'gTr']++; if (w.miss === L.season && w.missId === q.id) { w.miss = null; WL_CNT.missed--; for (const k of w.missK || []) WL_CNT[k]--; }   /* got him after all */ logNews(L, `${t.abbr} land ${q.name}, a name on ${p.name}'s wishlist`, t.id, 'trade'); }
+      else if (last === t.id && now !== t.id && now !== -1 && w.miss !== L.season) { w.miss = L.season; w.missId = null; w.missK = ['mLet']; WL_CNT.missed++; WL_CNT.mLet++; logNews(L, `${p.name} is unhappy that ${t.abbr} let ${q.name} go`, t.id, 'trade'); }
+      else if (n.k !== 'keep' && n.go && n.ok && n.tr === L.season && q.ovr >= 56 && now != null && now !== -1 && now !== t.id && (last == null || (L.teams[last] && (L.teams[last].mode === 'rebuild' || L.teams[last].mode === 'tank' || q.block))) && w.miss !== L.season) { w.miss = L.season; w.missId = q.id; w.missK = [last == null ? 'mFA' : 'mTr']; if (rosterOf(L, L.teams[now]).some(s => s.wish && s.wish.tid === now && s.wish.seen && q.id in s.wish.seen)) w.missK.push('mRace'); for (const k of w.missK) WL_CNT[k]++; WL_CNT.missed++; logNews(L, `${q.name} signs / lands with ${L.teams[now].abbr}, not ${t.abbr}. ${p.name} wanted him`, t.id, 'trade'); }   // a real chance: his team was chasing him, could afford him, and he was available
     }
     wlClean(L, p, w); wlCheckOk(L, t, p, w);
   }
@@ -1978,11 +1993,14 @@ function wlValueK(L, t, q, giving) {
 }
 // extra pull on a free agent who is on a signing team's star's wishlist
 function wlAppeal(L, p, t) { if (!WL.on || !L || !L.wlAny || !t) return 0; for (const s of rosterOf(L, t)) { const w = s.wish; if (w && w.tid === t.id && w.names.some(n => n.id === p.id)) return WL.faUp * w.str; } return 0; }
+// W1 tune: a team chasing a wished free agent (n.go) treats him as a rotation target and bids a little more (+3% per strength; room and max still cap it)
+function wlTried(L, t, pid) { for (const s of rosterOf(L, t)) { const w = s.wish; if (!w || w.tid !== t.id) continue; const n = w.names.find(x => x.id === pid); if (n) n.tr = L.season; } }   // W1 tune: his team really made a call / offer for him this season
+function wlFaGo(L, p, t) { if (!WL.on || !L.wlAny || t.id === L.user) return 0; let k = 0; for (const s of rosterOf(L, t)) { const w = s.wish; if (!w || w.tid !== t.id) continue; const n = w.names.find(x => x.id === p.id); if (n && n.go && n.k !== 'keep') k = Math.max(k, w.str); } return k; }
 function wlWants(L, t) {   // a team goes after a wished player only some of the time (n.go, rolled when the list is made)
   const out = []; if (!WL.on || !L.wlAny || t.id === L.user) return out;
   for (const s of rosterOf(L, t)) { const w = s.wish; if (!w || w.tid !== t.id) continue;
     for (const n of w.names) { const q = L.players[n.id]; if (!n.go || !q || q.team == null || q.team === t.id) continue;
-      out.push({ k: 'wish', key: 'wish' + q.id, pid: q.id, w: r1(0.55 + 0.1 * w.str), why: `want ${q.name}, a player ${s.name} asked for` }); } }
+      out.push({ k: 'wish', key: 'wish' + q.id, pid: q.id, w: r1(WL.wantW + 0.1 * w.str), why: `want ${q.name}, a player ${s.name} asked for` }); } }
   return out;
 }
 function wlKeepP(L, t, p) { return wlValueK(L, t, p, true) > 0 ? 0.15 : 0; }
@@ -8001,7 +8019,8 @@ function faRound(L, lastCall, minOvr) {
       const mentorFit = p.pers === 'Mentor' && wantsMentor(L, t) && p.ovr >= ovrAt(11) - 2;
       const pov = teamOvr(L, t.id, p);   // v34: its staff's read (draft read for unrevealed rookies, pro read otherwise)
       const early = faEarly(L, t, p);   // v36a A1: a middle team uses its room / mid-level on a 60+ player in the first days
-      const rotationWorthy = pov >= ovrAt(short > 0 || early ? 9 : 7) - 1 || mentorFit;
+      const wg = wlFaGo(L, p, t);   // W1 tune: a star asked for him
+      const rotationWorthy = pov >= ovrAt(short > 0 || early ? 9 : 7) - 1 || mentorFit || (wg > 0 && pov >= ovrAt(9) - 3);
       if (n < 13) W = rotationWorthy ? null : MINSAL;
       else if (early && rotationWorthy && (n < 15 || (cut = cuttable(L, t)))) W = null;
       else if ((n < softMax || (short > 0 && n < 15)) && rotationWorthy) W = null;
@@ -8012,6 +8031,7 @@ function faRound(L, lastCall, minOvr) {
         needsCache[t.id] = needsCache[t.id] || teamNeeds(L, t);
         W = Math.min(maxForTeam(L, p, t.id), (superOK(L, p) ? Math.max(p.mval, p.mvalRaw || 0) : p.mval) * Math.max(needMult(L, t, p, needsCache[t.id]), demPay(p)) * modeSpend(t, p) * wetPay(p) * rnd(0.95, 1.05) * (short > 0 ? 1 + Math.min(0.3, short / 60) : 1) * (recentWinner(L, p) && p.lastTeam !== t.id ? 1.04 : 1));
         if (mentorFit) W *= 1.1;
+        if (wg) W *= 1 + WL.faBid * wg;   // W1 tune
         W *= proValK(L, t.id, p) * gmFaMult(L, t, p);   // v34: priced on what its scouts see; F1: GM type
         if (p.age >= 30) W *= Math.max(0.85, 1 - 0.03 * (p.age - 29));   // v18: teams price in decline for veterans
         if (V244.b2 && (p.sprem || 1) > 1) W *= 1 + 0.9 * ((p.sprem || 1) - 1);   // v24.4: a real bidding war for a star
@@ -8031,6 +8051,7 @@ function faRound(L, lastCall, minOvr) {
       if (trv(p, 'win') >= 72 && t.mode === 'tank' && p.ovr >= 68) continue;   // won't sign with a tanking team
       const role = expRole(L, t, p), ap = negAppeal(p, t, 'signing', L) * roleAppeal(p, role) * oppAppeal(L, p, t);   // v32b: every offer carries a role; G.8: a preferred team
       offers.push({ tid: t.id, amt: W, cut, ap, sc: W * ap, role, fl: fl && W > MINSAL });
+      if (wg) wlTried(L, t, p.id);   // W1 tune
     }
     const uo = multi ? (L.faOffers || {})[p.id] : null;
     if (!offers.length && !uo) continue;

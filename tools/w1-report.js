@@ -7,6 +7,7 @@ const ws = S.filter((x, i) => i > 0);   // skip the pre-season build
 console.log('builds (FA + mid-season):', ws.length, '| stars 80+ per summer', f1(avg(ws.map(x => x.stars))), '| with a list', f1(avg(ws.map(x => x.wished))), '(' + Math.round(100 * avg(ws.map(x => x.wished / Math.max(1, x.stars)))) + '%)',
   '| names per list', f1(avg(ws.map(x => x.names / Math.max(1, x.wished)))), '| names teams chase (go)', Math.round(100 * avg(ws.map(x => x.go / Math.max(1, x.names)))) + '%', '| keep', ws.reduce((a, x) => a + x.keep, 0), '| friend', ws.reduce((a, x) => a + x.friend, 0));
 console.log('lists made', last.wished, '| granted', last.granted, '| missed', last.missed);
+if (last.gFA != null) console.log('granted: free agency', last.gFA, '| trade', last.gTr, '|| missed: free agency', last.mFA, '| trade', last.mTr, '| let go', last.mLet, '| lost race to another wishing team', last.mRace);
 let pc = { granted: 0, missed: 0 };
 for (const r of R) { const g = r.cnt.granted - pc.granted, m = r.cnt.missed - pc.missed; pc = r.cnt; console.log(`S${r.s}: trades ${r.nTrades}, granted ${g}, missed ${m}, avg payroll ${r.payAvg}, teams over tax ${r.overTax}`); }
 if (off) { const a = x => f1(avg(x.rows.map(r => r[k]))); let k;

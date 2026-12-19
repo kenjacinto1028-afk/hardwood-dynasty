@@ -24,16 +24,21 @@ const r = JSON.parse(run(`(()=>{const L=SL,u=L.user,t=L.teams[u],o={};L.me.ach={
  o.end=['samepage','blurtitle','ageless','machine','elitestaff','ownerfan'].map(k=>[k,L.me.ach[k]!=null]);
  // GM move
  L.openings=L.teams.map(x=>x.id).filter(id=>id!==u);const gr=gmRep;gmRep=()=>99;gmPoach(L);gmRep=gr;const tid=L.gmOffers[0]&&L.gmOffers[0].tid;o.mv=tid!=null&&gmSwitch(L,tid)===null&&L.me.ach.hired!=null;
+ // T2: front office of the year (foSeason) + titles in two eras
+ const rk0=Object.keys;delete L.me.ach.foyear;try{foSeason(L);}catch(e){o.foErr=String(e);}const fm=L.foRep&&L.foRep[L.season]&&L.foRep[L.season].mine;o.fo=[fm?fm.rk:null,L.me.ach.foyear!=null];
+ L.era={k:'three',log:[{s:1,k:'modern'},{s:L.season,k:'three'}]};L.me.hist.push({s:1,po:'Champion',tid:u,w:60,l:22});const por2=poResult;poResult=()=>'Champion';gmAchT1(L,t);poResult=por2;o.eras=L.me.ach.twoeras!=null;
  o.timeline=(L.me.timeline||[]).filter(x=>x.k==='ach'&&/Star hunter|Kept it quiet|Hired away/.test(x.t)).length;
  // not in commissioner / autopilot
  const me=L.me,k0=Object.keys(me.ach).length;L.auto={};achU(L,'bluff');delete L.auto;o.autoOff=Object.keys(me.ach).length===k0;
  achU(L,'bluff');o.bluff=me.ach.bluff!=null;
  return JSON.stringify(o);})()`));
-ok(r.n === 15 && r.all, '15 new achievements with labels', r.n);
+ok(r.n === 17 && r.all, '17 new achievements with labels', r.n);
 ok(r.t1.every(Boolean), 'trade: quiet sale, star hunter, counter', r.t1);
 ok(r.t2.every(Boolean), 'trade: fine print, draft night dealer', r.t2);
 ok(!r.s1 && r.s2, 'smart money needs 2 A-grade signings', [r.s1, r.s2]);
 ok(r.end.every(x => x[1]), 'season end: coach, blurry title, ageless, automation, staff, owner', r.end);
+ok(r.fo && (r.fo[0] === 1) === r.fo[1], 'front office of the year only for rank 1', r.fo);
+ok(r.eras, 'titles in two eras');
 ok(r.mv, 'took a GM job offer: hired away');
 ok(r.timeline === 3, 'timeline lines', r.timeline);
 ok(r.autoOff && r.bluff, 'nothing unlocks on autopilot; bluff unlocks otherwise', [r.autoOff, r.bluff]);

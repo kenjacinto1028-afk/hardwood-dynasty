@@ -5522,9 +5522,10 @@ Object.assign(ACH, {
   samepage: 'Same page: your head coach\'s trust at 85+ at season end', blurtitle: 'Trust your scouts: a title in Blurry ratings mode',
   ageless: 'Ageless: a 34-year-old on your team rated 75+', machine: 'Front office machine: playoffs with 5+ automation switches on',
   elitestaff: 'Best in the business: trainer, medical director and area scouts all better than the league average', ownerfan: 'Owner\'s favorite: +8 owner trust from big moves in one season',
-  hired: 'Hired away: took another team\'s GM job while you still had one'
+  hired: 'Hired away: took another team\'s GM job while you still had one',
+  foyear: 'Front office of the year: the league\'s best front office grade', twoeras: 'Built for any era: titles in two different league eras'   // T2 (G12, G13)
 });
-const ACH_T1 = ['bluff', 'counter', 'quietsale', 'starhunt', 'fineprint', 'tpe', 'draftdeal', 'smartmoney', 'samepage', 'blurtitle', 'ageless', 'machine', 'elitestaff', 'ownerfan', 'hired'];
+const ACH_T1 = ['bluff', 'counter', 'quietsale', 'starhunt', 'fineprint', 'tpe', 'draftdeal', 'smartmoney', 'samepage', 'blurtitle', 'ageless', 'machine', 'elitestaff', 'ownerfan', 'hired', 'foyear', 'twoeras'];
 function achOK(L) { return !!(L && L.me && L.mode === 'team' && L.user != null && !L.auto && !L.jobless); }
 function achU(L, k, txt) { try { if (achOK(L)) unlock(L, k, txt); } catch (e) { } }
 const autoCount = L => [L.autoFill, L.autoTrain, L.callFilter, L.pauseOffers, L.autoLineup, L.autoDraft, L.faList, L.digest, L.autoRs].filter(Boolean).length;
@@ -5554,6 +5555,7 @@ function gmAchT1(L, t) {
   if (!/Missed|play-in/.test(po) && autoCount(L) >= 5) unlock(L, 'machine');
   if (STAFF.on && t.trn && t.med && staffQ(t, 'trn') > 0 && staffQ(t, 'med') > 0 && ascQ(L, t.id) > 0) unlock(L, 'elitestaff');
   const mv = t.owner && t.owner.mv; if (mv && mv.s === L.season && mv.sum >= 8) unlock(L, 'ownerfan');
+  if (po === 'Champion' && L.era && typeof eraName === 'function') { const E = new Set(L.me.hist.filter(h => h.po === 'Champion').map(h => eraName(L, h.s)).concat(eraName(L, L.season)).filter(Boolean)); if (E.size >= 2) unlock(L, 'twoeras'); }   // T2 (G13)
 }
 function gmMilestones(L, t) {
   try { gmAchExtra(L, t); } catch (e) { }
@@ -6790,6 +6792,7 @@ function foSeason(L) {
   const rk = Object.entries(out.rows).sort((a, b) => b[1].score - a[1].score).map(x => +x[0]); rk.forEach((id, i) => out.rows[id].rk = i + 1);
   if (out.mine) { out.mine.rk = out.rows[out.mine.tid].rk; out.mine.n = L.teams.length; out.mine.best = rk[0]; out.mine.media = foMedia(L, out.mine); }
   (L.foRep = L.foRep || {})[S] = out;
+  if (out.mine && out.mine.rk === 1) achU(L, 'foyear');   // T2 (G12)
   const ks = Object.keys(L.foRep).map(Number).sort((a, b) => a - b); while (ks.length > FOR.keep) delete L.foRep[ks.shift()];
 }
 const foLine = x => ({ gp: x.gp, ppg: r1(x.ppg), ws: r1(x.ws) });

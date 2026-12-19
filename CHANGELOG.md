@@ -2,6 +2,12 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Tutorial covers storylines, eras and the season report: T2 (Dec 19 2026)
+
+- What's new tour: 2 more cards (Stories, eras and history; Season report), 17 in all. It shows once more for players who saw the old one. How it works list updated.
+- To-do: "Read your season report" in the offseason (shows your front office grade and rank; ticks itself once opened).
+- 2 more GM achievements: Front office of the year (league's best front office grade) and Built for any era (titles in two league eras). Sim unchanged (f3-same = main). Cache v57.
+
 ## Tutorial, to-do and achievements for the new features: T1 (Dec 18 2026)
 
 - **What's new tour:** 15 cards covering every feature added since Dec 17. Opens once by itself for existing leagues; Settings > What's new opens it any time. The GM tour gets 3 new steps (trades and contracts; coach, owner and staff; automation); the coach tour mentions GM trust and new players gelling. How it works has a new "What's new (since Dec 17)" list.

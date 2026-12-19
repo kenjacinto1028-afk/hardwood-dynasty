@@ -13,6 +13,10 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 **Rules:** Take the first unchecked step for your model. Do one step, commit (`git add -A && git commit -m "checkpoint: <step>"`), then mark it `[x]` here with a 1-line note (files changed). Never redo a checked step.
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
+## T2 Tutorial coverage for G15/G21/G13/G12 (Opus thread, Dec 19 2026)
+- [x] T2.1 Tour cards + How it works + season report to-do + foyear/twoeras achievements. Done: pb.js, app.js, league.js; t1-check 10/10, browser-t1 ALL PASS, f3-same = main, cache v57.
+- [ ] T2.2 After the long team-building test + 50-season parity check merge: check if they add anything players see.
+
 ## T1 Tutorial, to-do/goals and achievements for Dec 17+ features (Opus thread, Dec 18 2026)
 - [x] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth. Posted in the thread.
 - [x] T1.2 Achievements: 15 new GM achievements for the new systems (league.js ACH + hooks, display-only, no RNG). Done: league.js T1 block (ACH_T1, achTrade, achSign, gmAchT1, hooks in executeTrade, mvSignPost, callBluff, gmSwitch), app.js counter flag; tools/t1-check.js 8/8.

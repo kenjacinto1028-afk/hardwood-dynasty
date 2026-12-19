@@ -5342,7 +5342,9 @@ function vRules() {
   <li><strong>Automation (all optional):</strong> roster fill, training, lineup and minutes, trade call filter, smart sim stops, weekly digest, draft autopilot, free agent shortlist, re-sign rules.</li>
   <li><strong>Draft and free agency:</strong> draft night deals, A-F signing grades, a free agency day-1 recap, a smarter expansion draft.</li>
   <li><strong>Front office:</strong> trainer, medical director and area scouts that matter; owners react to big moves; GM job offers while you have a job; in coach mode, trust with your GM goes both ways.</li>
-  <li><strong>To-do and achievements:</strong> to-do items for the new systems, big-move trust on the owner goal bar, and 15 new GM achievements (Called his bluff, Star hunter, Kept it quiet, Front office machine and more).</li>
+  <li><strong>Stories and history:</strong> storylines from real moves (new home, asked out, new faces, cap bets), All-Star snubs, press questions about them; league eras that change how the game is played; Hall of Fame judged by era.</li>
+  <li><strong>Season report:</strong> after each season, every move you made and how it worked out, with an A-F front office grade ranked against the league (My team > Season report).</li>
+  <li><strong>To-do and achievements:</strong> to-do items for the new systems, big-move trust on the owner goal bar, and 17 new GM achievements (Called his bluff, Star hunter, Kept it quiet, Front office of the year and more).</li>
   </ul>
   <h3>Earlier additions</h3>
   <ul>
@@ -5560,6 +5562,7 @@ function todoItems() {
   if (faShortNow(L)) add('off', 's6i', 'Look over your staff\'s free agent shortlist', 'Free agency tab > Overview. Ticks itself once you open it.', todoGo('fa', () => { ui.faTab = 'over'; }), { auto: () => !!T.seen.fashort });   // A9
   add('off', 's6g', 'Development report: who grew, who dropped; reset training focus', 'Training check.', () => trainCheckDialog());
   // T1: offseason items for the Dec 17+ systems
+  { const fr = L.foRep && L.foRep[L.season] && L.foRep[L.season].mine; if (fr && isUser(fr.tid)) add('off', 's6m', `Read your season report (front office grade ${fr.g}, ${ordinal(fr.rk)} of ${fr.n})`, 'My team > Season report: each move and how it worked out, money and what the league thinks. Ticks itself once you open it.', todoGo('myteam', () => { ui.teamTab = 'report'; }), { auto: () => !!T.seen.report }); }   // T2 (G12)
   if ((L.gmOffers || []).length) add('off', 's6j', 'GM job offers: take one or stay', 'Other teams want you as their GM. Staying makes your owner happy. Offers end when the season starts.', () => gmOffersDialog(), { auto: () => !(L.gmOffers || []).length, star: true });
   if (typeof autoRsOn === 'function' && autoRsOn(L) && ['off-resign', 'off-fa'].includes(L.phase)) add('off', 's6k', 'See who your staff re-signed and who they left for you', 'Free agency > Overview lists each one with the reason. Ticks itself once you open it.', todoGo('fa', () => { ui.faTab = 'over'; }), { auto: () => !!T.seen.faover });
   if (L.faRecap && L.faRecap.s === L.season && ['off-fa', 'off-ready'].includes(L.phase)) add('off', 's6l', 'Read the free agency day 1 recap and signing grades', 'Free agency > Overview: the biggest deals, their A-F grades and the best and toughest days. Ticks itself once you open it.', todoGo('fa', () => { ui.faTab = 'over'; }), { auto: () => !!T.seen.faover });
@@ -5609,7 +5612,7 @@ function todoTick() {   // called from render(): lineup-seen flag + reminders (o
   if (ui.view === 'myteam' && ui.player == null && ui.coach == null && ui.game == null && !['history', 'fin', 'report'].includes(ui.teamTab) && !['office', 'cap', 'shoot', 'rivals', 'games', 'plays', 'watch'].includes(ui.mtab) && (ui.twin || {}).rot === 'Lineup & rotation') T.seen.lineup = 1;   // v36d: only when the Roster tab (where the panel is) is showing
   if (ui.view === 'fa' && ui.faTab === 'over' && faShortNow(L)) T.seen.fashort = 1;   // A9
   if (ui.view === 'fa' && ui.faTab === 'over') T.seen.faover = 1;   // T1
-  if (ui.view === 'myteam' && ui.player == null && ui.coach == null && ui.game == null) { if (ui.teamTab === 'fin') T.seen.own = 1; else if (ui.teamTab === 'history') { } else if (ui.mtab === 'office') T.seen.staff = 1; else if (ui.mtab === 'cap') T.seen.cap = 1; }   // T1
+  if (ui.view === 'myteam' && ui.player == null && ui.coach == null && ui.game == null) { if (ui.teamTab === 'report') T.seen.report = 1; else if (ui.teamTab === 'fin') T.seen.own = 1; else if (ui.teamTab === 'history') { } else if (ui.mtab === 'office') T.seen.staff = 1; else if (ui.mtab === 'cap') T.seen.cap = 1; }   // T1
   if (ui.view === 'trades' && ui.trTab === 'market') T.seen.market = 1;   // T1
   if (ui.busy) return;
   const first = !T.toast[g]; T.toast[g] = 1;

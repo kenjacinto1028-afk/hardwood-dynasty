@@ -27,7 +27,7 @@ const PB = (function () {
   // ---------- guided tour ----------
   const TOUR_KEY = 'pbl-tour';   // GM and commissioner share the old key; other modes have their own
   const keyOf = m => m === 'career' ? 'pbl-tour-career' : m === 'coach' ? 'pbl-tour-coach' : m === 'fantasy' ? 'pbl-tour-fantasy' : m === 'new' ? NEW_KEY : TOUR_KEY;
-  const NEW_KEY = 'pbl-tour-new-dec17';   // T1: "What's new" tour (features since Dec 17 2026); bump the key when it gets new steps
+  const NEW_KEY = 'pbl-tour-new-dec17b';   // T1: "What's new" tour (features since Dec 17 2026); bump the key when it gets new steps
   const modeOf = () => { const L = window.PBL && window.PBL.L; return !L ? 'gm' : L.career ? 'career' : L.mode === 'coach' ? 'coach' : L.user != null ? 'gm' : 'commish'; };
   let tourMode = null;
   let hadMain = null; try { hadMain = localStorage.getItem(TOUR_KEY); } catch (e) { }   // T1: the main tour was done before this visit
@@ -43,7 +43,7 @@ const PB = (function () {
     const pages = { el: () => pick('#p3-bnav', '#tabs'), t: 'Pages', b: 'Everything is grouped here. On a phone you can swipe left and right between pages.' };
     // T1: "What's new" tour: every feature added since Dec 17 2026, grouped (franchise first; still readable in other modes)
     if (mode === 'new') return [
-      { t: "What's new", b: 'A lot changed since Dec 17. This tour walks through all of it in 14 short cards. Every rule is also in How it works.' },
+      { t: "What's new", b: 'A lot changed since Dec 17. This tour walks through all of it in 16 short cards. Every rule is also in How it works.' },
       { el: () => pick('#b-back', '#simctl'), t: 'Faster and easier to use', b: 'Seasons sim about twice as fast and the app opens faster. Back and forward buttons, a compact Sim menu, one-line tables with sticky headers, filters and click-to-expand trades.' },
       { el: () => pick('#simctl'), t: 'Live games feel alive', b: 'Hot and cold hands, tired legs, home crowds and clutch time. New plays (slip, flare, drag), alley-oops and step-backs. Timeouts open a huddle with tap-to-sub.' },
       { t: 'Smarter AI GMs', b: 'Every AI GM has a type: Rebuilder, Win-now, Wheeler-dealer, Star chaser or Balanced. They hold grudges after bad trades. Standings > Front offices shows them all.' },
@@ -56,7 +56,9 @@ const PB = (function () {
       { el: () => pick('#b-settings', '#b-more'), t: 'Let your staff help', b: 'Settings > Automation (all optional): roster fill, training, lineup and minutes, trade call filter, smart sim stops, weekly digest, draft autopilot, free agent shortlist and re-sign rules.' },
       { el: () => pick('#tabs a[href="#draft"]', '#p3-bnav a[data-v="rmoves"]', '#tabs'), t: 'Draft and free agency', b: 'AI teams move up and down on draft night. Every signing gets an A-F grade, with a day-1 recap. The expansion draft now picks by team needs, with a reason per pick.' },
       { el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Front office', b: 'Trainer, medical director and area scouts with ratings (Front office > Staff). Your owner reacts to big moves (Finances > Owner). Teams can call you for their GM job. Coach mode: trust with your GM both ways.' },
-      { el: () => pick('#todochip', '#tabs a[href="#myteam"]', '#tabs'), t: 'To-do, goals and achievements', b: 'New to-do items for staff, the cap planner, Star watch, job offers and free agency. The owner goal bar shows how he took your big moves. 15 new GM achievements: see Staff > Your GM profile.' },
+      { el: () => pick('#tabs a[href="#news"]', '#p3-bnav a[data-v="news"]', '#tabs'), t: 'Stories, eras and history', b: 'Storylines now come from real moves (a star\'s new home, a trade request, a team of new faces) and All-Star snubs make the news. The league drifts through eras of play style, and the Hall of Fame judges players by era.' },
+      { el: () => pick('#tabs a[href="#myteam"]', '#p3-bnav a[data-v="myteam"]', '#tabs'), t: 'Season report', b: 'After each season: every move you made, what each player did for you, money, owner trust, and an A-F front office grade ranked against every team. My team > Season report.' },
+      { el: () => pick('#todochip', '#tabs a[href="#myteam"]', '#tabs'), t: 'To-do, goals and achievements', b: 'New to-do items for staff, the cap planner, Star watch, job offers and free agency. The owner goal bar shows how he took your big moves. 17 new GM achievements: see Staff > Your GM profile.' },
       { t: "That's everything", b: 'Open this tour again from Settings > What\'s new. Good luck!' }
     ];
     if (mode === 'career') return [

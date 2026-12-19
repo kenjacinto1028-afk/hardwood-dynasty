@@ -26,25 +26,25 @@ async function run2(W, touch, tag) {
   // 1. the What's new tour opens by itself once (popups closed first)
   for (let i = 0; i < 6 && !(await ev("!!document.getElementById('pb-tour')")); i++) { await ev(clr); await ev('window.__pbl.render()'); await pg.waitForTimeout(1300); }
   const t0 = await ev("const o=document.getElementById('pb-tour');o?o.innerText:''");
-  ok(tag + " What's new tour auto-opens", /What's new/i.test(t0) && /1 \/ 15/.test(t0), t0.slice(0, 80));
+  ok(tag + " What's new tour auto-opens", /What's new/i.test(t0) && /1 \/ 17/.test(t0), t0.slice(0, 80));
   await ev(hideToast); await pg.screenshot({ path: SHOT + '1-whats-new-' + tag + '.png' });
-  let all = []; for (let i = 0; i < 15; i++) { all.push(await ev("document.querySelector('#pb-tour h3').innerText")); if (i === 10) { await ev(hideToast); await pg.screenshot({ path: SHOT + '2-tour-automation-' + tag + '.png' }); } await pg.click('#pb-next'); await pg.waitForTimeout(150); }
-  ok(tag + ' tour has all 15 cards and closes', all.length === 15 && !(await ev("!!document.getElementById('pb-tour')")), all);
-  ok(tag + ' tour remembered', (await ev("localStorage.getItem('pbl-tour-new-dec17')")) === 'done');
+  let all = []; for (let i = 0; i < 17; i++) { all.push(await ev("document.querySelector('#pb-tour h3').innerText")); if (i === 10) { await ev(hideToast); await pg.screenshot({ path: SHOT + '2-tour-automation-' + tag + '.png' }); } await pg.click('#pb-next'); await pg.waitForTimeout(150); }
+  ok(tag + ' tour has all 17 cards and closes', all.length === 17 && !(await ev("!!document.getElementById('pb-tour')")), all);
+  ok(tag + ' tour remembered', (await ev("localStorage.getItem('pbl-tour-new-dec17b')")) === 'done');
   // 2. Settings button reopens it
   await ev("document.getElementById('b-settings')?document.getElementById('b-settings').click():document.getElementById('b-more').click()"); await pg.waitForTimeout(500);
   if (!(await ev("!!document.getElementById('fx-tournew')"))) { await ev("const x=[...document.querySelectorAll('button,a')].find(e=>/Settings/.test(e.innerText||''));if(x)x.click()"); await pg.waitForTimeout(500); }
   ok(tag + " Settings has What's new", await ev("!!document.getElementById('fx-tournew')"));
   await ev("document.getElementById('fx-tournew').scrollIntoView({block:'center'})"); await pg.waitForTimeout(200); await pg.screenshot({ path: SHOT + '3-settings-' + tag + '.png' });
   await ev("document.getElementById('fx-tournew').click()"); await pg.waitForTimeout(400);
-  ok(tag + ' button opens the tour', /1 \/ 15/.test(await ev("const o=document.getElementById('pb-tour');o?o.innerText:''")));
+  ok(tag + ' button opens the tour', /1 \/ 17/.test(await ev("const o=document.getElementById('pb-tour');o?o.innerText:''")));
   await ev("document.getElementById('pb-skip').click()");
   // 3. to-do: new items (all phases) + owner big moves on the goal bar
-  await pg.evaluate(() => { const L = window.__pbl.L, t = L.teams[L.user]; t.owner.mv = { s: L.season, sum: -7, list: [{ k: 'trade', d: -7, raw: -7, txt: 'did not like a trade', day: L.day }] }; L.gmOffers = [{ tid: (L.user + 1) % L.teams.length, s: L.season, rank: 3, mine: 9, rep: 70 }]; L.me.stints[L.me.stints.length - 1].from = L.season; });
+  await pg.evaluate(() => { const L = window.__pbl.L, t = L.teams[L.user]; t.owner.mv = { s: L.season, sum: -7, list: [{ k: 'trade', d: -7, raw: -7, txt: 'did not like a trade', day: L.day }] }; L.gmOffers = [{ tid: (L.user + 1) % L.teams.length, s: L.season, rank: 3, mine: 9, rep: 70 }]; L.me.stints[L.me.stints.length - 1].from = L.season; L.foRep = { [L.season]: { rows: {}, mine: { tid: L.user, g: 'A', rk: 1, n: 30 } } }; });
   await ev("location.hash='#myteam'"); await pg.waitForTimeout(500);
   await ev("ui.mtab='roster';ui.teamTab='overview';ui.todoAll=true;L.todo&&(L.todo.fold=false);window.__pbl.render()"); await pg.waitForTimeout(600); await ev(clr); await ev(hideToast);
   const td = await ev("const e=document.getElementById('todo');e?e.innerText:''");
-  ok(tag + ' new to-do items', ['Meet your staff', 'Pick what your staff handles', '3-year cap planner', 'Star watch', "owner didn't like"].every(x => td.includes(x)), td.slice(0, 120));
+  ok(tag + ' new to-do items', ['Meet your staff', 'Pick what your staff handles', '3-year cap planner', 'Star watch', "owner didn't like", 'season report'].every(x => td.includes(x)), td.slice(0, 120));
   await ev("const e=[...document.querySelectorAll('.todo-row')].find(r=>/Meet your staff/.test(r.innerText));e&&e.scrollIntoView({block:'start'});window.scrollBy(0,-260)"); await pg.waitForTimeout(250); await pg.screenshot({ path: SHOT + '4-todo-' + tag + '.png' });
   const gb = await ev("const e=document.querySelector('.goalbar');e?e.innerText:''");
   ok(tag + ' goal bar shows big-move trust', /big moves -7 trust/.test(gb), gb);

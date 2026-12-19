@@ -4,7 +4,7 @@ const R = on.rows, last = R.at(-1).cnt, S = on.post || [];
 const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : 0, f1 = x => Math.round(x * 10) / 10;
 console.log('## League');
 const ws = S.filter((x, i) => i > 0);   // skip the pre-season build
-console.log('summer builds:', ws.length, '| stars 80+ per summer', f1(avg(ws.map(x => x.stars))), '| with a list', f1(avg(ws.map(x => x.wished))), '(' + Math.round(100 * avg(ws.map(x => x.wished / Math.max(1, x.stars)))) + '%)',
+console.log('builds (FA + mid-season):', ws.length, '| stars 80+ per summer', f1(avg(ws.map(x => x.stars))), '| with a list', f1(avg(ws.map(x => x.wished))), '(' + Math.round(100 * avg(ws.map(x => x.wished / Math.max(1, x.stars)))) + '%)',
   '| names per list', f1(avg(ws.map(x => x.names / Math.max(1, x.wished)))), '| names teams chase (go)', Math.round(100 * avg(ws.map(x => x.go / Math.max(1, x.names)))) + '%', '| keep', ws.reduce((a, x) => a + x.keep, 0), '| friend', ws.reduce((a, x) => a + x.friend, 0));
 console.log('lists made', last.wished, '| granted', last.granted, '| missed', last.missed);
 let pc = { granted: 0, missed: 0 };

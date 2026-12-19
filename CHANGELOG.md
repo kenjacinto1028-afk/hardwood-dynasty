@@ -6,7 +6,21 @@ Old version notes, newest first (moved from README.md).
 
 - **What's new tour:** 15 cards covering every feature added since Dec 17. Opens once by itself for existing leagues; Settings > What's new opens it any time. The GM tour gets 3 new steps (trades and contracts; coach, owner and staff; automation); the coach tour mentions GM trust and new players gelling. How it works has a new "What's new (since Dec 17)" list.
 - **To-do:** meet your staff, pick automation (first season with a team), 3-year cap planner and Star watch before the deadline, GM job offers, staff re-signs, free agency day-1 recap, and an owner-unhappy item. Each ticks itself once opened. The owner goal bar shows this season's big-move trust.
-- **15 GM achievements:** Called his bluff, Meet in the middle, Kept it quiet, Star hunter, Fine print, Exception artist, Draft night dealer, Smart money, Same page, Trust your scouts, Ageless, Front office machine, Best in the business, Owner's favorite, Hired away. Display only: sim unchanged (f3-same fingerprint = main). Cache v54.
+- **15 GM achievements:** Called his bluff, Meet in the middle, Kept it quiet, Star hunter, Fine print, Exception artist, Draft night dealer, Smart money, Same page, Trust your scouts, Ageless, Front office machine, Best in the business, Owner's favorite, Hired away. Display only: sim unchanged (f3-same fingerprint = main). Cache v56.
+
+## League eras + Hall of Fame by era + season report: G13 + G12 (Dec 18 2026)
+
+- **League eras:** play style drifts over decades (Modern, Three-point, Run-and-gun, Grind-it-out, Big-man; 10-18 seasons each). Each summer the league moves a little toward the era's three-point rate and pace; shooters or post scorers are worth a bit more in trades and contracts to match. History > Dynasties & eras > League eras; Settings > League eras (on / off).
+- **Hall of Fame by era:** seasons are compared to their own era (high-scoring seasons count a little less) and 6+ seasons in the league's top 10 by game score earn a spot on their own. Hall of Fame page: Era column, era filter, count by era.
+- **Season report:** My team > Season report and a popup after the yearbook: each move of the season with what the player did for you, his pay, the grade then and now, money, owner trust, media and fan view, and an A-F front office grade ranked against every team.
+- Fix: an owner firing a GM on a team with no GM record (the autopilot) no longer stops the sim. Cache v55.
+
+## Living storylines + All-Star snubs: G15 + G21 (Dec 18 2026)
+
+- **Storylines from real moves:** New home (a star's first season after a trade or signing), Asked out (a star's trade request), New faces (a team still settling in), Betting on the cap (a star on a short deal before new TV money). A deadline trade or a trade request during the season adds one, with a news line. Season Preview > Storylines; wrap-up next preseason.
+- **Former team moments:** players who left in free agency now get return-game stories too; live commentary flags a player facing the team that traded him or that he left.
+- **Press conferences** ask about a trade request, your coach's mood, a new player settling in or a cap bet, with matching answers.
+- **All-Star snubs:** up to 2 a conference (better on stats than someone who made it): news, fan and player posts, a Snubs table on the All-Star panel, Stories cards. Stories only: nothing else changes. Cache v54.
 
 ## GM career mode + coach mode trust: G17 + G23 (Dec 18 2026)
 

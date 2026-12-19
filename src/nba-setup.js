@@ -570,8 +570,13 @@ const NBA_ADJ = {
 // Walker Kessler (Nov 19): no threes, offense in the paint, poor free throws, elite rim protector (2 blocks, top shot contest), ~14 pts / 10 reb
 const NBA_SET = {
   'Walker Kessler': { tp: 22, mid: 30, ft: 40, fin: 73, pst: 42, drw: 50, hnd: 28, pas: 38, orb: 72, drb: 77, blk: 79, pdf: 80, per: 44,
-    t3: 1, tmd: 6, trm: 92, tps: 18, tpa: 24, tbd: 26, tcs: 20, tcr: 55, tct: 97, qk: null, tv: null }
+    t3: 1, tmd: 6, trm: 92, tps: 18, tpa: 24, tbd: 26, tcs: 20, tcr: 55, tct: 97, qk: null, tv: null },
+  // Dec 19: Darius Acuff Jr. plays as a volume scorer (real rookie year so far ~25 pts / 7 ast on ~22 shots): scoring guard, ball-dominant, wants the ball late
+  'Darius Acuff Jr.': { fin: 66, mid: 74, tp: 72, ft: 82, hnd: 80, pas: 74, drw: 66, iq: 62, per: 50, t3: 60, tmd: 52, trm: 62, tpa: 52, tbd: 86, tcl: 88, tcs: 30, qk: null, tv: null },
+  // Dec 19: Kon Knueppel is a sharpshooter (rookie year 42.5% on 7.9 threes a game): spot-up shooter, not an athletic finisher
+  'Kon Knueppel': { tp: 85, t3: 92, tcs: 90, tbd: 58, ttr: 50, tpa: 36, drb: 54, per: 55, tv: null }
 };
+const NBA_POT = { 'Darius Acuff Jr.': 88 };                                                        // exact potential after a rework (the usual rule moves it with the overall)
 const NBA_OVR_ADJ = { 'Joel Embiid': -5 };                                                         // exactly -5 overall
 const NBA_PRONE = { 'Kawhi Leonard': 1, 'Joel Embiid': 1 };                                       // injury prone: at least "Fragile" (ipt 2, dur 40-ish); ipt 3 = very fragile
 const NBA_PERM_GRUDGE = { 'Luka Doncic': 'DAL' };                                                  // permanent revenge + rivalry vs this team while he plays, whatever team he is on
@@ -587,6 +592,7 @@ function nbaApplyRatings(L) {
     if (pr && (p.ipt == null || p.ipt < 2)) { p.ipt = 2; p.dur = r99(IPT_DUR[2] + gauss(0, 2)); }
     else if (pr) p.dur = Math.min(p.dur, IPT_DUR[2]);
     if (p.ovr !== before) { p.pot = Math.round(Math.max(p.ovr, p.pot + (p.ovr - before))); p.scout = p.pot; }   // potential moves with the overall (never below it)
+    if (NBA_POT[p.name] != null) { p.pot = Math.max(p.ovr, NBA_POT[p.name]); p.scout = p.pot; }
     try { setCeil(p); p.arch = archetypes(p); } catch (e) { }
     rep.push({ name: p.name, before, after: p.ovr, ipt: p.ipt });
   }

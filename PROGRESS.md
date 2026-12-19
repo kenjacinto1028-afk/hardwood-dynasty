@@ -1,7 +1,10 @@
 # PBL progress
 
 ## Tutorial for storylines, eras, season report, T2 (Opus, Dec 19 2026)
-- [x] 2 tour cards, How it works lines, season report to-do, 2 achievements (G12, G13). Cache v57. Installer not touched.
+- [x] 2 tour cards, How it works lines, season report to-do, 2 achievements (G12, G13). Cache v59. Installer not touched.
+
+## Longer primes + Acuff / Knueppel, P1-P3 (Opus, Dec 19 2026)
+- [x] Early peaks rare, decline floors 27 / 29, rating balance spares 25-29; Acuff volume scorer, Knueppel shooter. 6-season NBA tests x 2 seeds. Cache v58. Installer not touched.
 
 ## Tutorial, to-do and achievements, T1 (Opus, Dec 18 2026)
 - [x] What's new tour (15 cards) + GM/coach tour steps + How it works list; 8 new to-do items + big-move trust on the goal bar; 15 GM achievements. Sim unchanged. Cache v56. Installer not touched.

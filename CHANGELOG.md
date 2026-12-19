@@ -6,7 +6,13 @@ Old version notes, newest first (moved from README.md).
 
 - What's new tour: 2 more cards (Stories, eras and history; Season report), 17 in all. It shows once more for players who saw the old one. How it works list updated.
 - To-do: "Read your season report" in the offseason (shows your front office grade and rank; ticks itself once opened).
-- 2 more GM achievements: Front office of the year (league's best front office grade) and Built for any era (titles in two league eras). Sim unchanged (f3-same = main). Cache v57.
+- 2 more GM achievements: Front office of the year (league's best front office grade) and Built for any era (titles in two league eras). Sim unchanged (f3-same = main). Cache v59.
+
+## Longer primes + Acuff and Knueppel reworks (Dec 19 2026)
+
+- **Longer primes:** "Early peak" careers are now rare (12% of new players, was 36-38%). Nobody's athleticism starts to fade before 27 or his skills before 29, whatever his aging type. The league's rating balance now leaves 25-29 year olds mostly alone (20% of the pull, was 50-100%) and puts more of it on 30-32 year olds. 6-season NBA tests, 2 seeds: 25-29 year olds went from -0.5 OVR a year to +0.1; 30+ still decline as before. Sudden "bad summer" drops are unchanged.
+- **Darius Acuff Jr.:** reworked as a volume scorer (77 OVR, POT 88, Scoring guard, ball-dominant): about 23-26 pts and 7 ast a game, like his real rookie year.
+- **Kon Knueppel:** reworked as a sharpshooter (3-point 85, Spot-up shooter SF, was "Athletic finisher"). Cache v58.
 
 ## Tutorial, to-do and achievements for the new features: T1 (Dec 18 2026)
 

@@ -14,8 +14,13 @@ Plan: `claude/roadmap.md`. Repo: kenjacinto1028-afk/hardwood-dynasty. Model guid
 Prompt: **"Do the next unchecked step in claude/TASK_STATE.md."**
 
 ## T2 Tutorial coverage for G15/G21/G13/G12 (Opus thread, Dec 19 2026)
-- [x] T2.1 Tour cards + How it works + season report to-do + foyear/twoeras achievements. Done: pb.js, app.js, league.js; t1-check 10/10, browser-t1 ALL PASS, f3-same = main, cache v57.
+- [x] T2.1 Tour cards + How it works + season report to-do + foyear/twoeras achievements. Done: pb.js, app.js, league.js; t1-check 10/10, browser-t1 ALL PASS, f3-same = main, cache v59.
 - [ ] T2.2 After the long team-building test + 50-season parity check merge: check if they add anything players see.
+
+## Progression fixes (Dec 19 thread "Report player progression")
+- [x] P1 Acuff volume scorer + Knueppel shooter (`src/nba-setup.js` NBA_SET + NBA_POT)
+- [x] P2 Longer primes (`src/engine.js` PRIME, pickTraj, regStartOf/athStartOf; `src/league.js` LG_GRAV.primeK, NBA_BAL prime/vetK)
+- [x] P3 6-season NBA tests, seeds 21/22: 25-29 avg -0.5 -> +0.1 a year; 75+ count 31-39; g14/g11 checks pass
 
 ## T1 Tutorial, to-do/goals and achievements for Dec 17+ features (Opus thread, Dec 18 2026)
 - [x] T1.1 List of changes since Dec 17 (from CHANGELOG / PRs 66-82) for Kenneth. Posted in the thread.

@@ -1,0 +1,1 @@
+season 1: trades 57 (reg 28, off 29) last14 8 dlDay 2 zeroTeams 1/30 stars80 0 stars78 0 req 2 walk 1 tml 5 snt 2 prot1 6/20 swaps 12 noGrade 0 nothing 0 mkt 18/3/13 pay/cap 1.094 tax 6 underFloor 1 top3 builder,builder,wheeler noRsn 0 nan 0 [37s]

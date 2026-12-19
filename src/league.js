@@ -1171,7 +1171,8 @@ function playerTV(L, t, p, giving) {
     v += shareSurplus(L, p, yl) * 0.09 * (TE.on ? moneyK(L, t) : 1);   // TE: money weight
     // rebuilding teams like expiring money; contenders like controlling good players for years
     if ((t.mode === 'rebuild' || t.mode === 'tank') && yl <= 1 && p.contract.amt >= mk(5)) v *= 1.06;
-    if ((t.mode === 'contend' || t.mode === 'hopeful') && p.ovr >= 72 && yl >= 3 && p.age <= 29) v *= 1.08;
+    if ((t.mode === 'contend' || t.mode === 'hopeful') && p.ovr >= 72 && yl >= 3 && p.age <= 29) v *= 1 + (t.mode === 'contend' ? ctlK(L, t) : 0.08);   // CV: aggressive GMs pay up to +20%
+    if (giving) v *= fillerK(L, t, p);   // CV: salary filler near the deadline
   }
   const rem = SEASON_GAMES - (t.w + t.l);
   if (p.injLong && p.injury >= rem && L.phase === 'regular') v *= t.mode === 'contend' ? 0.3 : t.mode === 'hopeful' ? 0.6 : 0.8;
@@ -9823,8 +9824,39 @@ const TAG_TV = { cornerGive: 1.12, overpaidGet: 0.95, bargainGet: 1.03 };
 function tagTV(L, t, p, giving) {
   let m = 1;
   if (giving && p.team === t.id && isCorner(L, p)) m *= TAG_TV.cornerGive;
-  if (!giving) { const pt = payTag(L, p); if (pt === 'overpaid') m *= TAG_TV.overpaidGet; else if (pt === 'bargain') m *= TAG_TV.bargainGet; }
+  if (CV.on) m *= payTV(L, p, giving);
+  else if (!giving) { const pt = payTag(L, p); if (pt === 'overpaid') m *= TAG_TV.overpaidGet; else if (pt === 'bargain') m *= TAG_TV.bargainGet; }
   return m;
+}
+// CV (Dec 19 2026): contract value in trades. CV.on=false = the old flat +3% / -5% tags.
+// Bargain: pay at 70% of his value or less, +9% (at 70%) up to +20% (about a third of his value). Overpaid: pay 135%+ of his value, -9% up to -20% (at 180%).
+// A 1-year deal counts 70%, 2+ years in full. The team that owns him feels it too (keeps a bargain, glad to move an overpaid deal) at CV.own of the effect.
+// Contenders: a good player (72+, 29 or under) on a 3+ year deal, +8% base, star / win-now GMs up to +20% (CV.ctl*).
+// Filler: in the 3 weeks before the deadline a contender / all-in team gives up a mid-size deal outside its top 7 more easily (salary to match in a bigger trade).
+const CV = { on: true, bUp: 0.30, bMax: 0.20, oDn: 0.25, oMax: 0.20, own: 0.6, ctlBase: 0.08, ctlGm: 0.16, ctlAllin: 0.04, ctlRnd: 0.04, ctlMax: 0.20, fillK: 0.85, fillLo: 6, fillHi: 25, fillWk: 3 };
+function payTV(L, p, giving) {
+  const c = p.contract; if (!c || !p.mval) return 1;
+  const pt = payTag(L, p); if (!pt) return 1;
+  const sh = capShareOf(L, p), a = sh.length ? CAP * sh.reduce((x, y) => x + y.share, 0) / sh.length : c.amt, yl = yrsLeft(L, p), yk = yl >= 2 ? 1 : 0.7;
+  let f = pt === 'bargain' ? Math.min(CV.bMax, (1 - a / p.mval) * CV.bUp) : -Math.min(CV.oMax, (a / p.mval - 1) * CV.oDn);
+  f *= yk; if (giving) f *= CV.own;
+  return 1 + f;
+}
+function ctlK(L, t) {
+  if (!CV.on) return 0.08;
+  const ty = gmType(L, t); let k = CV.ctlBase;
+  if (ty === 'star' || ty === 'winnow') k = CV.ctlGm;
+  if (t.status === 'allin') k += CV.ctlAllin;
+  k += hrand(t.id, L.season, 7717) * CV.ctlRnd;
+  return Math.min(CV.ctlMax, k);
+}
+function fillerK(L, t, p) {
+  if (!CV.on || L.phase !== 'regular' || !p.contract || p.team !== t.id || t.id === L.user) return 1;
+  if (!(t.mode === 'contend' || t.status === 'allin')) return 1;
+  const left = deadlineDay(L) - L.day; if (left < 0 || left > CV.fillWk * wkLen(L)) return 1;
+  const amt = p.contract.amt; if (amt < mk(CV.fillLo) || amt > mk(CV.fillHi) || yrsLeft(L, p) > 2) return 1;
+  if (rotationOf(L, t).slice(0, 7).some(x => x.id === p.id)) return 1;
+  return CV.fillK;
 }
 
 // ---------- coach report ----------

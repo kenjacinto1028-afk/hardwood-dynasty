@@ -1,7 +1,7 @@
 # PBL progress
 
 ## Drought fixes D1-D5 (Opus plan, Sonnet build, Dec 19 2026)
-- [x] D1-D4 built behind \`DRT\` settings; tune after round 1. D5: 5 seeds x 35 seasons, 16 + 30 teams. Droughts not shorter (\`claude/d5-droughts.md\`). Waiting on Kenneth: keep or drop. Cache v61. Installer not touched.
+- [x] D1-D4 built behind `DRT` settings; tune after round 1. D5: 5 seeds x 35 seasons, 16 + 30 teams. Droughts not shorter (`claude/d5-droughts.md`). Waiting on Kenneth: keep or drop. Cache v61. Installer not touched.
 
 ## Why long playoff droughts happen + real-NBA check, T3 (Opus, Dec 19 2026)
 - [x] Cause found: stuck in the middle, rebuilds reset by GM changes, young stars sold at 25-26 (`claude/t3-droughts.md`). Real-NBA numbers in T2 checked and fixed. No game change. Fix plan D1-D5 waits for OK. Installer not touched.

@@ -2,7 +2,10 @@
 
 ## Long team-building test + 50-season parity check, T1 + T2 (Opus design + review, Sonnet tools, Haiku review, Dec 18 2026)
 - [x] T1: 25-season fast-mode test of GM types, team statuses and coach styles; Wheeler-dealer trade fix built but left off (cost some parity) (`claude/t1-teambuild.md`).
-- [x] T2: 50-season fast-mode parity check, PBL 16 + NBA 30 (2 seeds) (`claude/t2-parity.md`). Cache v57. Installer not touched.
+- [x] T2: 50-season fast-mode parity check, PBL 16 + NBA 30 (2 seeds) (`claude/t2-parity.md`). Cache v59. Installer not touched.
+
+## Longer primes + Acuff / Knueppel, P1-P3 (Opus, Dec 19 2026)
+- [x] Early peaks rare, decline floors 27 / 29, rating balance spares 25-29; Acuff volume scorer, Knueppel shooter. 6-season NBA tests x 2 seeds. Cache v58. Installer not touched.
 
 ## Tutorial, to-do and achievements, T1 (Opus, Dec 18 2026)
 - [x] What's new tour (15 cards) + GM/coach tour steps + How it works list; 8 new to-do items + big-move trust on the goal bar; 15 GM achievements. Sim unchanged. Cache v56. Installer not touched.

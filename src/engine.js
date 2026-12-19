@@ -603,6 +603,8 @@ const IPT_INJ = [1, 1, 1.12, 1.25];                      // extra injury chance 
 const IPT_LEN = [0.9, 1, 1.15, 1.3];                     // injury length
 const IPT_REG = [0.92, 1, 1.12, 1.3];                    // decline speed
 const IPT_STALL = [-0.03, 0, 0.07, 0.14];                // change in the chance of a sideways year
+// Dec 19 (long primes): early peaks are rare (were 36-38%), and nobody's legs start to go before 27 or his skills before 29, whatever his aging type
+const PRIME = { traj: [[12, 58, 18, 12], [12, 66, 14, 8]], athMin: 27, regMin: 29 };
 const TRAJ = { early: 'Early peak', std: 'Standard', late: 'Late bloomer', long: 'Long, evolving' };
 // legendary work ethic is 2-3% of players, and at least a quarter of them are stars: the chance rises steeply with talent (his prime rating)
 function pickWet(pot) {
@@ -611,7 +613,7 @@ function pickWet(pot) {
   w[0] *= pot >= 78 ? 0.6 : 1;
   return wpick([0, 1, 2, 3, 4, 5], w);
 }
-function pickTraj(q) { return wpick(['early', 'std', 'late', 'long'], q > 1 ? [38, 40, 14, 8] : [36, 46, 12, 6]); }
+function pickTraj(q) { return wpick(['early', 'std', 'late', 'long'], q > 1 ? PRIME.traj[0] : PRIME.traj[1]); }
 // early: peaks 22-25 and fades from 27-29. standard: as before. late: peaks 27-29. long: athletic peak 25-27, then the legs go while shooting, passing and feel keep growing to 31-34
 function setTraj(p, traj) {
   p.traj = traj;
@@ -1011,10 +1013,11 @@ function ageStyleRead(p) {
 }
 function ageStyle(p) { return p.ags || ageStyleRead(p); }
 function ageSty(p) { return AGE_STY.on ? AGE_STY.t[ageStyle(p)] : AGE_STY.t.bal; }
-function regStartOf(p) { return p.regStart + ageSty(p).off; }   // decline start after the aging type
+function regStartOf(p) { return Math.max(PRIME.regMin, p.regStart + ageSty(p).off); }
+function athStartOf(p) { return Math.max(PRIME.athMin, (p.athAge != null ? p.athAge : p.regStart) + ageSty(p).off); }   // decline start after the aging type
 // v27 U13 (NBA mode): decline starts gently and speeds up; stars lose less (skill and feel hold while the legs go): about -1.5 to -2.5 a year from the early 30s, faster after 36
 const NBA_AGE = { base: 0.8, star: 0.8, starAt: 80, ramp: [0.55, 0.75, 0.9], late: 36, lateK: 1.25 };
-function nbaRegK(p, ageNow) { const y = Math.max(0, ageNow - ((p.regStart + ageSty(p).off) || ageNow)), A = NBA_AGE; return A.base * (ovr(p) >= A.starAt ? A.star : 1) * (A.ramp[y] != null ? A.ramp[y] : 1) * (ageNow >= A.late ? A.lateK : 1); }
+function nbaRegK(p, ageNow) { const y = Math.max(0, ageNow - (regStartOf(p) || ageNow)), A = NBA_AGE; return A.base * (ovr(p) >= A.starAt ? A.star : 1) * (A.ramp[y] != null ? A.ramp[y] : 1) * (ageNow >= A.late ? A.lateK : 1); }
 function regressYear(p, ageNow, tk) {
   const tm = (tk || 1) * (p.wet != null ? WET_R[p.wet] : 1) * (p.ipt != null ? IPT_REG[p.ipt] : 1) * (typeof NBA_ON !== 'undefined' && NBA_ON ? nbaRegK(p, ageNow) : 1) * ageSty(p).k;   // G14: aging type   // v24.3: work ethic and injury-proneness set how fast he declines
   for (const k of PROG_KEYS) {
@@ -1033,8 +1036,8 @@ function progressPlayer(p, coach, season) {
   fillTv(p);
   const before = {}; for (const k of PROG_KEYS) before[k] = p[k];
   if (AGE_STY.on && !p.ags && age >= AGE_STY.fixAt) p.ags = ageStyleRead(p);   // G14: aging type is fixed from 27
-  const ags = ageSty(p), regStart = p.regStart + ags.off;   // G14: athletic players start declining a year sooner, shooters / smart players a year later
-  const athAge = (p.athAge != null ? p.athAge : p.regStart) + ags.off;
+  const ags = ageSty(p), regStart = regStartOf(p);   // G14: athletic players start declining a year sooner, shooters / smart players a year later
+  const athAge = athStartOf(p);   // Dec 19: floors at 27 (legs) and 29 (skills)
   // v24.3: hidden traits. Work ethic sets growth and decline speed; injury-proneness adds decline and stalls, and a major injury (25+ games) costs athleticism
   const wet = p.wet != null ? p.wet : null, ipt = p.ipt != null ? p.ipt : 1;
   const tm = (wet != null ? WET_R[wet] : 1) * IPT_REG[ipt] * ags.k;

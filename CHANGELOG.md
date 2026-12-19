@@ -5,7 +5,13 @@ Old version notes, newest first (moved from README.md).
 ## Long team-building test + 50-season parity check: T1 + T2 (Dec 18 2026)
 
 - **Team building (25 seasons, fast mode):** the five GM types build in their own ways and none wins too much. One oddity: Wheeler-dealer GMs trade a bit less than Balanced ones. A fix is built but left off, because in 50-season runs it made the league a little less even. The game plays as before.
-- **Parity (50 seasons, fast mode, 16- and 30-team leagues):** titles spread across 12-22 teams, dynasties rise and fade, champions repeat about a quarter to a third of the time, and about half of the worst teams are back in the playoffs within 3 seasons. No tune needed. Cache v57.
+- **Parity (50 seasons, fast mode, 16- and 30-team leagues):** titles spread across 12-22 teams, dynasties rise and fade, champions repeat about a quarter to a third of the time, and about half of the worst teams are back in the playoffs within 3 seasons. No tune needed. Cache v59.
+
+## Longer primes + Acuff and Knueppel reworks (Dec 19 2026)
+
+- **Longer primes:** "Early peak" careers are now rare (12% of new players, was 36-38%). Nobody's athleticism starts to fade before 27 or his skills before 29, whatever his aging type. The league's rating balance now leaves 25-29 year olds mostly alone (20% of the pull, was 50-100%) and puts more of it on 30-32 year olds. 6-season NBA tests, 2 seeds: 25-29 year olds went from -0.5 OVR a year to +0.1; 30+ still decline as before. Sudden "bad summer" drops are unchanged.
+- **Darius Acuff Jr.:** reworked as a volume scorer (77 OVR, POT 88, Scoring guard, ball-dominant): about 23-26 pts and 7 ast a game, like his real rookie year.
+- **Kon Knueppel:** reworked as a sharpshooter (3-point 85, Spot-up shooter SF, was "Athletic finisher"). Cache v58.
 
 ## Tutorial, to-do and achievements for the new features: T1 (Dec 18 2026)
 

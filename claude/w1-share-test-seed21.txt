@@ -1,0 +1,370 @@
+## League
+builds (FA + mid-season): 20 | stars 80+ per summer 17.4 | with a list 9 (51%) | names per list 3.1 | names teams chase (go) 39% | keep 46 | friend 92
+named role players per build 19.1 | wanted by 2+ stars 2.7 | by 3+ 0.2
+lists made 137 | granted 22 | missed 16
+granted: free agency 1 | trade 21 || missed: free agency 0 | trade 11 | let go 5 | lost race to another wishing team 1
+S1: trades 28, granted 1, missed 2, avg payroll 181.7, teams over tax 4
+S2: trades 66, granted 0, missed 2, avg payroll 182.7, teams over tax 4
+S3: trades 66, granted 1, missed 0, avg payroll 193.1, teams over tax 2
+S4: trades 59, granted 0, missed 3, avg payroll 196.9, teams over tax 7
+S5: trades 58, granted 2, missed 4, avg payroll 206.7, teams over tax 3
+S6: trades 79, granted 6, missed 1, avg payroll 202.2, teams over tax 2
+S7: trades 59, granted 2, missed 1, avg payroll 219.1, teams over tax 3
+S8: trades 75, granted 0, missed 1, avg payroll 230.8, teams over tax 0
+S9: trades 79, granted 3, missed 1, avg payroll 247.6, teams over tax 1
+S10: trades 87, granted 7, missed 1, avg payroll 259.2, teams over tax 1
+nTrades: on 65.6 vs off 64.9
+payAvg: on 212 vs off 209.8
+overTax: on 2.7 vs off 2.1
+
+## Stars
+
+### Luka Doncic
+S1 LAL 92 age 27 60-22 contend/winnow mood 79 pay 186.2 | list S1 str 2 [Glass cleaner, Rim protector, 3-and-D wing] Naz Reid 63 CHA; Domantas Sabonis 70 SAC; Isaiah Hartenstein* 67 OKC GRANTED S1
+     trade Day 89: LAL get Saddiq Bey, DaRon Holmes II, Spencer Jones | DEN get Sandro Mamukelashvili
+     trade Day 57: LAL get Moussa Diabate | CHA get Jarred Vanderbilt, 2032 1st (MEM) (top-5 prot.), 2029 1st (LAL)
+     trade Day 49: MEM get Cameron Carr | LAL get 2032 1st (MEM) (top-5 prot.)
+S2 LAL 92 age 28 69-13 contend/winnow mood 77 pay 190.5 | no list
+     trade Day 44: LAL get 2034 2nd (LAC) | LAC get Quentin Grimes, 2034 2nd (LAL), 2033 2nd (LAL)
+     trade Offseason: LAL get Joshua Jefferson | BKN get Jared Rutledge, the right to swap 2030 1sts
+S3 LAL 93 age 29 64-18 contend/winnow mood 84 pay 213.3 | list S3 str 2 [Glass cleaner, Rim runner] Rui Hachimura 58 DET; Hannes Steinbach* 68 PHI GRANTED S3
+     trade Day 47: MIN get Austin Goosby | LAL get 2029 2nd (MIN)
+     trade Offseason: LAL get Austin Goosby | ORL get Jake LaRavia, Garrett Whitfield
+S4 LAL 93 age 30 71-11 contend/winnow mood 86 pay 251.2 | list S4 str 2 [Rim protector, Stretch 4] Walker Kessler(keep)* 73 LAL; Dylan Cardwell 62 CHA; Noah Clowney* 59 HOU
+     trade Draft: LAL get 2029 2nd (#27) (BOS) | UTA get 2029 2nd (#30) (LAL), $3.0M cash
+S5 LAL 93 age 31 60-22 contend/winnow mood 83 pay 218.3 | no list
+     trade Day 69: LAL get Jaylin Williams | DAL get Cole Kingsley
+     trade Day 55: LAL get Jalen Johnson | ATL get Moses Moody, Moussa Diabate, Amare Bynum, 2037 1st (LAL), the right to swap 2034 1sts
+     trade Offseason: BKN get Sterling Waller, Ty Jerome | LAL get Kelly Oubre Jr., Moses Moody, the right to swap 2035 1sts
+S6 LAL 92 age 32 70-12 contend/winnow mood 83 pay 267.7 | no list
+     trade Offseason: NOP get Sterling Sutton | LAL get Christian Braun
+     trade Offseason: LAL get Chris Cenac Jr. | BKN get 2032 1st (LAL) (top-10 prot.)
+     trade Draft: LAL get 2031 1st (#25) (DEN) | MIA get 2031 1st (#29) (LAL), 2032 2nd (LAL), 2034 2nd (LAC), the right to swap 2033 1sts
+S7 LAL 92 age 33 62-20 contend/winnow mood 85 pay 267.2 | list S7 str 2 [Stretch 4, 3-and-D wing] Ty Jerome(friend) 68 HOU; Walker Kessler(friend) 66 BOS; Julian Phillips* 60 BOS; Julian Champagnie 63 GSW; Collin Sexton(keep) 52 LAL
+     trade Day 75: LAL get Trevon Simmons | NOP get Bennett Stirtz
+     trade Day 73: LAL get Lauri Markkanen | MIN get Saddiq Bey, 2035 2nd (LAL)
+     trade Day 46: LAL get Bennett Stirtz | WAS get Marin Abrines, the right to swap 2038 1sts
+     trade Offseason: LAL get Dyson Daniels | ATL get Esteban Pereyra, Chris Cenac Jr.
+S8 LAL 91 age 34 59-23 contend/winnow mood 77 pay 250.5 | list S8 str 2 [Rim protector, Wing stopper] Walker Kessler(friend)* 64 MIL; Tyran Stokes* 60 MEM; Zaccharie Risacher* 62 ORL; Kobe Yarbrough 63 PHI
+     trade Day 40: MEM get Miles Orr | LAL get 2035 2nd (MEM)
+     trade Offseason: LAL get Paolo Banchero | SAS get Jalen Johnson
+S9 LAL 90 age 35 56-26 contend/winnow mood 76 pay 278.1 | list S9 str 2 [Rim runner] Walker Kessler(friend) 61 BKN; Logan Brewer* 63 ORL; Tre Tolliver 61 TOR; Julian Underwood* 66 FA
+     trade Day 103: LAL get Cameron Houindo | DET get Will Riley
+     trade Day 75: LAL get Caleb Price, the right to swap 2040 1sts | PHI get Labaron Philon Jr., Paolo Banchero
+     trade Day 71: LAL get Will Riley | GSW get Trevon Simmons
+     trade Offseason: GSW get Will Riley | LAL get Jayden Quaintance
+S10 LAL 89 age 36 44-38 hopeful/winnow mood 76 pay 218.9 | list S10 str 2 [Wing stopper, Rim runner] Peyton Watson 72 PHX; Walker Kessler(friend)* 59 DEN; Ausar Thompson* 69 IND; Kobe Yarbrough* 67 PHI GRANTED S10
+     trade Day 95: LAL get Joshua Jefferson | TOR get Gustavo Barbosa
+     trade Day 91: PHI get Klemen Zupan | LAL get 2037 2nd
+     trade Day 90: LAL get Isaiah Gaines | MIA get 2040 2nd (LAL)
+     trade Day 75: LAL get Chidi Balogun | CHI get Demetrius Akins
+     trade Day 74: LAL get Donovan Clingan | TOR get Dyson Daniels, Caleb Price, Joshua Jefferson, 2036 2nd (LAL), 2039 2nd (LAL), 2042 1st (LAL)
+     trade Day 40: IND get Cameron Houindo | LAL get Christian Anderson Jr.
+     trade Day 40: IND get Bastien Diaw | LAL get Amari Allen
+     trade Offseason: LAL get Logan Brewer | ORL get Matteo Ferrari
+     trade Offseason: PHI get 2037 2nd (LAL), 2037 2nd (ORL) | LAL get Trey McKenney
+     trade Offseason: GSW get Brent Keaton | LAL get Matteo Ferrari
+     trade Offseason: CHA get Jayden Quaintance, 2040 1st (LAL) | LAL get Brent Keaton
+     trade Draft: MIL get 2035 2nd (#3) (MEM) | LAL get 2038 2nd (MIL), 2037 2nd (ORL), the right to swap 2037 1sts
+   news S1 regular: LAL land Moussa Diabate, a name on Luka Doncic's wishlist
+   news S3 regular: LAL land Isaiah Jackson, a name on Luka Doncic's wishlist
+   news S5 regular: Luka Doncic is unhappy that LAL let Ty Jerome go
+   news S5 regular: LAL land Jaylin Williams, a name on Luka Doncic's wishlist
+   news S6 regular: LAL land Chris Cenac Jr., a name on Luka Doncic's wishlist
+   news S10 regular: LAL land Logan Brewer, a name on Luka Doncic's wishlist
+   news S10 regular: LAL land Joshua Jefferson, a name on Luka Doncic's wishlist
+
+### Victor Wembanyama
+S1 SAS 91 age 22 55-27 contend/steady mood 62 pay 198.5 | list S1 str 3 [Scoring wing, 3-and-D wing, Shot creator] Brandon Miller* 72 CHA; Tyler Herro* 72 MIL; Desmond Bane* 71 ORL
+     trade Day 41: SAS get Ty Jerome | MEM get Jayden Quaintance, Carter Bryant, the right to swap 2030 1sts
+S2 SAS 92 age 23 62-20 contend/steady mood 77 pay 216.8 | no list
+     trade Offseason: SAS get Lauri Markkanen | UTA get Devin Vassell, Luke Kornet, Tobias Harris, the right to swap 2029 1sts
+     trade Offseason: SAS get Jaylen Brown | PHI get De'Aaron Fox, Julian Champagnie, 2028 1st (SAS), 2033 1st (SAS)
+     trade Draft: TOR get 2027 1st (#25) (SAS) | SAS get 2030 1st (TOR) (top-5 prot.)
+S3 SAS 93 age 24 53-29 contend/steady mood 66 pay 242.4 | list S3 str 3 [Floor general] Trae Young* 75 HOU; Christian Anderson Jr.* 59 IND; Tre Nettles* 60 HOU
+     trade Day 54: SAS get Paolo Banchero | PHX get Stephon Castle, Tarris Reed Jr.
+     trade Day 43: SAS get Ja Morant, the right to swap 2031 1sts | POR get 2030 1st (TOR) (top-5 prot.), 2029 1st (SAS)
+S4 SAS 90 age 25 56-26 contend/steady mood 70 pay 171.7 | no list
+     trade Day 86: SAS get Aday Mara | MEM get Nate Ament
+     trade Offseason: SAS get Tyrese Maxey, the right to swap 2033 1sts | IND get Dylan Harper
+     trade Offseason: MIN get Jalen Norwood | SAS get Nate Ament
+     trade Offseason: NYK get Jaylen Brown | SAS get Jalen Norwood, OG Anunoby, Jerome Vergara, 2033 1st (SAC)
+S5 SAS 91 age 26 49-33 contend/steady mood 63 pay 234.5 | list S5 str 3 [Wing stopper, Floor general] Trae Young* 71 TOR; Marvin Price* 61 IND; Zaccharie Risacher 62 DET MISSED S5
+     trade Offseason: CLE get Keldon Johnson | SAS get Walter Clayton Jr.
+S6 SAS 92 age 27 52-30 contend/steady mood 77 pay 245.8 | list S6 str 3 [Scoring wing, 3-and-D wing] Saddiq Bey* 62 LAL; Julian Phillips* 60 BOS
+     trade Day 85: SAS get Stefan Vaaks | GSW get Miles Sadler
+     trade Offseason: IND get Aday Mara, Zion Vance | SAS get Dylan Harper
+     trade Offseason: ATL get Shane Sinclair | SAS get 2037 2nd (ATL)
+S7 SAS 93 age 28 39-43 rebuild/steady mood 50 ASKED OUT pay 206 | list S7 str 3 [3pt sniper] Bub Carrington* 69 BKN MISSED S7
+     trade Day 109: CHA get Tyrese Maxey | SAS get Peyton Watson, Kieran Taufa, 2039 1st (CHA)
+     trade Day 102: SAS get Mamadou Diallo | CLE get 2034 2nd (SAS)
+     trade Day 40: SAS get Eric Foster | DET get Zach Edey, Amari Rawls
+S8 SAS 92 age 29 49-33 contend/steady mood 73 pay 266.9 | no list
+     trade Day 108: SAS get Tre Jones | CHA get Eric Foster
+     trade Day 52: ATL get Reggie Rhodes | SAS get 2035 1st (DAL) (top-5 prot.), 2036 1st (NYK)
+     trade Offseason: LAL get Paolo Banchero | SAS get Jalen Johnson
+     trade Offseason: SAS get Kendall Vance, Keyonte George | MEM get Peyton Watson, 2039 1st (CHA)
+     trade Offseason: SAS get Darius Acuff Jr. | SAC get Dylan Harper, Jerome Vergara, Stefan Vaaks, 2037 1st (SAS) (top-5 prot.)
+S9 SAS 93 age 30 56-26 contend/steady mood 81 pay 317.4 | no list
+     trade Day 104: BKN get Andre Ellis | SAS get Gustavo Barbosa
+     trade Day 52: SAS get Stefan Vaaks | CHA get Kieran Taufa
+     trade Offseason: BKN get Jamal Norwood | SAS get Malcolm Waller
+     trade Offseason: SAS get 2040 2nd (MIN) | MIN get Kendall Vance
+     trade Offseason: SAS get Shaedon Sharpe | CLE get Keyonte George, 2036 1st (SAS)
+S10 SAS 93 age 31 57-25 contend/builder mood 80 pay 339.9 | no list
+     trade Day 48: SAS get Brice Sensabaugh | DET get 2037 2nd (ATL)
+     trade Day 45: WAS get Malcolm Waller | SAS get Kareem Strickland
+     trade Day 40: NOP get Damon Robinson | SAS get 2042 2nd (NOP)
+     trade Offseason: SAS get Bennedict Mathurin, 2041 2nd (CLE) | CLE get Vincent Foster
+     trade Draft: DEN get 2035 1st (#19) (DAL) | SAS get 2038 1st (DEN)
+   news S2 regular: Sam Merrill signs / lands with WAS, not SAS. Victor Wembanyama wanted him
+   news S4 regular: Sam Merrill signs / lands with UTA, not SAS. Victor Wembanyama wanted him
+   news S5 regular: Marvin Price signs / lands with IND, not SAS. Victor Wembanyama wanted him
+   news S7 regular: Bub Carrington signs / lands with BKN, not SAS. Victor Wembanyama wanted him
+   news S9 regular: SAS land Stefan Vaaks, a name on Victor Wembanyama's wishlist
+
+### Cade Cunningham
+S1 DET 87 age 25 60-22 contend/steady mood 72 pay 179.7 | no list
+     trade Day 76: OKC get Ebuka Okorie | DET get Kenrich Williams, 2032 1st (OKC)
+S2 DET 87 age 26 52-30 hopeful/steady mood 69 pay 198.7 | no list
+     trade Day 102: DET get Desmond Bane, the right to swap 2029 1sts | ORL get John Collins, Duncan Robinson, Paul McNeil Jr.
+     trade Day 97: DET get Jaren Jackson Jr. | UTA get Ausar Thompson, Kevin Huerter, Isaiah Joe, the right to swap 2031 1sts
+     trade Offseason: DAL get Ron Holland II, the right to swap 2028 1sts | DET get 2031 2nd (DAL)
+S3 DET 87 age 27 62-20 contend/builder mood 75 pay 191.6 | list S3 str 1 [Rim protector] Dylan Cardwell 62 CHA; Walker Kessler 73 LAL
+     trade Day 46: UTA get Ivica Zubac | DET get Rui Hachimura
+     trade Day 46: MIN get Micah Gentry | DET get 2033 2nd (MIN)
+S4 DET 90 age 28 56-26 hopeful/builder mood 73 pay 245 | list S4 str 2 [3-and-D wing, Wing stopper] Kobe Robinson 66 SAC; Peyton Watson* 65 CHI; Ace Bailey* 67 UTA
+     trade Offseason: SAC get Cameron Dunmore | DET get 2031 2nd (SAC)
+S5 DET 90 age 29 52-30 contend/builder mood 74 pay 251.2 | no list
+     trade Offseason: DET get Zaccharie Risacher | PHX get 2032 1st (OKC) (top-10 prot.)
+     trade Offseason: DET get Ryan Kalkbrenner | POR get 2034 2nd (DET)
+     trade Offseason: DET get Davion Mitchell | NOP get Rui Sato, the right to swap 2034 1sts
+S6 DET 90 age 30 62-20 contend/builder mood 75 pay 229.5 | list S6 str 2 [Glass cleaner, Stretch 5] Isaiah Hartenstein* 63 UTA; Terrell Morgan* 60 TOR; Moussa Diabate 63 DAL
+     trade Day 102: BKN get Tyran Stokes | DET get 2035 2nd (BKN)
+     trade Day 101: MIN get Evan Delacroix | DET get 2034 2nd (DAL)
+     trade Day 86: BKN get Joel Holloway | DET get 2032 2nd (CLE)
+     trade Day 63: SAC get Kobe Nettles | DET get 2034 2nd (BOS)
+     trade Day 46: MIN get Alex Condon | DET get 2034 2nd (MIN)
+     trade Offseason: NOP get Luca Bianchi | DET get 2033 2nd (NOP)
+     trade Offseason: PHX get Malcolm Simmons | DET get 2033 2nd (PHX), the right to swap 2036 1sts
+     trade Draft: DET get 2031 2nd (#3) (PHI) | PHI get 2031 2nd (#8) (DAL), $5.0M cash
+S7 DET 90 age 31 54-28 contend/builder mood 74 pay 170.9 | no list
+     trade Day 107: PHI get De'Aaron Fox | DET get Brice Sensabaugh
+     trade Day 83: GSW get Tyran Stokes, the right to swap 2033 1sts | DET get 2036 2nd (GSW)
+     trade Day 78: MIL get Sterling Waller | DET get Ethan Hargrove
+     trade Day 55: MIL get Amari Rawls | DET get Sterling Waller
+     trade Day 40: SAS get Eric Foster | DET get Zach Edey, Amari Rawls
+     trade Offseason: DAL get Ante Horvat | DET get Rui Sato, 2033 2nd (DEN)
+     trade Offseason: MIA get Zaccharie Risacher | DET get RJ Barrett
+     trade Draft: DET get 2032 1st (#22) (IND) | CHA get 2032 1st (#28) (DET), 2033 1st (DET) (top-10 prot.)
+S8 DET 90 age 32 61-21 contend/builder mood 78 pay 236.8 | no list
+     trade Offseason: DET get Alex Karaban, the right to swap 2038 1sts | NYK get Jaylen Brown, 2034 2nd (MIA)
+     trade Offseason: TOR get Nolan Johnson | DET get 2034 2nd (MIA)
+     trade Offseason: DET get Nolan Johnson | PHX get 2039 2nd (DET)
+S9 DET 87 age 33 53-29 contend/builder mood 74 pay 291.3 | list S9 str 1 [Stretch 4] Jamal Rhodes(keep) 57 DET; Ethan Hargrove(keep)* 58 DET
+     trade Day 103: LAL get Cameron Houindo | DET get Will Riley
+     trade Day 47: TOR get Ousmane Ba | DET get Aleksa Obradovic
+     trade Day 42: DET get Micah Gentry | BOS get Patrick Ngongba II
+     trade Offseason: UTA get Dario Navarro | DET get 2036 2nd (CHI)
+     trade Offseason: SAC get Jonas Wagner | DET get Furkan Keefe
+     trade Draft: DET get 2034 1st (#17) (SAC) | WAS get 2036 1st (DET), 2035 2nd (DET)
+S10 DET 87 age 34 50-32 hopeful/builder mood 70 pay 318.4 | list S10 str 1 [Rim protector] Jalen Duren(keep) 84 DET; Jamal Rhodes(friend) 57 HOU; Donovan Clingan 79 LAL; Walker Kessler 59 DEN
+     trade Day 109: TOR get Trevon Keaton | DET get 2036 2nd (UTA)
+     trade Day 83: DET get Kerem Yilmaz | TOR get Miles Byrd
+     trade Day 48: SAS get Brice Sensabaugh | DET get 2037 2nd (ATL)
+     trade Offseason: NOP get Jabari Dawson | DET get 2040 2nd (NOP)
+   news S5 regular: DET land Zaccharie Risacher, a name on Cade Cunningham's wishlist
+
+### Jalen Duren
+S1 DET 81 age 22 60-22 contend/steady mood 73 pay 179.7 | list S1 str 1 [Wing stopper, Shot creator, Spot-up shooter] Jaden McDaniels 68 MIN; Kelly Oubre Jr. 59 IND
+     trade Day 76: OKC get Ebuka Okorie | DET get Kenrich Williams, 2032 1st (OKC)
+S2 DET 83 age 23 52-30 hopeful/steady mood 72 pay 198.7 | no list
+     trade Day 102: DET get Desmond Bane, the right to swap 2029 1sts | ORL get John Collins, Duncan Robinson, Paul McNeil Jr.
+     trade Day 97: DET get Jaren Jackson Jr. | UTA get Ausar Thompson, Kevin Huerter, Isaiah Joe, the right to swap 2031 1sts
+     trade Offseason: DAL get Ron Holland II, the right to swap 2028 1sts | DET get 2031 2nd (DAL)
+S3 DET 83 age 24 62-20 contend/builder mood 76 pay 191.6 | no list
+     trade Day 46: UTA get Ivica Zubac | DET get Rui Hachimura
+     trade Day 46: MIN get Micah Gentry | DET get 2033 2nd (MIN)
+S4 DET 84 age 25 56-26 hopeful/builder mood 82 pay 245 | no list
+     trade Offseason: SAC get Cameron Dunmore | DET get 2031 2nd (SAC)
+S5 DET 84 age 26 52-30 contend/builder mood 74 pay 251.2 | no list
+     trade Offseason: DET get Zaccharie Risacher | PHX get 2032 1st (OKC) (top-10 prot.)
+     trade Offseason: DET get Ryan Kalkbrenner | POR get 2034 2nd (DET)
+     trade Offseason: DET get Davion Mitchell | NOP get Rui Sato, the right to swap 2034 1sts
+S6 DET 85 age 27 62-20 contend/builder mood 78 pay 229.5 | list S6 str 1 [Wing stopper] Alex Condon(friend) 58 MIN; Peyton Watson 73 CHA; Ace Bailey 69 UTA; Kobe Yarbrough* 58 FA
+     trade Day 102: BKN get Tyran Stokes | DET get 2035 2nd (BKN)
+     trade Day 101: MIN get Evan Delacroix | DET get 2034 2nd (DAL)
+     trade Day 86: BKN get Joel Holloway | DET get 2032 2nd (CLE)
+     trade Day 63: SAC get Kobe Nettles | DET get 2034 2nd (BOS)
+     trade Day 46: MIN get Alex Condon | DET get 2034 2nd (MIN)
+     trade Offseason: NOP get Luca Bianchi | DET get 2033 2nd (NOP)
+     trade Offseason: PHX get Malcolm Simmons | DET get 2033 2nd (PHX), the right to swap 2036 1sts
+     trade Draft: DET get 2031 2nd (#3) (PHI) | PHI get 2031 2nd (#8) (DAL), $5.0M cash
+S7 DET 85 age 28 54-28 contend/builder mood 74 pay 170.9 | no list
+     trade Day 107: PHI get De'Aaron Fox | DET get Brice Sensabaugh
+     trade Day 83: GSW get Tyran Stokes, the right to swap 2033 1sts | DET get 2036 2nd (GSW)
+     trade Day 78: MIL get Sterling Waller | DET get Ethan Hargrove
+     trade Day 55: MIL get Amari Rawls | DET get Sterling Waller
+     trade Day 40: SAS get Eric Foster | DET get Zach Edey, Amari Rawls
+     trade Offseason: DAL get Ante Horvat | DET get Rui Sato, 2033 2nd (DEN)
+     trade Offseason: MIA get Zaccharie Risacher | DET get RJ Barrett
+     trade Draft: DET get 2032 1st (#22) (IND) | CHA get 2032 1st (#28) (DET), 2033 1st (DET) (top-10 prot.)
+S8 DET 85 age 29 61-21 contend/builder mood 77 pay 236.8 | no list
+     trade Offseason: DET get Alex Karaban, the right to swap 2038 1sts | NYK get Jaylen Brown, 2034 2nd (MIA)
+     trade Offseason: TOR get Nolan Johnson | DET get 2034 2nd (MIA)
+     trade Offseason: DET get Nolan Johnson | PHX get 2039 2nd (DET)
+S9 DET 85 age 30 53-29 contend/builder mood 81 pay 291.3 | no list
+     trade Day 103: LAL get Cameron Houindo | DET get Will Riley
+     trade Day 47: TOR get Ousmane Ba | DET get Aleksa Obradovic
+     trade Day 42: DET get Micah Gentry | BOS get Patrick Ngongba II
+     trade Offseason: UTA get Dario Navarro | DET get 2036 2nd (CHI)
+     trade Offseason: SAC get Jonas Wagner | DET get Furkan Keefe
+     trade Draft: DET get 2034 1st (#17) (SAC) | WAS get 2036 1st (DET), 2035 2nd (DET)
+S10 DET 84 age 31 50-32 hopeful/builder mood 80 pay 318.4 | no list
+     trade Day 109: TOR get Trevon Keaton | DET get 2036 2nd (UTA)
+     trade Day 83: DET get Kerem Yilmaz | TOR get Miles Byrd
+     trade Day 48: SAS get Brice Sensabaugh | DET get 2037 2nd (ATL)
+     trade Offseason: NOP get Jabari Dawson | DET get 2040 2nd (NOP)
+
+### Nikola Jokic
+S1 DEN 90 age 31 70-12 contend/wheeler mood 68 pay 211.9 | list S1 str 3 [3-and-D wing, Wing stopper, Scoring wing] Saddiq Bey* 64 LAL; Royce O'Neale* 60 BKN; Brandon Miller 72 CHA MISSED S1
+     trade Day 89: LAL get Saddiq Bey, DaRon Holmes II, Spencer Jones | DEN get Sandro Mamukelashvili
+     trade Day 83: DEN get Saddiq Bey | TOR get Zeke Nnaji, 2032 1st (DEN)
+     trade Day 63: DEN get Kyrie Irving, the right to swap 2029 1sts | DAL get Cameron Johnson, Christian Braun, 2029 1st (DEN), 2027 2nd (DEN)
+S2 DEN 90 age 32 65-17 contend/wheeler mood 83 pay 216.1 | list S2 str 3 [Shot creator, Spot-up shooter, 3-and-D wing] Tyler Herro* 74 MIL; Ajay Mitchell 66 OKC; Tre Johnson 59 SAC
+S3 DEN 90 age 33 50-32 hopeful/wheeler mood 78 pay 149.5 | no list
+     trade Day 101: DEN get Toumani Camara | ATL get Christian Braun, 2029 2nd (DEN)
+     trade Day 87: MIL get Tyler Tanner | DEN get 2030 2nd (MIL)
+     trade Offseason: DAL get Davion Mitchell, Aaron Gordon | DEN get Santi Aldama, Christian Braun, the right to swap 2032 1sts
+     trade Offseason: DEN get Davion Mitchell, the right to swap 2030 1sts | MIA get 2034 1st (DEN) (top-10 prot.)
+     trade Offseason: DEN get Devin Booker | PHX get Jamal Murray, Nik Khamenia, Trevon Brazile, 2033 2nd (DEN), 2030 2nd (DEN)
+S4 CHA 89 age 34 67-15 contend/builder mood 72 pay 207.4 | list S4 str 3 [Spot-up shooter, 3pt sniper] Jaylen Wells(friend)* 58 NYK; Bub Carrington* 67 ORL; Sam Merrill 58 UTA
+     trade Day 75: CHA get Jamal Murray | MIN get Coby White, Jamal Rhodes, 2035 1st (top-5 prot.)
+     trade Offseason: CHA get Nikola Jokic | DEN get Tyrese Haliburton
+     trade Offseason: MIN get Caleb Price | CHA get 2035 1st (MIN) (top-5 prot.)
+     trade Draft: CHA get 2029 1st (#27) (BOS) | BOS get 2029 1st (#28) (CHA), 2030 2nd (CHA), 2032 2nd (CHA)
+S5 CHA 88 age 35 55-27 contend/builder mood 81 pay 243.6 | no list
+     trade Day 103: CHA get Jalen Suggs | MIL get Chidi Balogun, Oliver Hartley, Jamal Murray
+     trade Day 41: TOR get Kobe Nettles | CHA get Isaiah Stewart
+S6 CHA 86 age 36 65-17 contend/builder mood 79 pay 210.2 | no list
+     trade Day 40: IND get Brandin Podziemski, the right to swap 2036 1sts | CHA get Peyton Watson, 2038 1st (IND)
+     trade Offseason: CHA get Brandin Podziemski | GSW get De'Aaron Fox, Eric Foster, JJ Andrews, 2034 1st (MEM) (top-5 prot.), 2032 1st (MEM) (top-5 prot.)
+     trade Offseason: CHA get De'Aaron Fox, the right to swap 2035 1sts | PHI get Jalen Suggs
+     trade Draft: DAL get 2031 1st (#27) (CHA) | CHA get 2034 1st (POR) (top-10 prot.)
+S7 CHA 84 age 37 63-19 contend/builder mood 77 pay 279.5 | list S7 str 2 [Wing stopper] Jaylen Wells(friend)* 58 PHX; Ron Holland II 62 LAC; Tyran Stokes* 60 GSW; Kobe Whitfield 59 BOS
+     trade Day 109: CHA get Tyrese Maxey | SAS get Peyton Watson, Kieran Taufa, 2039 1st (CHA)
+     trade Offseason: CHA get Kieran Taufa | OKC get Dylan Cardwell, Cody Lewis
+     trade Draft: DET get 2032 1st (#22) (IND) | CHA get 2032 1st (#28) (DET), 2033 1st (DET) (top-10 prot.)
+S8 PHX 81 age 38 51-31 hopeful/star mood 48 pay 258.4 | no list
+     trade Day 81: PHX get 2034 2nd (CHI), 2040 2nd (CHI) | CHI get Alex Condon
+     trade Day 44: ORL get Caleb Brewer | PHX get Alex Condon
+     trade Day 43: PHX get Peyton Watson | MEM get Nickeil Alexander-Walker, Darnell Ashby, Tyran Stokes
+     trade Offseason: PHX get Tyran Stokes, Darnell Ashby | GSW get Keaton Wagler, 2039 2nd (DET)
+     trade Offseason: DET get Nolan Johnson | PHX get 2039 2nd (DET)
+S9 retired 79 age 39  / mood 48 pay 0 | no list
+S10 retired 79 age 39  / mood 48 pay 0 | no list
+   news S1 regular: Saddiq Bey signs / lands with TOR, not DEN. Nikola Jokic wanted him
+
+### Kawhi Leonard
+S1 TOR 83 age 35 39-43 contend/builder mood 58 pay 183.7 | list S1 str 2 [Playmaking hub, Glass cleaner, Rim protector] Kel'el Ware 63 MIL; Derik Queen* 62 NOP; Jusuf Nurkic 61 UTA
+     trade Day 83: DEN get Saddiq Bey | TOR get Zeke Nnaji, 2032 1st (DEN)
+     trade Day 81: LAC get Collin Murray-Boyles, Alijah Martin, the right to swap 2028 1sts | TOR get Keaton Wagler
+     trade Day 76: MEM get Ja'Kobe Walter | TOR get 2030 2nd (MEM)
+     trade Day 51: NOP get Allen Graves, Kyle Anderson, the right to swap 2030 1sts | TOR get Saddiq Bey
+S2 TOR 83 age 36 48-34 contend/builder mood 69 pay 222 | no list
+     trade Day 109: POR get Keaton Wagler | TOR get Donovan Clingan
+     trade Offseason: TOR get Dejounte Murray | NOP get Jakob Poeltl, Matt Able, 2028 1st (TOR) (top-3 prot.)
+     trade Offseason: TOR get Maxime Raynaud | SAC get Zeke Nnaji, 2029 1st (DEN), 2032 1st (DEN)
+     trade Draft: TOR get 2027 1st (#25) (SAS) | SAS get 2030 1st (TOR) (top-5 prot.)
+     trade Draft: DAL get 2027 1st (#17) (TOR) | TOR get 2029 1st (DEN)
+S3 TOR 81 age 37 51-31 contend/builder mood 54 pay 248.6 | no list
+     trade Offseason: NYK get Jamal Shead | TOR get 2029 2nd (MEM)
+S4 TOR 80 age 38 50-32 contend/builder mood 65 pay 249.2 | list S4 str 2 [Playmaking hub, Glass cleaner, 3pt sniper] Malachi Moreno* 64 NOP; Miles Ellis 66 PHI; Bub Carrington* 67 ORL
+S5 retired 78 age 39  / mood 65 pay 0 | no list
+S6 retired 78 age 39  / mood 65 pay 0 | no list
+S7 retired 78 age 39  / mood 65 pay 0 | no list
+S8 retired 78 age 39  / mood 65 pay 0 | no list
+S9 retired 78 age 39  / mood 65 pay 0 | no list
+S10 retired 78 age 39  / mood 65 pay 0 | no list
+
+### Devin Booker
+S1 PHX 81 age 29 35-47 hopeful/winnow mood 57 pay 150.2 | list S1 str 2 [Stretch 5] no names MISSED S1
+     trade Day 84: LAC get Mark Williams, Luke Kennard | PHX get Rui Hachimura, Collin Murray-Boyles
+     trade Day 41: PHX get Egor Demin | BKN get Khaman Maluach, 2030 1st (PHX), the right to swap 2026 1sts
+S2 PHX 78 age 30 34-48 hopeful/winnow mood 53 ASKED OUT pay 189.7 | list S1 str 2 [Stretch 5] no names MISSED S1
+     trade Day 87: MEM get Malachi Moreno | PHX get Miikka Muurinen
+     trade Day 69: PHX get Nikola Vucevic | UTA get Rasheer Fleming, Rui Hachimura, 2030 2nd (PHX)
+     trade Offseason: PHX get Paolo Banchero, the right to swap 2028 1sts | ORL get Collin Murray-Boyles, Dillon Brooks, Egor Demin
+     trade Draft: MIL get 2027 2nd (#10) (PHX) | PHX get 2027 2nd (#14) (MIL), $3.5M cash
+S3 DEN 77 age 31 50-32 hopeful/wheeler mood 75 pay 149.5 | no list
+     trade Day 101: DEN get Toumani Camara | ATL get Christian Braun, 2029 2nd (DEN)
+     trade Day 87: MIL get Tyler Tanner | DEN get 2030 2nd (MIL)
+     trade Offseason: DAL get Davion Mitchell, Aaron Gordon | DEN get Santi Aldama, Christian Braun, the right to swap 2032 1sts
+     trade Offseason: DEN get Davion Mitchell, the right to swap 2030 1sts | MIA get 2034 1st (DEN) (top-10 prot.)
+     trade Offseason: DEN get Devin Booker | PHX get Jamal Murray, Nik Khamenia, Trevon Brazile, 2033 2nd (DEN), 2030 2nd (DEN)
+S4 DEN 75 age 32 31-51 hopeful/wheeler mood 61 pay 158.7 | no list
+     trade Day 78: DEN get Anfernee Simons | MIA get 2032 2nd (DEN)
+     trade Offseason: CHA get Nikola Jokic | DEN get Tyrese Haliburton
+     trade Offseason: MIA get 2031 2nd (DEN) | DEN get Max Christie
+S5 DEN 75 age 33 53-29 hopeful/wheeler mood 72 pay 199.4 | no list
+     trade Day 74: DEN get Tobi Lawal | SAC get 2035 2nd (DEN)
+     trade Day 44: MEM get Jared Walker | DEN get 2037 2nd (MEM)
+     trade Offseason: DEN get Franz Wagner | ORL get 2036 1st (DEN)
+S6 DEN 74 age 34 55-27 hopeful/wheeler mood 75 pay 148.3 | no list
+     trade Day 57: PHI get Brice Sensabaugh | DEN get Javon Small
+     trade Offseason: DEN get Brice Sensabaugh | MEM get Antonio Robinson
+S7 DEN 74 age 35 47-35 hopeful/wheeler mood 77 pay 147 | no list
+     trade Day 99: POR get 2034 2nd (DEN) | DEN get Andrew Nembhard
+S8 retired 72 age 36  / mood 77 pay 0 | no list
+S9 retired 72 age 36  / mood 77 pay 0 | no list
+S10 retired 72 age 36  / mood 77 pay 0 | no list
+   news S1 regular: Royce O'Neale signs / lands with BKN, not PHX. Devin Booker wanted him
+
+### Scottie Barnes
+S1 TOR 80 age 25 39-43 contend/builder mood 60 pay 183.7 | no list
+     trade Day 83: DEN get Saddiq Bey | TOR get Zeke Nnaji, 2032 1st (DEN)
+     trade Day 81: LAC get Collin Murray-Boyles, Alijah Martin, the right to swap 2028 1sts | TOR get Keaton Wagler
+     trade Day 76: MEM get Ja'Kobe Walter | TOR get 2030 2nd (MEM)
+     trade Day 51: NOP get Allen Graves, Kyle Anderson, the right to swap 2030 1sts | TOR get Saddiq Bey
+S2 TOR 80 age 26 48-34 contend/builder mood 61 pay 222 | no list
+     trade Day 109: POR get Keaton Wagler | TOR get Donovan Clingan
+     trade Offseason: TOR get Dejounte Murray | NOP get Jakob Poeltl, Matt Able, 2028 1st (TOR) (top-3 prot.)
+     trade Offseason: TOR get Maxime Raynaud | SAC get Zeke Nnaji, 2029 1st (DEN), 2032 1st (DEN)
+     trade Draft: TOR get 2027 1st (#25) (SAS) | SAS get 2030 1st (TOR) (top-5 prot.)
+     trade Draft: DAL get 2027 1st (#17) (TOR) | TOR get 2029 1st (DEN)
+S3 TOR 81 age 27 51-31 contend/builder mood 63 pay 248.6 | list S3 str 1 [Floor general, Scoring wing] Brice Sensabaugh 59 OKC; Davion Mitchell 61 LAC; Seo-jun Kang 58 FA
+     trade Offseason: NYK get Jamal Shead | TOR get 2029 2nd (MEM)
+S4 TOR 82 age 28 50-32 contend/builder mood 65 pay 249.2 | no list
+S5 TOR 82 age 29 23-59 tank/builder mood 60 pay 242.6 | list S5 str 1 [3pt sniper, Wing stopper] no names MISSED S5
+     trade Day 101: TOR get Miikka Muurinen | ATL get 2033 2nd (TOR)
+     trade Day 99: BOS get Immanuel Quickley, the right to swap 2035 1sts | TOR get Cason Wallace, 2037 1st (BOS), 2032 1st (BOS)
+     trade Day 94: TOR get Ivan Matic, Julian Phillips, 2032 2nd (WAS) | WAS get Pelle Larsson
+     trade Day 88: MIA get RJ Barrett, Dejounte Murray | TOR get Pelle Larsson, Trae Young, the right to swap 2034 1sts
+     trade Day 41: TOR get Kobe Nettles | CHA get Isaiah Stewart
+     trade Offseason: ORL get Abdou Toure | TOR get 2033 2nd (ORL)
+S6 IND 81 age 30 49-33 hopeful/steady mood 65 pay 168.3 | list S6 str 1 [3-and-D wing] Julian Champagnie 62 ATL; Karim Lopez 58 DAL; Dailyn Swain* 67 OKC GRANTED S6
+     trade Day 95: IND get Malachi Moreno, Dejounte Murray | MIA get Maxime Raynaud, 2036 1st (PHX) (top-5 prot.)
+     trade Day 89: IND get Christian Anderson Jr. | CHI get 2032 2nd (DAL)
+     trade Day 84: IND get Maxime Raynaud | TOR get Zion Vance, Thomas Sorber, 2037 1st (GSW) (top-5 prot.)
+     trade Day 80: IND get Scottie Barnes | TOR get Aday Mara, Marvin Price, Garrett Mitchell, 2035 2nd (IND)
+     trade Day 42: ORL get Isaiah Foster | IND get 2036 1st (ORL)
+     trade Day 40: IND get Brandin Podziemski, the right to swap 2036 1sts | CHA get Peyton Watson, 2038 1st (IND)
+     trade Offseason: IND get Aday Mara, Zion Vance | SAS get Dylan Harper
+S7 IND 82 age 31 62-20 contend/steady mood 72 pay 277.6 | no list
+S8 NYK 83 age 32 24-58 hopeful/star mood 53 pay 177.1 | list S8 str 1 [3-and-D wing, Spot-up shooter] Julian Champagnie 63 GSW; Karim Lopez 60 MIA; Julian Phillips* 60 BOS
+     trade Day 107: DEN get Marvin Price | NYK get Isaiah Foster
+     trade Day 74: NYK get Marvin Price | DAL get 2035 2nd (NYK)
+     trade Day 55: BKN get Damon Ware, Charlie Ward | NYK get Cameron Boozer, 2037 1st (BKN) (top-5 prot.)
+     trade Day 44: NYK get Jordan Dunmore | MEM get 2040 1st (NYK)
+     trade Offseason: NYK get 2034 2nd (WAS), 2035 2nd (DAL) | DAL get Jaylen Brown
+     trade Offseason: DET get Alex Karaban, the right to swap 2038 1sts | NYK get Jaylen Brown, 2034 2nd (MIA)
+     trade Offseason: MIL get Malcolm Quarles | NYK get Bryan Rosales
+S9 NYK 83 age 33 37-45 hopeful/star mood 57 pay 245 | no list
+     trade Day 76: NYK get Aday Mara | NOP get Ryan Rollins, 2037 1st (BKN) (top-5 prot.)
+     trade Offseason: NYK get Jaylon Tyson | MEM get Josip Juric, Isaiah Foster, Cameron Boozer
+S10 NYK 83 age 34 30-52 hopeful/star mood 52 pay 267.9 | list S10 str 1 [Wing stopper] Cody Jessup 61 CLE; Peyton Watson* 72 PHX; Seo-jun Kang 68 DEN
+     trade Day 96: NOP get Derek Barrows | NYK get Andrew Nembhard, 2037 1st (BKN) (top-5 prot.)
+     trade Day 74: NYK get Jaime Jaquez Jr. | DEN get Jordan Dunmore, 2042 2nd (NYK)
+     trade Offseason: WAS get Aday Mara | NYK get Malachi Moreno, Scoot Henderson, Jalen Green, 2036 2nd (MIL), 2037 2nd (DEN), 2040 1st (WAS), 2037 2nd (MEM)
+   news S5 regular: Scottie Barnes is unhappy that TOR let Dejounte Murray go
+   news S6 regular: IND land Dejounte Murray, a name on Scottie Barnes's wishlist

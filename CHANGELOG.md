@@ -2,6 +2,10 @@
 
 Old version notes, newest first (moved from README.md).
 
+## Color themes (Dec 19 2026)
+
+- Settings > Look: 6 color themes (Hardwood, Midnight, Royal, Crimson, Ocean, Graphite), each with its own light and dark version, plus Light / Dark / Match device. Saved per browser; the game plays the same. Checkboxes and sliders follow the theme color. Cache v61.
+
 ## Long team-building test + 50-season parity check: T1 + T2 (Dec 18 2026)
 
 - **Team building (25 seasons, fast mode):** the five GM types build in their own ways and none wins too much. One oddity: Wheeler-dealer GMs trade a bit less than Balanced ones. A fix is built but left off, because in 50-season runs it made the league a little less even. The game plays as before.

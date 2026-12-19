@@ -5,7 +5,7 @@
 (function () {
   const KEY = 'pbl-fx';
   const reduce = (() => { try { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; } catch (e) { return false; } })();
-  const DEF = { vol: 0.6, mute: false, speed: 'normal', skip: reduce, confetti: true, live: true, ui: true, music: true, mvol: 0.35, cer: true, draftShow: true, draftTimer: false, stories: true };   // Phase 3: music, ceremonies, draft show, story popups
+  const DEF = { vol: 0.6, mute: false, speed: 'normal', skip: reduce, confetti: true, live: true, ui: true, music: true, mvol: 0.35, cer: true, draftShow: true, draftTimer: false, stories: true, pal: 'hardwood', look: 'auto' };   // Dec 19: color theme + light / dark   // Phase 3: music, ceremonies, draft show, story popups
   let S = Object.assign({}, DEF);
   try { const raw = localStorage.getItem(KEY); if (raw) S = Object.assign({}, DEF, JSON.parse(raw)); } catch (e) { }
   const saveS = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) { } applyCss(); syncMute(); musicSync(); };
@@ -15,6 +15,27 @@
     const r = document.documentElement;
     r.style.setProperty('--fx-mult', String(mult()));
     r.classList.toggle('fx-off', !!S.skip);
+    // Color themes: data-pal picks the palette (styles.css), data-theme forces light / dark (none = follow the device)
+    if (S.pal && S.pal !== 'hardwood' && PAL[S.pal]) r.setAttribute('data-pal', S.pal); else r.removeAttribute('data-pal');
+    if (S.look === 'light' || S.look === 'dark') r.setAttribute('data-theme', S.look); else r.removeAttribute('data-theme');
+    const mt = document.querySelector('meta[name="theme-color"]'); if (mt) mt.setAttribute('content', PAL[S.pal] ? PAL[S.pal][isDark() ? 'd' : 'l'][0] : PAL.hardwood.l[0]);
+  }
+  // swatch colors per theme, light and dark: [header, page, accent, bars] (match styles.css)
+  const PAL = {
+    hardwood: { n: 'Hardwood', l: ['#142019', '#dfe4de', '#b94a17', '#2f5d50'], d: ['#050806', '#0b0e0c', '#f08a52', '#7cc4ab'] },
+    navy: { n: 'Midnight', l: ['#0f1b33', '#dde3ec', '#94660a', '#2b4a80'], d: ['#05080f', '#0a0e17', '#f0c050', '#8fb0e8'] },
+    royal: { n: 'Royal', l: ['#231536', '#e4e0ec', '#6a3fb0', '#5b3d8f'], d: ['#07050b', '#0e0b14', '#b58cff', '#b9a0e6'] },
+    crimson: { n: 'Crimson', l: ['#2a0f12', '#e8e1e0', '#b3202c', '#7a2a30'], d: ['#0a0505', '#110a0b', '#ff6b75', '#e89aa0'] },
+    ocean: { n: 'Ocean', l: ['#0c2428', '#dce7e8', '#0b7480', '#1f6a73'], d: ['#040a0b', '#081012', '#3fd0dc', '#7fd0d8'] },
+    graphite: { n: 'Graphite', l: ['#111214', '#e2e3e6', '#2457d6', '#3d4452'], d: ['#050506', '#0a0a0b', '#6f9bff', '#a9b4c8'] }
+  };
+  const devDark = () => { try { return window.matchMedia('(prefers-color-scheme: dark)').matches; } catch (e) { return false; } };
+  const isDark = () => S.look === 'dark' || (S.look !== 'light' && devDark());
+  try { window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => applyCss()); } catch (e) { }
+  function lookHtml() {
+    const dk = isDark(), lk = k => `<button class="sm ${(S.look || 'auto') === k ? 'primary' : ''}" data-fxlook="${k}">${{ auto: 'Match device', light: 'Light', dark: 'Dark' }[k]}</button>`;
+    return `<h3>Look</h3><div class="fx-pal" role="radiogroup" aria-label="Color theme">${Object.keys(PAL).map(k => { const c = PAL[k][dk ? 'd' : 'l'], on = (S.pal || 'hardwood') === k; return `<button type="button" role="radio" aria-checked="${on}" class="${on ? 'on' : ''}" data-fxpal="${k}" title="${PAL[k].n} theme"><span class="sw" style="background:${c[1]}"><i style="background:${c[0]}"></i><em style="background:${c[3]}"></em><b style="background:${c[2]}"></b></span><span class="nm">${PAL[k].n}</span></button>`; }).join('')}</div>
+    <div class="fx-row"><span>Light or dark</span><span class="seg">${lk('auto')}${lk('light')}${lk('dark')}</span></div>`;
   }
 
   // ---------- sound ----------
@@ -186,7 +207,8 @@
     const sp = k => `<button class="sm ${S.speed === k ? 'primary' : ''}" data-fxs="${k}">${{ slow: 'Slow', normal: 'Normal', fast: 'Fast' }[k]}</button>`;
     const ck = (k, t, sub) => `<label class="fx-ck"><input type="checkbox" data-fxc="${k}" ${S[k] ? 'checked' : ''}> <span>${t}${sub ? `<br><span class="muted" style="font-size:12px">${sub}</span>` : ''}</span></label>`;
     return `<h2>Settings</h2><p class="muted" style="margin-top:-6px">Saved in this browser. They don't change your league.</p>
-    <h3>Sound</h3>
+    ${lookHtml()}
+    <h3 style="margin-top:14px">Sound</h3>
     ${ck('mute', 'Mute all sound')}
     <div class="fx-row"><span>Volume</span><input type="range" id="fx-vol" min="0" max="100" step="5" value="${Math.round(S.vol * 100)}" aria-label="Volume"><span id="fx-volv" class="muted">${Math.round(S.vol * 100)}%</span></div>
     ${ck('live', 'Sounds while watching a game live', 'Swish, dunk, rim, block, whistle and buzzer')}
@@ -289,6 +311,8 @@
       const ib = m.querySelector('#fx-install'); if (ib) ib.onclick = () => { const e = installEv; installEv = null; if (e) { e.prompt(); e.userChoice.finally(draw); } };
       m.querySelectorAll('[data-stop]').forEach(c => c.onchange = () => { const L = window.PBL.L, d = STOPS.find(x => x[0] === c.dataset.stop); if (!L || !d) return; d[4](L, c.checked); try { window.PBL.save(); } catch (e) { } if (/^(offBig|pauseOffers)$/.test(c.dataset.stop)) draw(); });
       m.querySelectorAll('[data-fxc]').forEach(c => c.onchange = () => { S[c.dataset.fxc] = c.checked; saveS(); });
+      m.querySelectorAll('[data-fxpal]').forEach(b => b.onclick = () => { S.pal = b.dataset.fxpal; saveS(); draw(); });
+      m.querySelectorAll('[data-fxlook]').forEach(b => b.onclick = () => { S.look = b.dataset.fxlook; saveS(); draw(); });
       m.querySelectorAll('[data-fxs]').forEach(b => b.onclick = () => { S.speed = b.dataset.fxs; saveS(); draw(); });
       m.querySelectorAll('[data-fxt]').forEach(b => b.onclick = () => sfx(b.dataset.fxt));
       m.querySelectorAll('[data-fxera]').forEach(b => b.onclick = () => { const L = window.PBL.L; if (!L) return; L.eraOff = b.dataset.fxera === 'off' || undefined; try { window.PBL.save(); } catch (e) { } draw(); });

@@ -1,5 +1,8 @@
 # PBL progress
 
+## Color themes (Opus, Dec 19 2026)
+- [x] 6 themes x light/dark in `src/styles.css` (data-pal), picker + light/dark switch in Settings > Look (`src/fx.js`, setting `pal` / `look`). Test `tools/browser-themes.js` ALL PASS (desktop + phone). Cache v61. Installer not touched.
+
 ## Long team-building test + 50-season parity check, T1 + T2 (Opus design + review, Sonnet tools, Haiku review, Dec 18 2026)
 - [x] T1: 25-season fast-mode test of GM types, team statuses and coach styles; Wheeler-dealer trade fix built but left off (cost some parity) (`claude/t1-teambuild.md`).
 - [x] T2: 50-season fast-mode parity check, PBL 16 + NBA 30 (2 seeds) (`claude/t2-parity.md`). Cache v60. Installer not touched.
